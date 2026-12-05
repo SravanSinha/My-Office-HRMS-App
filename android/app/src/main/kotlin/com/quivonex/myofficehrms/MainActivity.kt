@@ -1,4 +1,4 @@
-package com.example.office_management_mobile
+package com.quivonex.myofficehrms
 
 import io.flutter.embedding.android.FlutterActivity
 
