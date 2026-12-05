@@ -3,17 +3,17 @@
 <plist version="1.0">
 <dict>
 	<key>API_KEY</key>
-	<string>dabfnfhrngb gnh</string>
+	<string>AIzaSyBO_hNe0NGYkD-KIW535DadLv2rVbNbL2s</string>
 	<key>GCM_SENDER_ID</key>
-	<string>52512052</string>
+	<string>216154206099</string>
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.example.</string>
+	<string>com.quivonex.myofficehrms</string>
 	<key>PROJECT_ID</key>
-	<string>dfvsefdv</string>
+	<string>my-office-hrms</string>
 	<key>STORAGE_BUCKET</key>
-	<string>dvfbvfgrf.firebasestorage.app</string>
+	<string>my-office-hrms.firebasestorage.app</string>
 	<key>IS_ADS_ENABLED</key>
 	<false></false>
 	<key>IS_ANALYTICS_ENABLED</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:9526265962:ios:edghgh8653uhjn</string>
+	<string>1:216154206099:ios:c987ba099377b6a0350266</string>
 </dict>
 </plist>
