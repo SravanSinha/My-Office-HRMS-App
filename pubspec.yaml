@@ -1,0 +1,47 @@
+name: my_office_hrms
+description: My Office HRMS - employee mobile app for Android and iOS.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.7.0
+  shared_preferences: ^2.3.2
+  flutter_secure_storage: ^9.2.2
+  geolocator: ^13.0.1
+  image_picker: ^1.1.2
+  url_launcher: ^6.3.1
+  qr_flutter: ^4.1.0
+  file_picker: ^8.1.2
+  quick_actions: ^1.1.0
+  firebase_core: ^3.8.0
+  firebase_messaging: ^15.1.5
+  flutter_local_notifications: ^18.0.1
+  flutter_map: ^7.0.2
+  latlong2: ^0.9.1
+  barcode_widget: ^2.0.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/images/
+    - assets/icons/
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/icons/icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/icons/icon_foreground.png"
+  remove_alpha_ios: true
+

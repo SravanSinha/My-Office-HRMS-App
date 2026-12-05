@@ -1,0 +1,845 @@
+import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../common/attachments.dart';
+import '../common/common_widgets.dart';
+import '../common/navigation.dart';
+import '../common/theme_manager.dart';
+import '../config/api_service.dart';
+import '../models/project_model.dart';
+import '../services/project_service.dart';
+import 'project_chat.dart';
+import 'task_form.dart';
+
+class _ProjectsData {
+  const _ProjectsData(this.all, this.headAllocationIds);
+  final List<ProjectAllocation> all;
+  final Set<int> headAllocationIds;
+
+  bool isHead(ProjectAllocation a) => a.isHead || headAllocationIds.contains(a.allocationId);
+}
+
+// =============================================================================
+// Projects & tasks page
+// =============================================================================
+
+class ProjectsPage extends StatefulWidget {
+  const ProjectsPage({super.key, this.initialTab = 0});
+  final int initialTab;
+
+  @override
+  State<ProjectsPage> createState() => _ProjectsPageState();
+}
+
+class _ProjectsPageState extends State<ProjectsPage> {
+  late int _tab = widget.initialTab;
+
+  @override
+  Widget build(BuildContext context) {
+    return PageScaffold(
+      title: 'Projects & Tasks',
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: SegmentTabs(
+              labels: const ['Projects', 'My tasks'],
+              index: _tab,
+              onChanged: (i) => setState(() => _tab = i),
+            ),
+          ),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 250),
+              child: KeyedSubtree(
+                key: ValueKey(_tab),
+                child: _tab == 0 ? const _ProjectsTab() : const _TasksTab(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProjectsTab extends StatefulWidget {
+  const _ProjectsTab();
+
+  @override
+  State<_ProjectsTab> createState() => _ProjectsTabState();
+}
+
+class _ProjectsTabState extends State<_ProjectsTab> {
+  String _filter = 'ALL';
+
+  Future<ApiResult<_ProjectsData>> _load() async {
+    final svc = ProjectService.instance;
+    final res = await Future.wait([svc.myProjects(), svc.myProjectsAsHead()]);
+    final all = res[0];
+    final head = res[1];
+    if (!all.ok) {
+      return ApiResult<_ProjectsData>(ok: false, statusCode: all.statusCode, message: all.message, errors: all.errors);
+    }
+    final ids = head.ok ? head.data!.map((e) => e.allocationId).toSet() : <int>{};
+    return ApiResult<_ProjectsData>(
+      ok: true,
+      statusCode: all.statusCode,
+      message: all.message,
+      data: _ProjectsData(all.data!, ids),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ApiLoader<_ProjectsData>(
+      loader: _load,
+      builder: (context, data, refresh) {
+        final leading = data.all.where(data.isHead).toList();
+        final list = _filter == 'LEAD' ? leading : data.all;
+        return Column(
+          children: [
+            FilterChipsRow<String>(
+              options: [
+                PickerOption(value: 'ALL', label: 'All (${data.all.length})'),
+                PickerOption(value: 'LEAD', label: 'I lead (${leading.length})'),
+              ],
+              selected: _filter,
+              onSelected: (v) => setState(() => _filter = v),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: refresh,
+                color: context.pal.primary,
+                backgroundColor: context.pal.sheet,
+                child: list.isEmpty
+                    ? ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(
+                      height: 340,
+                      child: EmptyState(
+                        icon: Icons.folder_open_rounded,
+                        title: 'No projects',
+                        message: 'Projects you are allocated to will show up here.',
+                      ),
+                    ),
+                  ],
+                )
+                    : ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                  children: [
+                    for (var i = 0; i < list.length; i++)
+                      FadeSlideIn(
+                        delay: Duration(milliseconds: 40 * (i > 6 ? 6 : i)),
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _ProjectCard(project: list[i], isHead: data.isHead(list[i])),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ProjectCard extends StatelessWidget {
+  const _ProjectCard({required this.project, required this.isHead});
+  final ProjectAllocation project;
+  final bool isHead;
+
+  Future<void> _open(BuildContext context) async {
+    final id = await ProjectService.instance.resolveProjectId(project, isHead: isHead);
+    if (!context.mounted) return;
+    if (id == null) {
+      showAppSnack(
+        context,
+        'This project cannot be opened yet: the server did not send its project_id.',
+        error: true,
+      );
+      return;
+    }
+    pushPage(context, ProjectDetailPage(projectId: id));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final a = project;
+    return GlassCard(
+      onTap: () => _open(context),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(a.name, style: context.tt.titleMedium)),
+              if (isHead) const StatusChip(status: 'HEAD', label: 'Head', kind: StatusKind.accent, dense: true),
+              Icon(Icons.chevron_right_rounded, color: p.textMuted),
+            ],
+          ),
+          if (a.clientName.isNotEmpty) Text(a.clientName, style: context.tt.bodySmall),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              if (a.status.isNotEmpty) StatusChip(status: a.status, dense: true),
+              if (a.priority.isNotEmpty) StatusChip(status: a.priority, label: '${Fmt.humanize(a.priority)} priority', dense: true),
+              if (a.role.isNotEmpty) StatusChip(status: 'ROLE', label: a.role, kind: StatusKind.info, dense: true),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Text('Allocation', style: context.tt.bodySmall),
+              const Spacer(),
+              Text('${Fmt.days(a.allocation)}%', style: context.tt.labelMedium),
+            ],
+          ),
+          const SizedBox(height: 6),
+          AppProgress(value: a.allocation / 100, color: p.primary),
+          const SizedBox(height: 10),
+          Text('${Fmt.date(a.startDate)}  →  ${Fmt.date(a.endDate)}', style: context.tt.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Tasks
+// =============================================================================
+
+class _TasksTab extends StatefulWidget {
+  const _TasksTab();
+
+  @override
+  State<_TasksTab> createState() => _TasksTabState();
+}
+
+class _TasksTabState extends State<_TasksTab> {
+  final _search = TextEditingController();
+  String _status = 'ALL';
+  String _query = '';
+
+  static const _filters = [
+    PickerOption(value: 'ALL', label: 'All'),
+    PickerOption(value: 'TODO', label: 'To do'),
+    PickerOption(value: 'IN_PROGRESS', label: 'In progress'),
+    PickerOption(value: 'IN_REVIEW', label: 'In review'),
+    PickerOption(value: 'DONE', label: 'Done'),
+  ];
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: AppTextField(
+            controller: _search,
+            label: 'Search tasks',
+            icon: Icons.search_rounded,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (v) => setState(() => _query = v.trim()),
+            suffix: _query.isEmpty
+                ? null
+                : IconButton(
+              icon: const Icon(Icons.close_rounded, size: 20),
+              onPressed: () {
+                _search.clear();
+                setState(() => _query = '');
+              },
+            ),
+          ),
+        ),
+        FilterChipsRow<String>(options: _filters, selected: _status, onSelected: (v) => setState(() => _status = v)),
+        const SizedBox(height: 10),
+        Expanded(
+          child: ApiLoader<List<TaskModel>>(
+            reloadKey: '$_status|$_query',
+            loader: () => ProjectService.instance.myTasks(
+              status: _status == 'ALL' ? null : _status,
+              search: _query,
+            ),
+            builder: (context, list, refresh) {
+              if (list.isEmpty) {
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  children: const [
+                    SizedBox(
+                      height: 320,
+                      child: EmptyState(
+                        icon: Icons.task_alt_rounded,
+                        title: 'No tasks found',
+                        message: 'Tasks assigned to you will show up here.',
+                      ),
+                    ),
+                  ],
+                );
+              }
+              return ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                children: [
+                  for (final t in list)
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: TaskCard(task: t)),
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class TaskCard extends StatelessWidget {
+  const TaskCard({super.key, required this.task, this.showProject = true, this.showAssignee = false});
+  final TaskModel task;
+  final bool showProject;
+
+  /// Head's "All tasks" list: show who it is assigned to (or "Unassigned").
+  final bool showAssignee;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final t = task;
+    return GlassCard(
+      onTap: () => pushPage(context, TaskDetailPage(taskId: t.id)),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(t.title, style: context.tt.titleSmall)),
+              StatusChip(status: t.status, dense: true),
+            ],
+          ),
+          if (showProject && t.projectName.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('${t.projectName}${t.projectCode.isEmpty ? '' : ' · ${t.projectCode}'}', style: context.tt.bodySmall),
+          ],
+          if (showAssignee) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.person_rounded, size: 15, color: t.isUnassigned ? p.warning : p.textMuted),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    t.isUnassigned ? 'Unassigned' : (t.assigneeName ?? 'Assigned'),
+                    style: context.tt.bodySmall!.copyWith(color: t.isUnassigned ? p.warning : null),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              if (t.priority.isNotEmpty) StatusChip(status: t.priority, dense: true),
+              const Spacer(),
+              if (t.dueDate != null) ...[
+                Icon(Icons.event_rounded, size: 15, color: t.isOverdue ? p.danger : p.textMuted),
+                const SizedBox(width: 4),
+                Text(
+                  'Due ${Fmt.dayMonth(t.dueDate)}${t.isOverdue ? ' · Overdue' : ''}',
+                  style: context.tt.bodySmall!.copyWith(color: t.isOverdue ? p.danger : null),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Task detail
+// =============================================================================
+
+class _TaskBundle {
+  const _TaskBundle(this.task, this.isHead, this.project);
+  final TaskModel task;
+  final bool isHead;
+  final ProjectDetail? project;
+}
+
+class TaskDetailPage extends StatefulWidget {
+  const TaskDetailPage({super.key, required this.taskId});
+  final int taskId;
+
+  @override
+  State<TaskDetailPage> createState() => _TaskDetailPageState();
+}
+
+class _TaskDetailPageState extends State<TaskDetailPage> {
+  int _epoch = 0;
+  bool _busy = false;
+
+  Future<ApiResult<_TaskBundle>> _load() async {
+    final svc = ProjectService.instance;
+    final r = await svc.taskDetail(widget.taskId);
+    if (!r.ok || r.data == null) {
+      return ApiResult<_TaskBundle>(
+        ok: false,
+        statusCode: r.statusCode,
+        message: r.message,
+        errors: r.errors,
+        rawData: r.rawData,
+      );
+    }
+    var head = false;
+    ProjectDetail? project;
+    final pid = r.data!.projectId;
+    if (pid != null) {
+      final pr = await svc.projectDetail(pid);
+      project = pr.data;
+      head = pr.ok && pr.data!.iAmHead;
+    }
+    return ApiResult<_TaskBundle>(
+      ok: true,
+      statusCode: r.statusCode,
+      message: r.message,
+      data: _TaskBundle(r.data!, head, project),
+    );
+  }
+
+  /// Members only get the narrow set of transitions; heads can pick any status.
+  List<(String, String, IconData)> _actions(TaskModel t, bool head) {
+    if (head) {
+      return [
+        if (t.status != 'TODO') ('To do', 'TODO', Icons.radio_button_unchecked_rounded),
+        if (t.status != 'IN_PROGRESS') ('In progress', 'IN_PROGRESS', Icons.play_arrow_rounded),
+        if (t.status != 'IN_REVIEW') ('In review', 'IN_REVIEW', Icons.rate_review_rounded),
+        if (t.status != 'DONE') ('Done', 'DONE', Icons.check_circle_rounded),
+      ];
+    }
+    switch (t.status) {
+      case 'TODO':
+        return [('Start', 'IN_PROGRESS', Icons.play_arrow_rounded)];
+      case 'IN_PROGRESS':
+        return [
+          ('Move to review', 'IN_REVIEW', Icons.rate_review_rounded),
+          ('Pause', 'TODO', Icons.pause_rounded),
+        ];
+      default:
+        return const [];
+    }
+  }
+
+  Future<void> _update(TaskModel t, String target) async {
+    String? hours;
+    if (target == 'IN_REVIEW' || target == 'DONE') {
+      hours = await showAppSheet<String>(
+        context,
+        title: 'Update status',
+        subtitle: 'Optionally log the hours you actually spent',
+        builder: (_) => _HoursSheet(initial: t.actualHours),
+      );
+      if (hours == null) return; // dismissed
+    }
+    setState(() => _busy = true);
+    final r = await ProjectService.instance.updateStatus(taskId: t.id, status: target, actualHours: hours);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showAppSnack(context, r.message, error: !r.ok);
+    if (r.ok) {
+      DataRefresh.instance.bump();
+      setState(() => _epoch++);
+    }
+  }
+
+  Future<void> _edit(_TaskBundle b) async {
+    final project = b.project;
+    if (project == null) return;
+    final msg = await pushPage<String>(context, TaskFormPage(project: project, task: b.task));
+    if (!mounted || msg == null) return;
+    showAppSnack(context, msg);
+    setState(() => _epoch++);
+  }
+
+  Future<void> _deactivate(TaskModel t) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Deactivate task?',
+      message: '"${t.title}" will be removed from the task lists.',
+      confirmLabel: 'Deactivate',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busy = true);
+    final r = await ProjectService.instance.deactivateTask(t.id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showAppSnack(context, r.message, error: !r.ok);
+    if (r.ok) {
+      DataRefresh.instance.bump();
+      Navigator.of(context).pop();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageScaffold(
+      title: 'Task',
+      child: ApiLoader<_TaskBundle>(
+        reloadKey: _epoch,
+        loader: _load,
+        builder: (context, b, refresh) {
+          final p = context.pal;
+          final t = b.task;
+          final actions = _actions(t, b.isHead);
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            children: [
+              GlassCard(
+                radius: AppRadius.xl,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        StatusChip(status: t.status),
+                        if (t.priority.isNotEmpty) StatusChip(status: t.priority, label: '${Fmt.humanize(t.priority)} priority'),
+                        if (b.isHead) const StatusChip(status: 'HEAD', label: 'Project head', kind: StatusKind.accent),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(t.title, style: context.tt.titleLarge),
+                    if (t.projectName.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      GestureDetector(
+                        onTap: t.projectId == null ? null : () => pushPage(context, ProjectDetailPage(projectId: t.projectId!)),
+                        child: Text(
+                          '${t.projectName}${t.projectCode.isEmpty ? '' : ' · ${t.projectCode}'}',
+                          style: context.tt.bodyMedium!.copyWith(color: t.projectId == null ? null : p.primary),
+                        ),
+                      ),
+                    ],
+                    if (t.description != null) ...[
+                      const SizedBox(height: 12),
+                      Text(t.description!, style: context.tt.bodyLarge),
+                    ],
+                    const SizedBox(height: 10),
+                    if (!t.isUnassigned)
+                      InfoRow(
+                        label: 'Assigned to',
+                        value: [t.assigneeName ?? '', if (t.assigneeDesignation != null) t.assigneeDesignation!].where((e) => e.isNotEmpty).join(' · '),
+                        icon: Icons.person_rounded,
+                      ),
+                    InfoRow(label: 'Due date', value: t.dueDate == null ? null : Fmt.date(t.dueDate), icon: Icons.event_rounded, valueColor: t.isOverdue ? p.danger : null),
+                    InfoRow(label: 'Estimated', value: t.estimatedHours == null ? null : '${Fmt.days(t.estimatedHours!)} h', icon: Icons.timer_outlined),
+                    InfoRow(label: 'Actual', value: t.actualHours == null ? null : '${Fmt.days(t.actualHours!)} h', icon: Icons.timer_rounded),
+                    if (t.completedAt != null) InfoRow(label: 'Completed', value: Fmt.dateTime(t.completedAt), icon: Icons.check_circle_rounded),
+                  ],
+                ),
+              ),
+              if (b.isHead && b.project != null) ...[
+                const SectionHeader(title: 'Manage task'),
+                Row(
+                  children: [
+                    Expanded(child: SoftButton(label: 'Edit', icon: Icons.edit_rounded, onPressed: _busy ? null : () => _edit(b))),
+                    const SizedBox(width: 10),
+                    Expanded(child: SoftButton(label: 'Deactivate', icon: Icons.delete_outline_rounded, danger: true, onPressed: _busy ? null : () => _deactivate(t))),
+                  ],
+                ),
+              ],
+              if (actions.isNotEmpty) ...[
+                const SectionHeader(title: 'Update status'),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    for (final a in actions)
+                      SizedBox(
+                        width: (MediaQuery.sizeOf(context).width - 42).clamp(0, 640) / 2,
+                        child: (a.$2 == 'DONE' || (a.$2 == 'IN_PROGRESS' && t.status == 'TODO'))
+                            ? GradientButton(label: a.$1, icon: a.$3, height: 48, loading: _busy, onPressed: _busy ? null : () => _update(t, a.$2))
+                            : SoftButton(label: a.$1, icon: a.$3, onPressed: _busy ? null : () => _update(t, a.$2)),
+                      ),
+                  ],
+                ),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _HoursSheet extends StatefulWidget {
+  const _HoursSheet({this.initial});
+  final double? initial;
+
+  @override
+  State<_HoursSheet> createState() => _HoursSheetState();
+}
+
+class _HoursSheetState extends State<_HoursSheet> {
+  late final TextEditingController _c =
+  TextEditingController(text: widget.initial == null ? '' : widget.initial!.toStringAsFixed(2));
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppTextField(
+          controller: _c,
+          label: 'Actual hours (optional)',
+          icon: Icons.timer_rounded,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        ),
+        const SizedBox(height: 18),
+        GradientButton(label: 'Continue', onPressed: () => Navigator.of(context).pop(_c.text.trim())),
+      ],
+    );
+  }
+}
+
+// =============================================================================
+// Project detail
+// =============================================================================
+
+class ProjectDetailPage extends StatefulWidget {
+  const ProjectDetailPage({super.key, required this.projectId});
+  final int projectId;
+
+  @override
+  State<ProjectDetailPage> createState() => _ProjectDetailPageState();
+}
+
+class _ProjectDetailPageState extends State<ProjectDetailPage> {
+  int get projectId => widget.projectId;
+  int _taskTab = 0; // 0 = all tasks (heads), 1 = my tasks
+  int _epoch = 0;
+
+  Future<void> _createTask(ProjectDetail d) async {
+    final msg = await pushPage<String>(context, TaskFormPage(project: d));
+    if (!mounted || msg == null) return;
+    showAppSnack(context, msg);
+    setState(() => _epoch++);
+  }
+
+  Widget _taskList({required bool all}) {
+    return ApiLoader<List<TaskModel>>(
+      refreshable: false,
+      reloadKey: '$all|$_epoch',
+      loader: () => all
+          ? ProjectService.instance.taskList(projectId: projectId)
+          : ProjectService.instance.myTasks(projectId: projectId),
+      skeleton: const SkeletonBox(height: 90, radius: AppRadius.lg),
+      errorBuilder: (ctx, msg, retry) => GlassCard(child: Text(msg, style: context.tt.bodyMedium)),
+      builder: (ctx, tasks, _) {
+        if (tasks.isEmpty) {
+          return GlassCard(
+            child: Text(all ? 'No tasks on this project yet.' : 'No tasks assigned to you here.', style: context.tt.bodyMedium),
+          );
+        }
+        return Column(
+          children: [
+            for (final t in tasks)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: TaskCard(task: t, showProject: false, showAssignee: all),
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageScaffold(
+      title: 'Project',
+      child: ApiLoader<ProjectDetail>(
+        loader: () => ProjectService.instance.projectDetail(projectId),
+        builder: (context, d, refresh) {
+          final p = context.pal;
+          return Stack(
+            children: [
+              Positioned.fill(child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 100),
+                children: [
+                  GlassCard(
+                    radius: AppRadius.xl,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            if (d.status.isNotEmpty) StatusChip(status: d.status),
+                            if (d.priority.isNotEmpty) StatusChip(status: d.priority, label: '${Fmt.humanize(d.priority)} priority'),
+                            if (d.iAmHead) const StatusChip(status: 'HEAD', label: 'You lead this project', kind: StatusKind.accent),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Text(d.name, style: context.tt.titleLarge),
+                        Text(d.code, style: context.tt.bodySmall),
+                        if (d.description != null) ...[
+                          const SizedBox(height: 12),
+                          Text(d.description!, style: context.tt.bodyMedium),
+                        ],
+                        const SizedBox(height: 10),
+                        InfoRow(label: 'Client', value: d.clientName, icon: Icons.business_rounded),
+                        InfoRow(label: 'Type', value: d.projectType, icon: Icons.category_rounded),
+                        InfoRow(label: 'Start', value: d.startDate == null ? null : Fmt.date(d.startDate), icon: Icons.play_circle_outline_rounded),
+                        InfoRow(label: 'End', value: d.endDate == null ? null : Fmt.date(d.endDate), icon: Icons.flag_rounded),
+                        InfoRow(label: 'Deadline', value: d.deadline == null ? null : Fmt.date(d.deadline), icon: Icons.event_rounded),
+                        if (d.liveUrl != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: SoftButton(
+                              label: 'Open live site',
+                              icon: Icons.open_in_new_rounded,
+                              onPressed: () => launchUrl(Uri.parse(d.liveUrl!), mode: LaunchMode.externalApplication),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (d.myRole.isNotEmpty) ...[
+                    const SectionHeader(title: 'My role'),
+                    GlassCard(
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(14)),
+                            child: Icon(Icons.badge_rounded, color: p.primary),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(d.myProjectRole ?? 'Member', style: context.tt.titleSmall),
+                                if (d.myAllocation != null) Text('${Fmt.days(d.myAllocation!)}% allocation', style: context.tt.bodySmall),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (d.documents.isNotEmpty) ...[
+                    const SectionHeader(title: 'Documents'),
+                    GlassCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          for (final f in d.documents)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              child: RemoteAttachment(title: f.title, url: f.url, isImage: f.isImage),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SectionHeader(title: 'Team'),
+                  GlassCard(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < d.team.length; i++) ...[
+                          if (i > 0) Divider(color: p.glassBorder, height: 1),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Row(
+                              children: [
+                                AppAvatar(name: d.team[i].name, size: 40),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(d.team[i].name, style: context.tt.titleSmall),
+                                      Text(
+                                        [d.team[i].role, if (d.team[i].designation != null) d.team[i].designation!].where((e) => e.isNotEmpty).join(' · '),
+                                        style: context.tt.bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (d.team[i].isHead) Icon(Icons.star_rounded, color: p.warning, size: 20),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (d.iAmHead) ...[
+                    const SectionHeader(title: 'Tasks'),
+                    GradientButton(
+                      label: 'Create task',
+                      icon: Icons.add_task_rounded,
+                      onPressed: () => _createTask(d),
+                    ),
+                    const SizedBox(height: 12),
+                    SegmentTabs(
+                      labels: const ['All tasks', 'My tasks'],
+                      index: _taskTab,
+                      onChanged: (i) => setState(() => _taskTab = i),
+                    ),
+                    const SizedBox(height: 12),
+                    _taskList(all: _taskTab == 0),
+                  ] else ...[
+                    const SectionHeader(title: 'My tasks on this project'),
+                    _taskList(all: false),
+                  ],
+                ],
+              )),
+              Positioned(
+                right: 16,
+                bottom: 16,
+                child: GradientFab(
+                  label: 'Chat',
+                  icon: Icons.forum_rounded,
+                  onPressed: () => pushPage(context, ProjectChatPage(projectId: d.id, projectName: d.name, isHead: d.iAmHead)),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}

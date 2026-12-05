@@ -1,0 +1,124 @@
+/// Central place for the API base URL and every endpoint used by the app.
+class ApiConfig {
+  ApiConfig._();
+
+  /// Replace with your real backend URL.
+  static const String baseUrl = 'http://192.168.31.99:8000/';
+
+  /// Base URL used to turn stored file paths (S3 keys) into full URLs.
+  /// Replace with your real media/S3/CDN URL.
+  static const String mediaBaseUrl = 'http://192.168.31.99:8000/';
+
+  static const Duration connectTimeout = Duration(seconds: 20);
+  static const Duration receiveTimeout = Duration(seconds: 40);
+
+  // ---------------------------------------------------------------- accounts
+  static const String login = 'accounts/login/';
+  static const String sendOtp = 'accounts/send-otp/';
+  static const String verifyOtp = 'accounts/verify-otp/';
+  static const String forgotPassword = 'accounts/forgot-password/';
+  static const String myProfile = 'accounts/my-profile/';
+  static const String updateMyProfile = 'accounts/my-profile/update/';
+  static const String myOrganizations = 'accounts/organization/my-organizations/';
+
+  /// JWT refresh (part of the JWT library, referenced in the accounts document).
+  static const String tokenRefresh = 'accounts/refresh-token/';
+
+  // ---------------------------------------------------------------- dashboard
+  static const String dashboard = 'reports/dashboard/';
+
+  // ---------------------------------------------------------------- employee
+  static const String employeeProfile = 'employees/my-profile/';
+
+  // -------------------------------------------------------------- attendance
+  static const String punch = 'attendance/punch/';
+  static const String myAttendance = 'attendance/my-attendance/';
+  static const String attendanceDetail = 'attendance/detail/';
+  static const String correctionCreate = 'attendance/corrections/create/';
+  static const String correctionList = 'attendance/corrections/list/';
+  static const String correctionMissedDay = 'attendance/corrections/missed-day/';
+  static const String correctionCancel = 'attendance/corrections/cancel/';
+  static const String faceRecognition = 'attendance/face-recognition/';
+  static const String myShifts = 'attendance/my-shifts/';
+
+  // ---------------------------------------------------------------- assets
+  static const String myAssets = 'assets/asset/my-assets/';
+
+  // ---------------------------------------------------------------- visitors
+  static const String myVisitors = 'visitors/visit/my-visitors/';
+
+  // ---------------------------------------------------------------- helpdesk
+  static const String ticketCategories = 'helpdesk/category/options/';
+  static const String ticketCreate = 'helpdesk/ticket/create/';
+  static const String ticketsMy = 'helpdesk/ticket/my-tickets/';
+  static const String ticketDetail = 'helpdesk/ticket/detail/';
+  static const String ticketComment = 'helpdesk/ticket/comment/';
+  static const String ticketStatus = 'helpdesk/ticket/status-update/';
+
+  // ---------------------------------------------------------------- calendar
+  static const String employeeCalendar = 'calendar/employee/';
+
+  // ------------------------------------------------------------------- leave
+  static const String leaveTypes = 'leave/types/list/';
+  static const String leaveBalances = 'leave/balances/my/';
+  static const String leaveApply = 'leave/applications/create/';
+  static const String leaveMine = 'leave/applications/my/';
+  static const String leaveCancel = 'leave/applications/cancel/my/';
+
+  // ----------------------------------------------------------------- payroll
+  static const String payslips = 'payroll/my/payslips/';
+  static const String payslipDetail = 'payroll/my/payslips/detail/';
+  static const String mySalary = 'payroll/my/salary/';
+  static const String payslipDownload = 'payroll/my/payslips/download/';
+
+  // ---------------------------------------------------------------- projects
+  static const String myProjects = 'projects/my-projects/';
+  static const String myProjectsAsHead = 'projects/my-projects-as-head/';
+  static const String myProjectDetail = 'projects/my-project-detail/';
+  static const String myTasks = 'projects/task/my-tasks/';
+  static const String taskDetail = 'projects/task/detail/';
+  static const String taskStatusUpdate = 'projects/task/status-update/';
+  static const String taskCreate = 'projects/task/create/';
+  static const String taskList = 'projects/task/list/';
+  static const String taskUpdate = 'projects/task/update/';
+  static const String taskDeactivate = 'projects/task/deactivate/';
+
+  // ---------------------------------------------------------- communications
+  static const String announcementsMy = 'communications/announcements/my/';
+  static const String chatMessages = 'communications/project-chat/messages/';
+  static const String chatSend = 'communications/project-chat/send/';
+  static const String chatDelete = 'communications/project-chat/delete/';
+
+  // ------------------------------------------------------------ notifications
+  static const String deviceTokenRegister = 'communications/device-token/register/';
+  static const String notificationsList = 'communications/notifications/list/';
+  static const String notificationsMarkRead = 'communications/notifications/mark-read/';
+  static const String notificationsMarkAllRead = 'communications/notifications/mark-all-read/';
+  static const String notificationsUnreadCount = 'communications/notifications/unread-count/';
+  static const String notificationsDelete = 'communications/notifications/delete/';
+
+  // ---------------------------------------------------------------- expenses
+  static const String reimbursementCreate = 'expenses/reimbursements/create/';
+  static const String reimbursementsMy = 'expenses/reimbursements/my/';
+  static const String reimbursementDetail = 'expenses/reimbursements/detail/';
+  static const String reimbursementCancel = 'expenses/reimbursements/cancel/';
+
+  /// Endpoints that must NOT carry the Authorization header.
+  static const Set<String> publicEndpoints = {
+    login,
+    sendOtp,
+    verifyOtp,
+    forgotPassword,
+    tokenRefresh,
+  };
+
+  /// Builds a full URL from a stored path. Returns null when it cannot be built.
+  static String? mediaUrl(String? path) {
+    if (path == null || path.trim().isEmpty) return null;
+    final p = path.trim();
+    if (p.startsWith('http://') || p.startsWith('https://')) return p;
+    if (mediaBaseUrl.isEmpty) return null;
+    final base = mediaBaseUrl.endsWith('/') ? mediaBaseUrl : '$mediaBaseUrl/';
+    return base + (p.startsWith('/') ? p.substring(1) : p);
+  }
+}

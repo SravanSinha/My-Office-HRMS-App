@@ -1,0 +1,288 @@
+import 'package:flutter/material.dart';
+
+import '../pages/announcements.dart';
+import '../pages/assets.dart';
+import '../pages/calendar.dart';
+import '../pages/employee_id_card.dart';
+import '../pages/helpdesk.dart';
+import '../pages/notifications.dart';
+import '../pages/profile.dart';
+import '../pages/projects.dart';
+import '../pages/reimbursements.dart';
+import '../pages/settings.dart';
+import '../pages/shifts.dart';
+import '../pages/visitors.dart';
+import '../services/auth_service.dart';
+import '../services/notification_service.dart';
+import 'common_widgets.dart';
+import 'navigation.dart';
+import 'theme_manager.dart';
+
+/// One entry of the "More" list and of the side menu. Defined once so the two
+/// never drift apart.
+class MenuEntry {
+  const MenuEntry({
+    required this.id,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.color,
+    required this.page,
+  });
+  final String id;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Widget Function() page;
+}
+
+List<MenuEntry> menuEntries(AppPalette p) => [
+  MenuEntry(id: 'notifications', icon: Icons.notifications_rounded, title: 'Notifications', subtitle: 'Updates and alerts', color: p.primary, page: () => const NotificationsPage()),
+  MenuEntry(id: 'announcements', icon: Icons.campaign_rounded, title: 'Announcements', subtitle: 'News from your organization', color: p.danger, page: () => const AnnouncementsPage()),
+  MenuEntry(id: 'reimbursements', icon: Icons.request_quote_rounded, title: 'Reimbursements', subtitle: 'Claim money you paid out of pocket', color: p.orange, page: () => const ReimbursementsPage()),
+  MenuEntry(id: 'projects', icon: Icons.folder_copy_rounded, title: 'Projects & Tasks', subtitle: 'My projects and assigned tasks', color: p.info, page: () => const ProjectsPage()),
+  MenuEntry(id: 'shifts', icon: Icons.schedule_rounded, title: 'My shifts', subtitle: 'Shift timings and grace periods', color: p.accent, page: () => const MyShiftsPage()),
+  MenuEntry(id: 'calendar', icon: Icons.calendar_month_rounded, title: 'Calendar', subtitle: 'Working days, weekly offs, holidays', color: p.warning, page: () => const CalendarPage()),
+  MenuEntry(id: 'assets', icon: Icons.devices_other_rounded, title: 'My assets', subtitle: 'Equipment issued to you', color: p.info, page: () => const MyAssetsPage()),
+  MenuEntry(id: 'helpdesk', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track support tickets', color: p.danger, page: () => const HelpdeskPage()),
+  MenuEntry(id: 'visitors', icon: Icons.how_to_reg_rounded, title: 'My visitors', subtitle: 'Visitors you are hosting', color: p.success, page: () => const MyVisitorsPage()),
+  MenuEntry(id: 'id_card', icon: Icons.badge_rounded, title: 'My ID card', subtitle: 'Employee ID with scannable barcode', color: p.success, page: () => const EmployeeIdCardPage()),
+  MenuEntry(id: 'profile', icon: Icons.person_rounded, title: 'My profile', subtitle: 'Account and employee details', color: p.primary, page: () => const ProfilePage()),
+  MenuEntry(id: 'settings', icon: Icons.palette_rounded, title: 'Settings', subtitle: 'Themes and organization', color: p.accent, page: () => const SettingsPage()),
+];
+
+/// Side menu opened by the burger icon on the tab pages.
+class AppDrawer extends StatelessWidget {
+  const AppDrawer({super.key});
+
+  /// Closes the drawer, then runs [action] on the app navigator.
+  void _go(BuildContext context, VoidCallback action) {
+    Navigator.of(context).pop();
+    action();
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    Navigator.of(context).pop();
+    final ctx = appNavigatorKey.currentContext;
+    if (ctx == null) return;
+    final ok = await showConfirmDialog(
+      ctx,
+      title: 'Sign out?',
+      message: 'You will need to sign in again to use the app.',
+      confirmLabel: 'Sign out',
+      destructive: true,
+    );
+    if (ok) await AuthService.instance.logout();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final shell = ShellController.instance;
+    return Drawer(
+      width: 316,
+      backgroundColor: p.sheet,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(28))),
+      child: SafeArea(
+        child: ListenableBuilder(
+          listenable: Listenable.merge([AuthService.instance, shell.index, NotificationCenter.instance]),
+          builder: (context, _) {
+            final auth = AuthService.instance;
+            final user = auth.user;
+            final org = auth.selectedOrganization;
+            final unread = NotificationCenter.instance.unread;
+            final byId = {for (final e in menuEntries(p)) e.id: e};
+
+            Widget tab(int i) => _DrawerTile(
+              icon: NavTab.all[i].activeIcon,
+              label: NavTab.all[i].label,
+              color: p.primary,
+              selected: shell.index.value == i,
+              onTap: () => _go(context, () {
+                appNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+                shell.goTo(i);
+              }),
+            );
+
+            Widget page(String id) {
+              final e = byId[id]!;
+              return _DrawerTile(
+                icon: e.icon,
+                label: e.title,
+                color: e.color,
+                badge: id == 'notifications' ? unread : 0,
+                onTap: () => _go(context, () {
+                  appNavigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => e.page()));
+                }),
+              );
+            }
+
+            return Column(
+              children: [
+                // ---- header
+                GestureDetector(
+                  onTap: () => _go(context, () => appNavigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()))),
+                  child: Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.fromLTRB(14, 14, 14, 8),
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [p.primary.withValues(alpha: 0.28), p.secondary.withValues(alpha: 0.1)],
+                      ),
+                      border: Border.all(color: p.glassBorder),
+                    ),
+                    child: Row(
+                      children: [
+                        AppAvatar(name: user?.fullName ?? '', imageUrl: user?.photoUrl, size: 52),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(user?.fullName ?? '', style: context.tt.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              if (user != null && user.email.isNotEmpty)
+                                Text(user.email, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              if (org != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: Text(org.name, style: context.tt.bodySmall!.copyWith(color: p.primary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                // ---- items
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                    children: [
+                      tab(0),
+                      const _Label('Attendance & leave'),
+                      tab(1),
+                      tab(2),
+                      page('shifts'),
+                      page('calendar'),
+                      const _Label('Work'),
+                      page('projects'),
+                      page('assets'),
+                      page('helpdesk'),
+                      page('visitors'),
+                      const _Label('Pay'),
+                      tab(3),
+                      page('reimbursements'),
+                      const _Label('Updates'),
+                      page('notifications'),
+                      page('announcements'),
+                      const _Label('Account'),
+                      page('id_card'),
+                      page('profile'),
+                      page('settings'),
+                      if (auth.organizations.length > 1)
+                        _DrawerTile(
+                          icon: Icons.apartment_rounded,
+                          label: 'Switch organization',
+                          color: p.success,
+                          onTap: () => _go(context, () {
+                            final ctx = appNavigatorKey.currentContext;
+                            if (ctx != null) showOrganizationPicker(ctx);
+                          }),
+                        ),
+                    ],
+                  ),
+                ),
+                // ---- footer
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                  child: SoftButton(label: 'Sign out', icon: Icons.logout_rounded, danger: true, onPressed: () => _logout(context)),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 6),
+      child: Text(text.toUpperCase(), style: context.tt.bodySmall!.copyWith(color: context.pal.textMuted, letterSpacing: 1.1, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+class _DrawerTile extends StatelessWidget {
+  const _DrawerTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.selected = false,
+    this.badge = 0,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  final bool selected;
+  final int badge;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Material(
+        color: selected ? color.withValues(alpha: 0.16) : Colors.transparent,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
+                  child: Icon(icon, size: 20, color: color),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: context.tt.titleSmall!.copyWith(fontWeight: selected ? FontWeight.w800 : FontWeight.w600),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (badge > 0)
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: p.danger, borderRadius: BorderRadius.circular(20)),
+                    child: Text(badge > 99 ? '99+' : '$badge', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

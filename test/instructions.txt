@@ -1,0 +1,46 @@
+I compared all 51 endpoints in your mobile app's config against the code from before batch 1 (e67416b) and the current repo (18c418f). None of them was removed or renamed, and no request field became required. A plain employee's app works as it is. What changed is listed below.
+
+1. Changes you should handle in the app
+API	What changed	What to do in the app
+attendance/corrections/list/	Before, it returned every correction in the organization to anyone, which was a bug. Now a plain employee gets only their own. A manager gets their team's by default, plus a new scope_applied key.	Send "scope": "self" on the "My corrections" screen. Otherwise managers will see their team's corrections mixed in.
+attendance/punch/	Same request and response. If the employee's branch has a map pin, the location check now uses the branch instead of the company location. Remote-exempt employees skip the location check.	No change needed. The "outside location" error now depends on the employee's branch.
+attendance/detail/	A manager can now open their team's records; before, only their own.	No change needed.
+2. Responses with new fields added (old fields unchanged)
+accounts/my-profile/:
+account_role and is_org_owner
+organization {id, name}
+employee {id, employee_code, full_name, branch, department, designation, reports_to}
+access_role
+permissions [codes]
+Use permissions to show manager-only menus.
+employees/my-profile/: vpf_percentage, attendance_location_exempt, branch, department_ref, designation_ref, access_role, reports_to.
+payroll/my/payslips/ and payroll/my/payslips/detail/: late_minutes, vpf_employee. The payslip also has a "Late Deduction" line and a "VPF" line when they apply.
+payroll/my/salary/: annual_ctc, monthly_gross.
+payroll/my/payslips/download/: same API. The PDF layout is new.
+Punch verification_details: branch, location_exempt.
+Leave, correction and reimbursement requests: same API. The notification now goes to the approvers instead of only the owner.
+
+All the other endpoints (login and OTP, the rest of attendance, calendar, leave, projects and tasks, chat, notifications, expenses) are unchanged.
+
+3. Employee-side (#E) APIs missing from the app
+App	Missing APIs	Use
+accounts	change-password/	Change password screen
+accounts	organization/list/, organization/detail/	Optional: organization info screen
+accounts / employees	branch/list/, department/list/, designation/list/	Only if you show these as filters or dropdowns
+location_master	states/ districts/ talukas/list/	Address dropdowns in profile update
+attendance	my-attendance/correct/	Employee's own check-in/out fix (applied at once)
+calendar	holidays/list/	Holiday list screen
+helpdesk (new app)	category/options/, ticket/create/, ticket/my-tickets/, ticket/detail/, ticket/status-update/, ticket/comment/	Raise and track tickets: a whole new module
+assets (new app)	asset/my-assets/	"My assets" screen
+visitors (new app)	visit/my-visitors/	Visitors coming to meet me
+reports (new app)	dashboard/, list/	Home dashboard: widgets filtered by permission, plus today's birthdays and work anniversaries
+
+The highest-priority new modules are helpdesk, my-assets, my-visitors and the dashboard. Each app's employee.txt / ui_guide.txt has the request and response details.
+
+4. Notifications
+
+The new types are ASSET_ASSIGNED, VISITOR_ARRIVED and the helpdesk TICKET_* events (created, assigned, reply, status). Add tap navigation for them.
+
+5. Manager actions you may want in the app (optional)
+
+These are tagged #A, but a manager is also an employee: leave approve, correction review, reimbursement review, and the team reports. They work with the same login when the user has the permission code. Show them only when permissions in my-profile contains the code.

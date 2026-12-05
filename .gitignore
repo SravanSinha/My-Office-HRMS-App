@@ -1,0 +1,60 @@
+# Logs and crash dumps
+*.log
+*.log.*
+logs/
+*.stackdump
+hs_err_pid*
+
+# Flutter and Dart generated files
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+/build/
+/coverage/
+/.pub/
+/.pub-cache/
+**/doc/api/
+
+# IDE and OS files
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Android build caches and local settings
+/android/.gradle/
+/android/.kotlin/
+/android/local.properties
+/android/**/build/
+/android/key.properties
+
+# iOS and macOS generated files
+/ios/Pods/
+/ios/.symlinks/
+/ios/Flutter/ephemeral/
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+/macos/Pods/
+/macos/Flutter/ephemeral/
+**/xcuserdata/
+*.xcuserstate
+DerivedData/
+
+# Environment files and private credentials
+.env
+.env.*
+!.env.example
+!.env.*.example
+*firebase-adminsdk*.json
+*serviceAccountKey*.json
+*service-account*.json
+
+# Signing keys and certificates
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
