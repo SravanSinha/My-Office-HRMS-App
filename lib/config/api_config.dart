@@ -3,11 +3,11 @@ class ApiConfig {
   ApiConfig._();
 
   /// Replace with your real backend URL.
-  static const String baseUrl = 'http://192.168.31.99:8000/';
+  static const String baseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
 
   /// Base URL used to turn stored file paths (S3 keys) into full URLs.
   /// Replace with your real media/S3/CDN URL.
-  static const String mediaBaseUrl = 'http://192.168.31.99:8000/';
+  static const String mediaBaseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
 
   static const Duration connectTimeout = Duration(seconds: 20);
   static const Duration receiveTimeout = Duration(seconds: 40);
