@@ -94,6 +94,7 @@ class _ProjectsTabState extends State<_ProjectsTab> {
   Widget build(BuildContext context) {
     return ApiLoader<_ProjectsData>(
       loader: _load,
+      refreshable: false,
       builder: (context, data, refresh) {
         final leading = data.all.where(data.isHead).toList();
         final list = _filter == 'LEAD' ? leading : data.all;

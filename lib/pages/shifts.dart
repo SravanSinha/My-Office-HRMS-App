@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../common/common_widgets.dart';
+import '../common/navigation.dart';
 import '../common/theme_manager.dart';
 import '../models/shift_model.dart';
+import '../models/shift_swap_model.dart';
 import '../services/shift_service.dart';
+import 'shift_swaps.dart';
 
 /// "My shifts": the current shift in detail, plus upcoming and past assignments.
 class MyShiftsPage extends StatefulWidget {
@@ -21,6 +24,13 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
     return PageScaffold(
       title: 'My shifts',
       subtitle: 'Timings and grace periods',
+      actions: [
+        AppIconButton(
+          icon: Icons.swap_horiz_rounded,
+          tooltip: 'Shift swaps',
+          onTap: () => pushPage(context, const ShiftSwapsPage()),
+        ),
+      ],
       // History needs include_inactive, so everything is loaded in one call.
       child: ApiLoader<MyShifts>(
         loader: () => ShiftService.instance.myShifts(includeInactive: true),
@@ -37,13 +47,73 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
                 onChanged: (i) => setState(() => _tab = i),
               ),
               const SizedBox(height: 16),
-              if (_tab == 0) _currentTab(context, data),
+              if (_tab == 0) ...[
+                _currentTab(context, data),
+                ..._swapsSection(context, data.upcomingSwaps),
+                const SizedBox(height: 14),
+                _swapEntry(context),
+              ],
+              if (_tab == 1) ..._swapsSection(context, data.upcomingSwaps),
               if (_tab == 1) ..._list(context, upcoming, Icons.update_rounded, 'No upcoming shifts', 'No future shift change is scheduled.'),
               if (_tab == 2) ..._list(context, history, Icons.history_rounded, 'No past shifts', 'Your earlier shifts will show up here.'),
             ],
           );
         },
       ),
+    );
+  }
+
+  // -------------------------------------------------------------------- swaps
+
+  /// Approved one-day swaps from today on.
+  List<Widget> _swapsSection(BuildContext context, List<UpcomingSwap> swaps) {
+    if (swaps.isEmpty) return const [];
+    final p = context.pal;
+    return [
+      const SectionHeader(title: 'Upcoming swaps'),
+      for (final s in swaps)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: GlassCard(
+            onTap: () => pushPage(context, const ShiftSwapsPage()),
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(color: p.success.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
+                  child: Icon(Icons.swap_horiz_rounded, color: p.success),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '${s.swapDate == null ? '' : '${Fmt.weekdayShort(s.swapDate!)}, ${Fmt.date(s.swapDate)}'}',
+                        style: context.tt.titleSmall,
+                      ),
+                      Text(
+                        'Swapped with ${s.withEmployee.name}: ${s.shift.name} (${s.shift.timeRange})',
+                        style: context.tt.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const StatusChip(status: 'APPROVED', label: 'Approved', kind: StatusKind.success, dense: true),
+              ],
+            ),
+          ),
+        ),
+    ];
+  }
+
+  Widget _swapEntry(BuildContext context) {
+    return SoftButton(
+      label: 'Swap a shift with a colleague',
+      icon: Icons.swap_horiz_rounded,
+      onPressed: () => pushPage(context, const ShiftSwapsPage()),
     );
   }
 

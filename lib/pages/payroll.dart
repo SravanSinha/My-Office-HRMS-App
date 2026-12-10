@@ -396,6 +396,12 @@ class _PayslipBody extends StatelessWidget {
           ),
           Divider(color: p.glassBorder),
           if (s.lateMinutes > 0) _amountRow(context, 'Late arrivals (minutes)', s.lateMinutes.toDouble(), plain: true),
+          if (s.weeklyOffCreditDays > 0) ...[
+            _amountRow(context, 'Weekly off worked (days)', s.weeklyOffWorkedDays, plain: true),
+            _amountRow(context, 'Credited against absence (days)', s.weeklyOffCreditDays, plain: true),
+          ],
+          if (s.lateOvertimeAdjustedMinutes > 0)
+            _amountRow(context, 'Late offset by overtime (minutes)', s.lateOvertimeAdjustedMinutes.toDouble(), plain: true),
           _amountRow(context, 'Monthly salary', s.monthlySalary),
           _amountRow(context, 'Per day rate', s.perDayRate),
         ]),

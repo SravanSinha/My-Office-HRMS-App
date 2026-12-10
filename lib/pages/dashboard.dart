@@ -38,16 +38,23 @@ class _DashboardPageState extends State<DashboardPage> {
   bool _minimized = false;
   String? _minKeyLoaded;
 
+  // Scroll position drives the pinned top bar (menu button stays reachable).
+  final ScrollController _scroll = ScrollController();
+  final ValueNotifier<double> _offset = ValueNotifier<double>(0);
+
   @override
   void initState() {
     super.initState();
     _load();
     DataRefresh.instance.addListener(_onDataChanged);
+    _scroll.addListener(() => _offset.value = _scroll.hasClients ? _scroll.offset : 0);
   }
 
   @override
   void dispose() {
     DataRefresh.instance.removeListener(_onDataChanged);
+    _scroll.dispose();
+    _offset.dispose();
     super.dispose();
   }
 
@@ -133,12 +140,15 @@ class _DashboardPageState extends State<DashboardPage> {
         onTap: () => _openCelebrations(d),
       )
           : null,
-      body: RefreshIndicator(
+      body: Stack(
+        children: [
+          RefreshIndicator(
         onRefresh: () => _load(silent: true),
         color: p.primary,
         backgroundColor: p.sheet,
         edgeOffset: MediaQuery.paddingOf(context).top,
         child: ListView(
+          controller: _scroll,
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.zero,
           children: [
@@ -180,6 +190,9 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ],
         ),
+      ),
+          Positioned(top: 0, left: 0, right: 0, child: _PinnedBar(offset: _offset)),
+        ],
       ),
     );
   }
@@ -877,6 +890,79 @@ class _DashboardPageState extends State<DashboardPage> {
 // =============================================================================
 // Header
 // =============================================================================
+
+/// Slim bar that fades in once the page is scrolled, so the menu button, bell
+/// and profile stay in reach while the big header has scrolled away.
+class _PinnedBar extends StatelessWidget {
+  const _PinnedBar({required this.offset});
+  final ValueNotifier<double> offset;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final top = MediaQuery.paddingOf(context).top;
+    return ValueListenableBuilder<double>(
+      valueListenable: offset,
+      builder: (context, y, _) {
+        final t = ((y - 70) / 50).clamp(0.0, 1.0).toDouble();
+        if (t <= 0) return const SizedBox.shrink();
+        return Opacity(
+          opacity: t,
+          child: ListenableBuilder(
+            listenable: AuthService.instance,
+            builder: (context, _) {
+              final user = AuthService.instance.user;
+              final name = user?.firstName.isNotEmpty == true ? user!.firstName : (user?.fullName ?? 'Welcome');
+              return Container(
+                padding: EdgeInsets.fromLTRB(16, top + 6, 16, 10),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [p.accent, p.secondary, p.primary],
+                  ),
+                  boxShadow: [BoxShadow(color: p.shadowDark, blurRadius: 14, offset: const Offset(0, 4))],
+                ),
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 720),
+                    child: Row(
+                      children: [
+                        if (PageScaffold.menuHandler != null) ...[
+                          AppIconButton(icon: Icons.menu_rounded, size: 40, color: p.primary, tooltip: 'Menu', onTap: PageScaffold.menuHandler),
+                          const SizedBox(width: 10),
+                        ],
+                        Expanded(
+                          child: Text(
+                            'Hi, $name',
+                            style: context.tt.titleMedium!.copyWith(color: Colors.white),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const NotificationBell(),
+                        const SizedBox(width: 8),
+                        Pressable(
+                          onTap: () => pushPage(context, const ProfilePage()),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                            child: AppAvatar(name: user?.fullName ?? '', imageUrl: user?.photoUrl, size: 34),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+}
 
 class _Header extends StatelessWidget {
   const _Header();

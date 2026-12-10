@@ -153,8 +153,19 @@ class PushService {
     }
   }
 
-  /// The backend has no "unregister" endpoint, so signing out only stops the
-  /// client side. (The server drops dead tokens itself.)
+  /// This device's FCM token (null when push is unavailable). Sent to
+  /// `accounts/logout/` so the server stops pushing to this phone.
+  Future<String?> deviceToken() async {
+    if (!_ready) return null;
+    try {
+      return await FirebaseMessaging.instance.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Signing out stops the client side; `accounts/logout/` turns the token off
+  /// on the server.
   void onSignedOut() {
     _signedIn = false;
     NotificationCenter.instance.pushActive = false;

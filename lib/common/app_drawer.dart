@@ -5,13 +5,14 @@ import '../pages/assets.dart';
 import '../pages/calendar.dart';
 import '../pages/employee_id_card.dart';
 import '../pages/helpdesk.dart';
-import '../pages/notifications.dart';
 import '../pages/profile.dart';
 import '../pages/projects.dart';
 import '../pages/reimbursements.dart';
 import '../pages/settings.dart';
+import '../pages/shift_swaps.dart';
 import '../pages/shifts.dart';
 import '../pages/visitors.dart';
+import '../pages/worklog.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
 import 'common_widgets.dart';
@@ -38,11 +39,12 @@ class MenuEntry {
 }
 
 List<MenuEntry> menuEntries(AppPalette p) => [
-  MenuEntry(id: 'notifications', icon: Icons.notifications_rounded, title: 'Notifications', subtitle: 'Updates and alerts', color: p.primary, page: () => const NotificationsPage()),
   MenuEntry(id: 'announcements', icon: Icons.campaign_rounded, title: 'Announcements', subtitle: 'News from your organization', color: p.danger, page: () => const AnnouncementsPage()),
   MenuEntry(id: 'reimbursements', icon: Icons.request_quote_rounded, title: 'Reimbursements', subtitle: 'Claim money you paid out of pocket', color: p.orange, page: () => const ReimbursementsPage()),
   MenuEntry(id: 'projects', icon: Icons.folder_copy_rounded, title: 'Projects & Tasks', subtitle: 'My projects and assigned tasks', color: p.info, page: () => const ProjectsPage()),
   MenuEntry(id: 'shifts', icon: Icons.schedule_rounded, title: 'My shifts', subtitle: 'Shift timings and grace periods', color: p.accent, page: () => const MyShiftsPage()),
+  MenuEntry(id: 'worklog', icon: Icons.edit_note_rounded, title: 'Work diary', subtitle: 'Log the work you did each day', color: p.success, page: () => const WorkDiaryPage()),
+  MenuEntry(id: 'shift_swaps', icon: Icons.swap_horiz_rounded, title: 'Shift swaps', subtitle: 'Swap a shift with a colleague', color: p.secondary, page: () => const ShiftSwapsPage()),
   MenuEntry(id: 'calendar', icon: Icons.calendar_month_rounded, title: 'Calendar', subtitle: 'Working days, weekly offs, holidays', color: p.warning, page: () => const CalendarPage()),
   MenuEntry(id: 'assets', icon: Icons.devices_other_rounded, title: 'My assets', subtitle: 'Equipment issued to you', color: p.info, page: () => const MyAssetsPage()),
   MenuEntry(id: 'helpdesk', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track support tickets', color: p.danger, page: () => const HelpdeskPage()),
@@ -73,7 +75,7 @@ class AppDrawer extends StatelessWidget {
       confirmLabel: 'Sign out',
       destructive: true,
     );
-    if (ok) await AuthService.instance.logout();
+    if (ok) await AuthService.instance.signOut();
   }
 
   @override
@@ -98,7 +100,6 @@ class AppDrawer extends StatelessWidget {
             final auth = AuthService.instance;
             final user = auth.user;
             final org = auth.selectedOrganization;
-            final unread = NotificationCenter.instance.unread;
             final byId = {for (final e in menuEntries(p)) e.id: e};
 
             Widget tab(int i) => _DrawerTile(
@@ -118,7 +119,6 @@ class AppDrawer extends StatelessWidget {
                 icon: e.icon,
                 label: e.title,
                 color: e.color,
-                badge: id == 'notifications' ? unread : 0,
                 onTap: () => _go(context, () {
                   appNavigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => e.page()));
                 }),
@@ -183,9 +183,11 @@ class AppDrawer extends StatelessWidget {
                       tab(1),
                       tab(2),
                       page('shifts'),
+                      page('shift_swaps'),
                       page('calendar'),
                       const _Label('Work'),
                       page('projects'),
+                      page('worklog'),
                       page('assets'),
                       page('helpdesk'),
                       page('visitors'),
@@ -193,7 +195,6 @@ class AppDrawer extends StatelessWidget {
                       tab(3),
                       page('reimbursements'),
                       const _Label('Updates'),
-                      page('notifications'),
                       page('announcements'),
                       const _Label('Account'),
                       page('id_card'),

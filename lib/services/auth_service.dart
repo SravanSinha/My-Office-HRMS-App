@@ -10,6 +10,7 @@ import '../config/api_service.dart';
 import '../models/organization_model.dart';
 import '../models/user_model.dart';
 import 'employee_service.dart';
+import 'push_service.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
 
@@ -93,6 +94,31 @@ class AuthService extends ChangeNotifier {
     return mapped;
   }
 
+  /// User-initiated sign out. Tells the server first (blacklists this
+  /// device's refresh token and turns its push token off), then clears the
+  /// session. The server call is best effort: the user is signed out on the
+  /// phone even when offline.
+  Future<void> signOut() async {
+    final refresh = _api.refreshToken;
+    if (refresh != null && refresh.isNotEmpty) {
+      final device = await PushService.instance.deviceToken();
+      await _api.post(ApiConfig.logout, body: {
+        'refresh': refresh,
+        if (device != null) 'device_token': device,
+      });
+    }
+    await logout();
+  }
+
+  /// Ends every session of this user (lost phone). Unlike [signOut] this only
+  /// signs out here when the server accepted it, so the message is shown.
+  Future<ApiResult<dynamic>> signOutAllDevices() async {
+    final res = await _api.post(ApiConfig.logoutAll);
+    if (res.ok) await logout();
+    return res;
+  }
+
+  /// Clears the session on this phone only (also used when the session expires).
   Future<void> logout({String? message}) async {
     _api.accessToken = null;
     _api.refreshToken = null;

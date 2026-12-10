@@ -1,4 +1,5 @@
 import '../config/api_service.dart';
+import 'shift_swap_model.dart';
 
 /// One shift assignment. `is_current`, `is_future` and `is_past` are computed
 /// by the server and are used as received.
@@ -70,6 +71,9 @@ class MyShifts extends JsonModel {
   /// Newest first, as the server sorts them.
   List<ShiftAssignment> get assignments =>
       arr('assignments').map((e) => ShiftAssignment(Json.map(e))).toList();
+
+  /// Approved one-day swaps from today on.
+  List<UpcomingSwap> get upcomingSwaps => arr('upcoming_swaps').map((e) => UpcomingSwap(Json.map(e))).toList();
 
   List<ShiftAssignment> get upcoming => assignments.where((a) => a.isFuture).toList();
   List<ShiftAssignment> get history => assignments.where((a) => a.isPast).toList();

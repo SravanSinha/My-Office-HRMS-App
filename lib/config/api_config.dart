@@ -3,7 +3,7 @@ class ApiConfig {
   ApiConfig._();
 
   /// Replace with your real backend URL.
-  static const String baseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev';
+  static const String baseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
 
   /// Base URL used to turn stored file paths (S3 keys) into full URLs.
   /// Replace with your real media/S3/CDN URL.
@@ -24,6 +24,12 @@ class ApiConfig {
   /// JWT refresh (part of the JWT library, referenced in the accounts document).
   static const String tokenRefresh = 'accounts/refresh-token/';
 
+  /// Ends this device's session (public: works with an expired access token).
+  static const String logout = 'accounts/logout/';
+
+  /// Ends every session of the signed-in user (needs a valid access token).
+  static const String logoutAll = 'accounts/logout-all/';
+
   // ---------------------------------------------------------------- dashboard
   static const String dashboard = 'reports/dashboard/';
 
@@ -40,6 +46,25 @@ class ApiConfig {
   static const String correctionCancel = 'attendance/corrections/cancel/';
   static const String faceRecognition = 'attendance/face-recognition/';
   static const String myShifts = 'attendance/my-shifts/';
+
+  // ------------------------------------------------------------ shift swaps
+  static const String swapPeers = 'attendance/shift-swaps/peers/';
+  static const String swapCreate = 'attendance/shift-swaps/create/';
+  static const String swapMy = 'attendance/shift-swaps/my/';
+  static const String swapRespond = 'attendance/shift-swaps/respond/';
+  static const String swapCancel = 'attendance/shift-swaps/cancel/my/';
+
+  // ------------------------------------------------------------- work diary
+  static const String worklogCategories = 'worklog/categories/options/';
+  static const String worklogProjects = 'worklog/my/projects/';
+  static const String worklogCreate = 'worklog/my/create/';
+  static const String worklogUpdate = 'worklog/my/update/';
+  static const String worklogSubmit = 'worklog/my/submit/';
+  static const String worklogSubmitDay = 'worklog/my/submit-day/';
+  static const String worklogWithdraw = 'worklog/my/withdraw/';
+  static const String worklogDelete = 'worklog/my/delete/';
+  static const String worklogList = 'worklog/my/list/';
+  static const String worklogDetail = 'worklog/my/detail/';
 
   // ---------------------------------------------------------------- assets
   static const String myAssets = 'assets/asset/my-assets/';
@@ -110,6 +135,7 @@ class ApiConfig {
     verifyOtp,
     forgotPassword,
     tokenRefresh,
+    logout,
   };
 
   /// Builds a full URL from a stored path. Returns null when it cannot be built.

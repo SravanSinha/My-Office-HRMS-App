@@ -71,6 +71,14 @@ class Payslip extends JsonModel {
   String? get reviewNotes => str('review_notes');
   String? get generationNotes => str('generation_notes');
 
+  /// Calculation snapshot. The keys below are only set when the company uses
+  /// weekly-off credit or late / overtime offset.
+  Map<String, dynamic> get breakdown => obj('breakdown');
+  double get weeklyOffWorkedDays => Json.dblOf(breakdown['weekly_off_worked_days']) ?? 0;
+  double get weeklyOffCreditDays => Json.dblOf(breakdown['weekly_off_credit_days']) ?? 0;
+  double get absentDaysBeforeAdjustment => Json.dblOf(breakdown['absent_days_before_adjustment']) ?? 0;
+  int get lateOvertimeAdjustedMinutes => Json.intOf(breakdown['late_overtime_adjusted_minutes']) ?? 0;
+
   List<PayslipLine> get lines => arr('line_items').map((e) => PayslipLine(Json.map(e))).toList();
   List<PayslipPayment> get payments => arr('payments').map((e) => PayslipPayment(Json.map(e))).toList();
 }

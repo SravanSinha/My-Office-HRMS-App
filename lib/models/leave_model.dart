@@ -9,6 +9,10 @@ class LeaveType extends JsonModel {
   String? get description => str('description');
   double get annualAllocation => dbl('annual_allocation');
   bool get isPaid => flag('is_paid', true);
+
+  /// Unused days can move to next year (up to [maxCarryForwardDays]).
+  bool get carryForward => flag('carry_forward_enabled');
+  double? get maxCarryForwardDays => dblOrNull('max_carry_forward_days');
 }
 
 class LeaveBalance extends JsonModel {

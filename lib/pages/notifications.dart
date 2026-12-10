@@ -11,8 +11,10 @@ import 'helpdesk.dart';
 import 'payroll.dart';
 import 'projects.dart';
 import 'reimbursements.dart';
+import 'shift_swaps.dart';
 import 'shifts.dart';
 import 'visitors.dart';
+import 'worklog.dart';
 
 // =============================================================================
 // Deep links
@@ -57,6 +59,14 @@ Future<void> openNotificationTarget({String? type, int? id}) async {
       await push(const MyAssetsPage());
     case 'announcement':
       await push(AnnouncementsPage(focusId: id));
+    case 'shift_swap':
+      await push(const ShiftSwapsPage());
+    case 'work_entry':
+      if (id != null) {
+        await push(WorkEntryDetailPage(entryId: id));
+      } else {
+        await push(const WorkDiaryPage());
+      }
     default:
     // employee_shift_assignment, employee_shift_assignment_bulk and
     // employee_shift_assignment_pattern all open "My shifts".
@@ -528,6 +538,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
       return (Icons.schedule_rounded, p.info);
     case 'ATTENDANCE_CORRECTION_REVIEWED':
       return rejected ? (Icons.cancel_rounded, p.danger) : (Icons.check_circle_rounded, p.success);
+    case 'SHIFT_SWAP_REQUESTED':
+    case 'SHIFT_SWAP_ACCEPTED':
+      return (Icons.swap_horiz_rounded, p.info);
+    case 'SHIFT_SWAP_APPROVED':
+      return (Icons.swap_horiz_rounded, p.success);
+    case 'SHIFT_SWAP_REJECTED':
+      return (Icons.swap_horiz_rounded, p.danger);
+    case 'SHIFT_SWAP_CANCELLED':
+      return (Icons.swap_horiz_rounded, p.textMuted);
+    case 'WORKLOG_APPROVED':
+      return (Icons.verified_rounded, p.success);
+    case 'WORKLOG_RETURNED':
+      return (Icons.reply_rounded, p.danger);
     case 'LEAVE_APPROVED':
     case 'REIMBURSEMENT_APPROVED':
       return (Icons.check_circle_rounded, p.success);

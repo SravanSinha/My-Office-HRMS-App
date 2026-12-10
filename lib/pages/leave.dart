@@ -252,6 +252,7 @@ class _ApplicationsTabState extends State<_ApplicationsTab> {
   Widget build(BuildContext context) {
     return ApiLoader<List<LeaveApplication>>(
       reloadKey: _epoch,
+      refreshable: false,
       loader: () => LeaveService.instance.myApplications(),
       builder: (context, all, refresh) {
         final p = context.pal;
@@ -505,7 +506,8 @@ class _ApplySheetState extends State<_ApplySheet> {
                   PickerOption(
                     value: t.id,
                     label: '${t.name} (${t.code})',
-                    subtitle: '${Fmt.days(t.annualAllocation)} days a year${t.isPaid ? ' · Paid' : ' · Unpaid'}',
+                    subtitle: '${Fmt.days(t.annualAllocation)} days a year${t.isPaid ? ' · Paid' : ' · Unpaid'}'
+                        '${t.carryForward ? (t.maxCarryForwardDays != null ? ' · Carry forward up to ${Fmt.days(t.maxCarryForwardDays!)}' : ' · Carries forward') : ''}',
                   ),
               ],
               onChanged: (v) => setState(() => _typeId = v),
