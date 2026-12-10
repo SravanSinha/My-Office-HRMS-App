@@ -85,6 +85,7 @@ class NotificationBell extends StatelessWidget {
             AppIconButton(
               icon: n > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
               tooltip: 'Notifications',
+              color: p.primary,
               onTap: () => pushPage(context, const NotificationsPage()),
             ),
             if (n > 0)

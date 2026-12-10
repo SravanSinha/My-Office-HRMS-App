@@ -320,53 +320,85 @@ class TaskCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final t = task;
+    final done = t.status.toUpperCase() == 'DONE' || t.status.toUpperCase() == 'COMPLETED';
     return GlassCard(
       onTap: () => pushPage(context, TaskDetailPage(taskId: t.id)),
-      padding: const EdgeInsets.all(14),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      radius: AppRadius.md,
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(child: Text(t.title, style: context.tt.titleSmall)),
-              StatusChip(status: t.status, dense: true),
-            ],
+          Container(
+            width: 24,
+            height: 24,
+            margin: const EdgeInsets.only(top: 1),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: done ? p.accent : Colors.transparent,
+              border: Border.all(color: done ? p.accent : p.textMuted.withValues(alpha: 0.7), width: 1.6),
+            ),
+            child: done ? const Icon(Icons.check_rounded, size: 16, color: Colors.white) : null,
           ),
-          if (showProject && t.projectName.isNotEmpty) ...[
-            const SizedBox(height: 4),
-            Text('${t.projectName}${t.projectCode.isEmpty ? '' : ' · ${t.projectCode}'}', style: context.tt.bodySmall),
-          ],
-          if (showAssignee) ...[
-            const SizedBox(height: 6),
-            Row(
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.person_rounded, size: 15, color: t.isUnassigned ? p.warning : p.textMuted),
-                const SizedBox(width: 4),
-                Flexible(
-                  child: Text(
-                    t.isUnassigned ? 'Unassigned' : (t.assigneeName ?? 'Assigned'),
-                    style: context.tt.bodySmall!.copyWith(color: t.isUnassigned ? p.warning : null),
-                    overflow: TextOverflow.ellipsis,
+                Text(
+                  t.title,
+                  style: context.tt.titleSmall!.copyWith(
+                    decoration: done ? TextDecoration.lineThrough : null,
+                    color: done ? p.textMuted : p.textPrimary,
                   ),
+                ),
+                if (showProject && t.projectName.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Text('${t.projectName}${t.projectCode.isEmpty ? '' : ' · ${t.projectCode}'}', style: context.tt.bodySmall),
+                ],
+                if (showAssignee) ...[
+                  const SizedBox(height: 6),
+                  Row(
+                    children: [
+                      Icon(Icons.person_rounded, size: 15, color: t.isUnassigned ? p.warning : p.textMuted),
+                      const SizedBox(width: 4),
+                      Flexible(
+                        child: Text(
+                          t.isUnassigned ? 'Unassigned' : (t.assigneeName ?? 'Assigned'),
+                          style: context.tt.bodySmall!.copyWith(color: t.isUnassigned ? p.warning : null),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (t.dueDate != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.event_rounded, size: 15, color: t.isOverdue ? p.danger : p.primary),
+                          const SizedBox(width: 4),
+                          Text(
+                            '${Fmt.dayMonth(t.dueDate)}${t.isOverdue ? ' · Overdue' : ''}',
+                            style: context.tt.bodySmall!.copyWith(color: t.isOverdue ? p.danger : p.textSecondary),
+                          ),
+                        ],
+                      ),
+                    StatusChip(status: t.status, dense: true),
+                  ],
                 ),
               ],
             ),
-          ],
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              if (t.priority.isNotEmpty) StatusChip(status: t.priority, dense: true),
-              const Spacer(),
-              if (t.dueDate != null) ...[
-                Icon(Icons.event_rounded, size: 15, color: t.isOverdue ? p.danger : p.textMuted),
-                const SizedBox(width: 4),
-                Text(
-                  'Due ${Fmt.dayMonth(t.dueDate)}${t.isOverdue ? ' · Overdue' : ''}',
-                  style: context.tt.bodySmall!.copyWith(color: t.isOverdue ? p.danger : null),
-                ),
-              ],
-            ],
           ),
+          if (t.priority.isNotEmpty) ...[
+            const SizedBox(width: 8),
+            StatusChip(status: t.priority, dense: true),
+          ],
         ],
       ),
     );

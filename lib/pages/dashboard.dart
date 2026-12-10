@@ -133,30 +133,99 @@ class _DashboardPageState extends State<DashboardPage> {
         onTap: () => _openCelebrations(d),
       )
           : null,
-      body: SafeArea(
-        bottom: false,
-        child: Align(
-          alignment: Alignment.topCenter,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: RefreshIndicator(
-              onRefresh: () => _load(silent: true),
-              color: p.primary,
-              backgroundColor: p.sheet,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+      body: RefreshIndicator(
+        onRefresh: () => _load(silent: true),
+        color: p.primary,
+        backgroundColor: p.sheet,
+        edgeOffset: MediaQuery.paddingOf(context).top,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: [
+            // Header and the quick-action card scroll together with the page.
+            FadeSlideIn(
+              child: Stack(
                 children: [
-                  const FadeSlideIn(child: _Header()),
-                  const SizedBox(height: 16),
-                  if (_loading && d == null) ..._skeleton()
-                  else if (d == null) _errorCard(_error ?? 'Could not load the dashboard.')
-                  else ..._content(d),
+                  // Room under the header so the white card can overlap it.
+                  const Padding(padding: EdgeInsets.only(bottom: 54), child: _Header()),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 0,
+                    child: Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 688),
+                        child: SizedBox(height: 108, child: _quickActions()),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_loading && d == null) ..._skeleton()
+                      else if (d == null) _errorCard(_error ?? 'Could not load the dashboard.')
+                      else ..._content(d),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ quick actions
+
+  Widget _quickActions() {
+    final p = context.pal;
+    Widget item(IconData icon, String label, Color color, VoidCallback onTap) {
+      return Expanded(
+        child: Pressable(
+          onTap: onTap,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(icon, size: 26, color: color),
+              ),
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(label, style: context.tt.labelMedium!.copyWith(color: p.textPrimary), maxLines: 1),
+              ),
+            ],
           ),
         ),
+      );
+    }
+
+    return GlassCard(
+      radius: AppRadius.lg,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          item(Icons.event_available_rounded, 'Attendance', p.secondary, () => ShellController.instance.goTo(NavTab.attendance)),
+          item(Icons.eco_rounded, 'Leave', p.accent, () => ShellController.instance.goTo(NavTab.leave)),
+          item(Icons.task_alt_rounded, 'Tasks', p.primary, () => pushPage(context, const ProjectsPage(initialTab: 1))),
+          item(Icons.account_balance_wallet_rounded, 'Payroll', p.warning, () => ShellController.instance.goTo(NavTab.payroll)),
+        ],
       ),
     );
   }
@@ -213,6 +282,7 @@ class _DashboardPageState extends State<DashboardPage> {
 
   List<Widget> _content(DashboardData d) {
     return [
+      const SectionHeader(title: 'At a glance'),
       FadeSlideIn(delay: const Duration(milliseconds: 40), child: _kpiRow(d)),
       if (d.has('my_today')) ...[
         const SizedBox(height: 12),
@@ -231,7 +301,8 @@ class _DashboardPageState extends State<DashboardPage> {
       ..._section(d, 'my_month', 'This month', () => _monthCard(d.month!)),
       ..._section(d, 'my_leave_balance', 'Leave balance', () => _balances(d.balances),
           action: 'Apply', onAction: () => ShellController.instance.goTo(NavTab.leave)),
-      ..._section(d, 'my_work', 'My work', () => _work(d.work!)),
+      ..._section(d, 'my_work', 'My work', () => _work(d.work!),
+          action: 'View all', onAction: () => pushPage(context, const ProjectsPage(initialTab: 1))),
       ..._overview(d),
       ..._section(d, 'upcoming_holidays', 'Upcoming holidays', () => _holidays(d.holidays),
           action: 'Calendar', onAction: () => pushPage(context, const CalendarPage())),
@@ -317,10 +388,10 @@ class _DashboardPageState extends State<DashboardPage> {
       ));
     }
     if (tiles.isEmpty) return const SizedBox.shrink();
-    // Up to 4 per row, no scrolling; every tile shares the row width.
-    final cols = tiles.length <= 4 ? tiles.length : 4;
+    // Two tiles per row; every tile shares the row width.
+    final cols = tiles.length == 1 ? 1 : 2;
     return LayoutBuilder(builder: (context, c) {
-      const gap = 8.0;
+      const gap = 10.0;
       final w = (c.maxWidth - gap * (cols - 1)) / cols;
       return Wrap(
         spacing: gap,
@@ -576,6 +647,15 @@ class _DashboardPageState extends State<DashboardPage> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     children: [
+                      Container(
+                        width: 22,
+                        height: 22,
+                        margin: const EdgeInsets.only(right: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(7),
+                          border: Border.all(color: p.textMuted.withValues(alpha: 0.7), width: 1.5),
+                        ),
+                      ),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -804,6 +884,8 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final top = MediaQuery.paddingOf(context).top;
+    const onHeader = Colors.white;
     return ListenableBuilder(
       listenable: AuthService.instance,
       builder: (context, _) {
@@ -811,72 +893,141 @@ class _Header extends StatelessWidget {
         final user = auth.user;
         final org = auth.selectedOrganization;
         final multi = auth.organizations.length > 1;
-        final header = Row(
+        final now = DateTime.now();
+        final name = user?.firstName.isNotEmpty == true ? user!.firstName : (user?.fullName ?? 'Welcome');
+        final top1 = Row(
           children: [
             if (PageScaffold.menuHandler != null) ...[
-              AppIconButton(icon: Icons.menu_rounded, tooltip: 'Menu', onTap: PageScaffold.menuHandler),
-              const SizedBox(width: 12),
+              AppIconButton(icon: Icons.menu_rounded, size: 40, color: p.primary, tooltip: 'Menu', onTap: PageScaffold.menuHandler),
+              const SizedBox(width: 10),
             ],
-            Pressable(
-              onTap: () => pushPage(context, const ProfilePage()),
-              child: AppAvatar(name: user?.fullName ?? '', imageUrl: user?.photoUrl, size: 50),
-            ),
-            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(Fmt.greeting(), style: context.tt.bodySmall),
                   Text(
-                    user?.firstName.isNotEmpty == true ? user!.firstName : (user?.fullName ?? 'Welcome'),
-                    style: context.tt.headlineSmall,
+                    'Hi, $name \u{1F44B}',
+                    style: context.tt.headlineSmall!.copyWith(color: onHeader, fontSize: 21),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  if ((user?.roleName ?? '').isNotEmpty)
-                    Text(user!.roleName, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Good to see you back!',
+                    style: context.tt.bodyMedium!.copyWith(color: onHeader.withValues(alpha: 0.85)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ],
               ),
             ),
             const NotificationBell(),
-          ],
-        );
-        if (org == null) return header;
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            header,
-            const SizedBox(height: 14),
+            const SizedBox(width: 8),
             Pressable(
-              onTap: () => showOrganizationDetails(context),
+              onTap: () => pushPage(context, const ProfilePage()),
               child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                decoration: BoxDecoration(
-                  color: p.glassFill,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: p.glassBorder),
-                ),
-                child: Row(
-                  children: [
-                    Icon(Icons.apartment_rounded, size: 20, color: p.primary),
-                    const SizedBox(width: 10),
-                    Expanded(child: Text(org.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
-                    if (multi)
-                      Padding(
-                        padding: const EdgeInsets.only(left: 6),
-                        child: Text('Switch', style: context.tt.labelMedium?.copyWith(color: p.primary)),
-                      ),
-                    Icon(Icons.chevron_right_rounded, size: 20, color: p.textMuted),
-                  ],
-                ),
+                padding: const EdgeInsets.all(2),
+                decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                child: AppAvatar(name: user?.fullName ?? '', imageUrl: user?.photoUrl, size: 42),
               ),
             ),
           ],
         );
+        Widget pill({required IconData icon, required String text, bool chevron = false, VoidCallback? onTap}) {
+          return Pressable(
+            onTap: onTap,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.2),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: Colors.white.withValues(alpha: 0.28)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 18, color: onHeader),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      text,
+                      style: context.tt.titleSmall!.copyWith(color: onHeader),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  if (chevron) ...[
+                    const SizedBox(width: 6),
+                    Icon(Icons.chevron_right_rounded, size: 18, color: onHeader),
+                  ],
+                ],
+              ),
+            ),
+          );
+        }
+
+        // Same wavy bottom edge as the login screen.
+        return ClipPath(
+          clipper: _HeaderWaveClipper(),
+          child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.fromLTRB(16, top + 10, 16, 68),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [p.accent, p.secondary, p.primary],
+            ),
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  top1,
+                  const SizedBox(height: 16),
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 10,
+                    children: [
+                      pill(icon: Icons.calendar_month_rounded, text: '${Fmt.weekdayShort(now)}, ${Fmt.date(now)}'),
+                      if (org != null)
+                        pill(
+                          icon: Icons.apartment_rounded,
+                          text: multi ? '${org.name} · Switch' : org.name,
+                          chevron: true,
+                          onTap: () => showOrganizationDetails(context),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ));
       },
     );
   }
+}
+
+/// Soft wave along the bottom edge of the dashboard header.
+class _HeaderWaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..lineTo(0, h - 26)
+      ..cubicTo(w * 0.22, h + 2, w * 0.45, h - 40, w * 0.68, h - 14)
+      ..cubicTo(w * 0.82, h - 0, w * 0.93, h - 20, w, h - 34)
+      ..lineTo(w, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
 // =============================================================================
@@ -1376,19 +1527,31 @@ class _KpiTile extends StatelessWidget {
     // fonts can never overflow it.
     return GlassCard(
       onTap: onTap,
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        mainAxisAlignment: MainAxisAlignment.center,
+      radius: AppRadius.md,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      child: Row(
         children: [
-          Icon(icon, size: 16, color: color),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: _AnimatedCount(value: value, suffix: suffix, style: context.tt.titleMedium?.copyWith(color: color)),
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, size: 21, color: color),
           ),
-          const SizedBox(height: 2),
-          Text(label, style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: _AnimatedCount(value: value, suffix: suffix, style: context.tt.titleLarge),
+                ),
+                Text(label, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
         ],
       ),
     );

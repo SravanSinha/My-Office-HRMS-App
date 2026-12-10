@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -161,43 +159,38 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return SafeArea(
-      top: false,
-      child: Align(
-        heightFactor: 1,
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 560),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(28),
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-                child: Container(
-                  height: 68,
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    color: p.isDark ? p.sheet.withValues(alpha: 0.78) : Colors.white.withValues(alpha: 0.8),
-                    border: Border.all(color: p.glassBorder),
-                    boxShadow: [BoxShadow(color: p.shadowDark, blurRadius: 24, offset: const Offset(0, 10))],
-                  ),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < NavTab.all.length; i++)
-                        Expanded(
-                          child: _BarItem(
-                            tab: NavTab.all[i],
-                            selected: i == current,
-                            onTap: () {
-                              if (i != current) HapticFeedback.selectionClick();
-                              onSelect(i);
-                            },
-                          ),
+    return Container(
+      decoration: BoxDecoration(
+        color: p.isDark ? p.sheet : Colors.white,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+        border: Border(top: BorderSide(color: p.glassBorder)),
+        boxShadow: [BoxShadow(color: p.shadowDark, blurRadius: 24, offset: const Offset(0, -6))],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Align(
+          heightFactor: 1,
+          alignment: Alignment.bottomCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560),
+            child: SizedBox(
+              height: 68,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    for (var i = 0; i < NavTab.all.length; i++)
+                      Expanded(
+                        child: _BarItem(
+                          tab: NavTab.all[i],
+                          selected: i == current,
+                          onTap: () {
+                            if (i != current) HapticFeedback.selectionClick();
+                            onSelect(i);
+                          },
                         ),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
               ),
             ),
@@ -217,45 +210,37 @@ class _BarItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final color = selected ? p.primary : p.textMuted;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Center(
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 260),
-          curve: Curves.easeOutCubic,
-          padding: EdgeInsets.symmetric(horizontal: selected ? 14 : 8, vertical: 9),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
-            gradient: selected ? p.brand : null,
-            boxShadow: selected
-                ? [BoxShadow(color: p.primary.withValues(alpha: 0.35), blurRadius: 14, offset: const Offset(0, 5))]
-                : null,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                selected ? tab.activeIcon : tab.icon,
-                size: 22,
-                color: selected ? p.onPrimary : p.textMuted,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 240),
+              curve: Curves.easeOutCubic,
+              width: 46,
+              height: 30,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                color: selected ? p.primary.withValues(alpha: 0.14) : Colors.transparent,
               ),
-              AnimatedSize(
-                duration: const Duration(milliseconds: 260),
-                curve: Curves.easeOutCubic,
-                child: selected
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 2),
-                        child: Text(
-                          tab.label,
-                          maxLines: 1,
-                          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, color: p.onPrimary),
-                        ),
-                      )
-                    : const SizedBox(height: 0, width: 0),
+              child: Icon(selected ? tab.activeIcon : tab.icon, size: 23, color: color),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              tab.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: color,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

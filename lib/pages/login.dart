@@ -74,16 +74,45 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    final h = MediaQuery.sizeOf(context).height;
+    final headerH = (h * 0.27).clamp(190.0, 260.0);
     return Scaffold(
       backgroundColor: p.bgBottom,
+      resizeToAvoidBottomInset: true,
       body: Stack(
         children: [
           const Positioned.fill(child: AmbientBackground()),
+          // Gradient banner (teal -> blue -> purple) behind the wavy white sheet.
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: headerH,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [p.accent, p.secondary, p.primary],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: headerH * 0.42,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ClipPath(
+              clipper: _WaveClipper(),
+              child: ColoredBox(color: p.isDark ? p.sheet : Colors.white),
+            ),
+          ),
           SafeArea(
             child: Center(
               child: SingleChildScrollView(
                 keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(22, 24, 22, 24),
+                padding: EdgeInsets.fromLTRB(26, headerH * 0.34, 26, 24),
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 440),
                   child: Column(
@@ -92,80 +121,89 @@ class _LoginPageState extends State<LoginPage> {
                       FadeSlideIn(
                         child: Column(
                           children: [
-                            Container(
-                              width: 84,
-                              height: 84,
-                              decoration: BoxDecoration(
-                                gradient: p.brand,
-                                borderRadius: BorderRadius.circular(28),
-                                boxShadow: [
-                                  BoxShadow(color: p.primary.withValues(alpha: 0.45), blurRadius: 30, offset: const Offset(0, 14)),
-                                ],
-                              ),
-                              child: Icon(Icons.apartment_rounded, size: 42, color: p.onPrimary),
+                            SizedBox(
+                              width: 230,
+                              height: 140,
+                              child: CustomPaint(painter: _OfficePainter(p)),
                             ),
-                            const SizedBox(height: 22),
-                            Text('Office Management', style: context.tt.displaySmall, textAlign: TextAlign.center),
+                            const SizedBox(height: 14),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text('Office ', style: context.tt.displaySmall!.copyWith(fontSize: 28)),
+                                ShaderMask(
+                                  shaderCallback: (r) => LinearGradient(colors: [p.secondary, p.primary]).createShader(r),
+                                  child: Text(
+                                    'Management',
+                                    style: context.tt.displaySmall!.copyWith(fontSize: 28, color: Colors.white),
+                                  ),
+                                ),
+                              ],
+                            ),
                             const SizedBox(height: 6),
                             Text(
-                              'Sign in to your workspace',
-                              style: context.tt.bodyLarge!.copyWith(color: p.textSecondary),
+                              'Manage Office \u2022 Team \u2022 Tasks \u2022 Leaves',
+                              style: context.tt.bodyMedium,
+                              textAlign: TextAlign.center,
                             ),
                           ],
                         ),
                       ),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 26),
                       FadeSlideIn(
                         delay: const Duration(milliseconds: 150),
-                        child: GlassCard(
-                          padding: const EdgeInsets.all(22),
-                          radius: AppRadius.xl,
-                          child: Form(
-                            key: _form,
-                            child: AutofillGroup(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  AppTextField(
-                                    controller: _username,
-                                    label: 'Username or email',
-                                    icon: Icons.person_outline_rounded,
-                                    keyboardType: TextInputType.emailAddress,
-                                    autofillHints: const [AutofillHints.username, AutofillHints.email],
-                                    textInputAction: TextInputAction.next,
-                                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your username or email' : null,
+                        child: Form(
+                          key: _form,
+                          child: AutofillGroup(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                AppTextField(
+                                  controller: _username,
+                                  label: 'Enter email or username',
+                                  icon: Icons.mail_outline_rounded,
+                                  keyboardType: TextInputType.emailAddress,
+                                  autofillHints: const [AutofillHints.username, AutofillHints.email],
+                                  textInputAction: TextInputAction.next,
+                                  validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter your username or email' : null,
+                                ),
+                                const SizedBox(height: 14),
+                                AppTextField(
+                                  controller: _password,
+                                  label: 'Enter password',
+                                  icon: Icons.lock_outline_rounded,
+                                  obscure: _obscure,
+                                  autofillHints: const [AutofillHints.password],
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _submit(),
+                                  validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
+                                  suffix: IconButton(
+                                    icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 20),
+                                    onPressed: () => setState(() => _obscure = !_obscure),
                                   ),
-                                  const SizedBox(height: 14),
-                                  AppTextField(
-                                    controller: _password,
-                                    label: 'Password',
-                                    icon: Icons.lock_outline_rounded,
-                                    obscure: _obscure,
-                                    autofillHints: const [AutofillHints.password],
-                                    textInputAction: TextInputAction.done,
-                                    onSubmitted: (_) => _submit(),
-                                    validator: (v) => (v == null || v.isEmpty) ? 'Enter your password' : null,
-                                    suffix: IconButton(
-                                      icon: Icon(_obscure ? Icons.visibility_rounded : Icons.visibility_off_rounded, size: 20),
-                                      onPressed: () => setState(() => _obscure = !_obscure),
-                                    ),
-                                  ),
-                                  AnimatedSize(
-                                    duration: const Duration(milliseconds: 250),
-                                    curve: Curves.easeOutCubic,
-                                    child: _error == null
-                                        ? const SizedBox(width: double.infinity)
-                                        : Padding(
-                                            padding: const EdgeInsets.only(top: 16),
-                                            child: ApiBanner.result(_error!),
-                                          ),
-                                  ),
-                                  const SizedBox(height: 20),
-                                  GradientButton(label: 'Sign in', loading: _loading, onPressed: _submit),
-                                  const SizedBox(height: 6),
-                                  TextButton(onPressed: _loading ? null : _forgot, child: const Text('Forgot password?')),
-                                ],
-                              ),
+                                ),
+                                AnimatedSize(
+                                  duration: const Duration(milliseconds: 250),
+                                  curve: Curves.easeOutCubic,
+                                  child: _error == null
+                                      ? const SizedBox(width: double.infinity)
+                                      : Padding(
+                                          padding: const EdgeInsets.only(top: 16),
+                                          child: ApiBanner.result(_error!),
+                                        ),
+                                ),
+                                Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(onPressed: _loading ? null : _forgot, child: const Text('Forgot password?')),
+                                ),
+                                const SizedBox(height: 4),
+                                GradientButton(
+                                  label: 'Login',
+                                  trailingIcon: Icons.arrow_forward_rounded,
+                                  loading: _loading,
+                                  onPressed: _submit,
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -180,6 +218,100 @@ class _LoginPageState extends State<LoginPage> {
       ),
     );
   }
+}
+
+/// Soft wave along the top edge of the white login sheet.
+class _WaveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    return Path()
+      ..moveTo(0, 46)
+      ..cubicTo(w * 0.22, -6, w * 0.38, 4, w * 0.58, 34)
+      ..cubicTo(w * 0.76, 62, w * 0.9, 40, w, 12)
+      ..lineTo(w, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
+/// Small flat illustration: two office blocks and two trees.
+class _OfficePainter extends CustomPainter {
+  const _OfficePainter(this.p);
+  final AppPalette p;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    Paint fill(Color c) => Paint()..color = c;
+
+    // soft backdrop blob + ground
+    canvas.drawOval(Rect.fromLTWH(w * 0.04, h * 0.1, w * 0.92, h * 0.8), fill(p.primary.withValues(alpha: 0.10)));
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(Rect.fromLTWH(w * 0.1, h * 0.9, w * 0.8, 6), const Radius.circular(3)),
+      fill(p.accent.withValues(alpha: 0.5)),
+    );
+
+    // side block (blue)
+    final side = Rect.fromLTWH(w * 0.5, h * 0.3, w * 0.26, h * 0.6);
+    canvas.drawRRect(RRect.fromRectAndRadius(side, const Radius.circular(4)), fill(p.secondary));
+    // main block (purple)
+    final main = Rect.fromLTWH(w * 0.3, h * 0.08, w * 0.24, h * 0.82);
+    canvas.drawRRect(RRect.fromRectAndRadius(main, const Radius.circular(4)), fill(p.primary));
+    // left low block
+    final low = Rect.fromLTWH(w * 0.17, h * 0.45, w * 0.15, h * 0.45);
+    canvas.drawRRect(RRect.fromRectAndRadius(low, const Radius.circular(4)), fill(p.primary.withValues(alpha: 0.7)));
+
+    // windows
+    final win = fill(Colors.white.withValues(alpha: 0.85));
+    void windows(Rect r, int cols, int rows) {
+      final cw = r.width / (cols * 2 + 1);
+      final rh = r.height * 0.7 / (rows * 2);
+      for (var i = 0; i < cols; i++) {
+        for (var j = 0; j < rows; j++) {
+          canvas.drawRRect(
+            RRect.fromRectAndRadius(
+              Rect.fromLTWH(r.left + cw * (1 + i * 2), r.top + 10 + rh * (j * 2), cw, rh),
+              const Radius.circular(1.5),
+            ),
+            win,
+          );
+        }
+      }
+    }
+
+    windows(main, 3, 5);
+    windows(side, 2, 4);
+    windows(low, 2, 2);
+
+    // door
+    canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        Rect.fromLTWH(main.center.dx - 7, h * 0.9 - 16, 14, 16),
+        topLeft: const Radius.circular(6),
+        topRight: const Radius.circular(6),
+      ),
+      fill(Colors.white.withValues(alpha: 0.9)),
+    );
+
+    // trees
+    void tree(double cx, double base, double r) {
+      canvas.drawRect(Rect.fromLTWH(cx - 2, base - r * 0.9, 4, r * 0.9), fill(p.textSecondary.withValues(alpha: 0.6)));
+      canvas.drawCircle(Offset(cx, base - r * 1.5), r, fill(p.accent));
+      canvas.drawCircle(Offset(cx - r * 0.5, base - r * 1.1), r * 0.7, fill(p.accent.withValues(alpha: 0.8)));
+      canvas.drawCircle(Offset(cx + r * 0.5, base - r * 1.1), r * 0.7, fill(p.accent.withValues(alpha: 0.8)));
+    }
+
+    tree(w * 0.1, h * 0.9, 15);
+    tree(w * 0.86, h * 0.9, 17);
+  }
+
+  @override
+  bool shouldRepaint(covariant _OfficePainter old) => old.p != p;
 }
 
 enum _Step { email, otp, reset }

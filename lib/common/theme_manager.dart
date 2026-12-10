@@ -47,7 +47,15 @@ class AppPalette extends ThemeExtension<AppPalette> {
     required this.info,
     required this.shadowDark,
     required this.shadowLight,
+    this.headerColors,
+    this.brandColors,
   });
+
+  /// Optional header gradient (screen headers). Falls back to primary -> secondary.
+  final List<Color>? headerColors;
+
+  /// Optional button gradient. Falls back to primary -> secondary.
+  final List<Color>? brandColors;
 
   final Brightness brightness;
   final Color bgTop;
@@ -78,9 +86,16 @@ class AppPalette extends ThemeExtension<AppPalette> {
   Color get orange => Color.lerp(warning, danger, 0.45)!;
 
   LinearGradient get brand => LinearGradient(
+        begin: brandColors == null ? Alignment.topLeft : Alignment.centerLeft,
+        end: brandColors == null ? Alignment.bottomRight : Alignment.centerRight,
+        colors: brandColors ?? [primary, secondary],
+      );
+
+  /// Gradient painted behind every screen header.
+  LinearGradient get header => LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [primary, secondary],
+        colors: headerColors ?? [primary, secondary],
       );
 
   LinearGradient get background => LinearGradient(
@@ -125,6 +140,8 @@ class AppPalette extends ThemeExtension<AppPalette> {
       info: l(info, other.info),
       shadowDark: l(shadowDark, other.shadowDark),
       shadowLight: l(shadowLight, other.shadowLight),
+      headerColors: t < 0.5 ? headerColors : other.headerColors,
+      brandColors: t < 0.5 ? brandColors : other.brandColors,
     );
   }
 }
@@ -132,6 +149,36 @@ class AppPalette extends ThemeExtension<AppPalette> {
 /// The theme presets. Each one is designed separately, not a recolour.
 class AppPalettes {
   AppPalettes._();
+
+  /// Reference design: soft mint/lavender canvas, white cards and a
+  /// blue -> purple header. Colours: #9B5CF6 #3B82F6 #14B8A6 #A5F3D0 #E9D5FF.
+  static const lumina = AppPalette(
+    brightness: Brightness.light,
+    bgTop: Color(0xFFD9F8EE),
+    bgBottom: Color(0xFFE9E0FB),
+    orbA: Color(0xFFA5F3D0),
+    orbB: Color(0xFFE9D5FF),
+    surface: Color(0xFFFFFFFF),
+    glassFill: Color(0xFFFFFFFF),
+    glassHighlight: Color(0xFFFFFFFF),
+    glassBorder: Color(0xFFEFEAFB),
+    sheet: Color(0xFFFAF8FF),
+    primary: Color(0xFF9B5CF6),
+    secondary: Color(0xFF3B82F6),
+    accent: Color(0xFF14B8A6),
+    onPrimary: Color(0xFFFFFFFF),
+    textPrimary: Color(0xFF1E2340),
+    textSecondary: Color(0xFF555C7A),
+    textMuted: Color(0xFF8B91AA),
+    success: Color(0xFF16A34A),
+    warning: Color(0xFFF59E0B),
+    danger: Color(0xFFEF4444),
+    info: Color(0xFF3B82F6),
+    shadowDark: Color(0x1F7C4DFF),
+    shadowLight: Color(0x00FFFFFF),
+    headerColors: [Color(0xFF14B8A6), Color(0xFF3B82F6), Color(0xFF9B5CF6)],
+    brandColors: [Color(0xFF14B8A6), Color(0xFF9B5CF6)],
+  );
 
   static const midnight = AppPalette(
     brightness: Brightness.dark,
@@ -342,6 +389,7 @@ class ThemeManager extends ChangeNotifier {
   static const String _prefKey = 'theme_preset';
 
   static const List<AppThemePreset> presets = [
+    AppThemePreset(id: 'lumina', name: 'Lumina', group: 'Light', tagline: 'Purple, blue and teal on soft mint', palette: AppPalettes.lumina),
     AppThemePreset(id: 'midnight', name: 'Midnight', group: 'Dark', tagline: 'Indigo glass on deep navy', palette: AppPalettes.midnight),
     AppThemePreset(id: 'obsidian', name: 'Obsidian', group: 'Dark', tagline: 'Black with warm gold light', palette: AppPalettes.obsidian),
     AppThemePreset(id: 'aurora', name: 'Aurora', group: 'Dark', tagline: 'Teal and sky glow', palette: AppPalettes.aurora),

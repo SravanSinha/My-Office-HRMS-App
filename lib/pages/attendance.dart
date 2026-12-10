@@ -822,17 +822,26 @@ class _HistoryTabState extends State<_HistoryTab> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                 children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final e in counts.entries)
-                        StatusChip(
-                            status: e.key,
-                            label:
-                                '${e.value} ${StatusChip.resolve(e.key).$1}'),
-                    ],
+                  _MonthSummary(
+                    present: counts['PRESENT'] ?? 0,
+                    half: counts['HALF_DAY'] ?? 0,
+                    absent: counts['ABSENT'] ?? 0,
+                    total: sorted.length,
                   ),
+                  if (counts.keys.any((k) => k != 'PRESENT' && k != 'HALF_DAY' && k != 'ABSENT')) ...[
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        for (final e in counts.entries)
+                          if (e.key != 'PRESENT' && e.key != 'HALF_DAY' && e.key != 'ABSENT')
+                            StatusChip(
+                                status: e.key,
+                                label: '${e.value} ${StatusChip.resolve(e.key).$1}'),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 14),
                   for (final r in sorted)
                     Padding(
@@ -1705,4 +1714,122 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       ],
     );
   }
+}
+
+/// Month summary: progress ring ("18 / 22 Days Present") and three counters.
+class _MonthSummary extends StatelessWidget {
+  const _MonthSummary({required this.present, required this.half, required this.absent, required this.total});
+  final int present;
+  final int half;
+  final int absent;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final ratio = total == 0 ? 0.0 : (present / total).clamp(0.0, 1.0);
+    Widget stat(IconData icon, Color color, int n, String label) {
+      return Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Column(
+            children: [
+              Icon(icon, size: 24, color: color),
+              const SizedBox(height: 6),
+              Text('$n', style: context.tt.titleMedium),
+              Text(label, style: context.tt.bodySmall),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return GlassCard(
+      radius: AppRadius.xl,
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 168,
+            height: 168,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(begin: 0, end: ratio),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (context, v, _) => CustomPaint(
+                    size: const Size(168, 168),
+                    painter: _RingPainter(
+                      progress: v,
+                      track: p.primary.withValues(alpha: 0.12),
+                      colors: [p.accent, p.secondary, p.primary],
+                    ),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.event_available_rounded, size: 26, color: p.accent),
+                    const SizedBox(height: 4),
+                    Text('$present / $total', style: context.tt.headlineSmall),
+                    Text('Days Present', style: context.tt.bodySmall),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              stat(Icons.check_circle_rounded, p.success, present, 'Present'),
+              const SizedBox(width: 10),
+              stat(Icons.timelapse_rounded, p.warning, half, 'Half Day'),
+              const SizedBox(width: 10),
+              stat(Icons.cancel_rounded, p.danger, absent, 'Absent'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  const _RingPainter({required this.progress, required this.track, required this.colors});
+  final double progress;
+  final Color track;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 14.0;
+    final rect = Offset.zero & size;
+    final arcRect = rect.deflate(stroke / 2);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = track;
+    canvas.drawArc(arcRect, 0, 6.2831853, false, base);
+    if (progress <= 0) return;
+    final fg = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = stroke
+      ..shader = SweepGradient(
+        startAngle: 0,
+        endAngle: 6.2831853,
+        colors: colors,
+        transform: const GradientRotation(-1.5707963),
+      ).createShader(rect);
+    canvas.drawArc(arcRect, -1.5707963, 6.2831853 * progress, false, fg);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.progress != progress || old.track != track;
 }

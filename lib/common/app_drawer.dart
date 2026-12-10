@@ -80,12 +80,18 @@ class AppDrawer extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final shell = ShellController.instance;
+    final topInset = MediaQuery.paddingOf(context).top; // read before padding is removed below
     return Drawer(
-      width: 316,
+      // About 70% of the screen width (never narrower than 260 or wider than 316).
+      width: (MediaQuery.sizeOf(context).width * 0.7).clamp(260.0, 316.0).toDouble(),
       backgroundColor: p.sheet,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.horizontal(right: Radius.circular(28))),
-      child: SafeArea(
+      // Full height: the header runs under the status bar, only the footer
+      // keeps clear of the system navigation bar.
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
         child: ListenableBuilder(
           listenable: Listenable.merge([AuthService.instance, shell.index, NotificationCenter.instance]),
           builder: (context, _) {
@@ -121,37 +127,43 @@ class AppDrawer extends StatelessWidget {
 
             return Column(
               children: [
-                // ---- header
+                // ---- header (same gradient as the login screen)
                 GestureDetector(
                   onTap: () => _go(context, () => appNavigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => const ProfilePage()))),
                   child: Container(
                     width: double.infinity,
-                    margin: const EdgeInsets.fromLTRB(14, 14, 14, 8),
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.fromLTRB(16, topInset + 22, 14, 22),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: const BorderRadius.only(bottomRight: Radius.circular(28)),
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [p.primary.withValues(alpha: 0.28), p.secondary.withValues(alpha: 0.1)],
+                        colors: [p.accent, p.secondary, p.primary],
                       ),
-                      border: Border.all(color: p.glassBorder),
                     ),
                     child: Row(
                       children: [
-                        AppAvatar(name: user?.fullName ?? '', imageUrl: user?.photoUrl, size: 52),
-                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                          child: AppAvatar(name: user?.fullName ?? '', imageUrl: user?.photoUrl, size: 46),
+                        ),
+                        const SizedBox(width: 10),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(user?.fullName ?? '', style: context.tt.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(user?.fullName ?? '', style: context.tt.titleMedium!.copyWith(color: Colors.white), maxLines: 2, overflow: TextOverflow.ellipsis),
                               if (user != null && user.email.isNotEmpty)
-                                Text(user.email, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(user.email, style: context.tt.bodySmall!.copyWith(color: Colors.white.withValues(alpha: 0.85)), maxLines: 1),
+                                ),
                               if (org != null)
                                 Padding(
                                   padding: const EdgeInsets.only(top: 4),
-                                  child: Text(org.name, style: context.tt.bodySmall!.copyWith(color: p.primary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                  child: Text(org.name, style: context.tt.bodySmall!.copyWith(color: Colors.white, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
                                 ),
                             ],
                           ),
@@ -160,6 +172,7 @@ class AppDrawer extends StatelessWidget {
                     ),
                   ),
                 ),
+                const SizedBox(height: 8),
                 // ---- items
                 Expanded(
                   child: ListView(
@@ -200,9 +213,12 @@ class AppDrawer extends StatelessWidget {
                   ),
                 ),
                 // ---- footer
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
-                  child: SoftButton(label: 'Sign out', icon: Icons.logout_rounded, danger: true, onPressed: () => _logout(context)),
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 4, 14, 14),
+                    child: SoftButton(label: 'Sign out', icon: Icons.logout_rounded, danger: true, onPressed: () => _logout(context)),
+                  ),
                 ),
               ],
             );

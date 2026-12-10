@@ -33,8 +33,9 @@ class OfficeApp extends StatelessWidget {
           builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
             value: SystemUiOverlayStyle(
               statusBarColor: Colors.transparent,
-              statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-              statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+              // Every screen opens with a coloured gradient header.
+              statusBarIconBrightness: Brightness.light,
+              statusBarBrightness: Brightness.dark,
               systemNavigationBarColor: Colors.transparent,
               systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
             ),

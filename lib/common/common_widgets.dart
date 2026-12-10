@@ -339,11 +339,19 @@ class GradientButton extends StatelessWidget {
     this.loading = false,
     this.expanded = true,
     this.height = 54,
+    this.trailingIcon,
+    this.fontSize = 16,
+    this.horizontalPadding = 24,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// Icon drawn after the label (e.g. an arrow).
+  final IconData? trailingIcon;
+  final double fontSize;
+  final double horizontalPadding;
   final bool loading;
   final bool expanded;
   final double height;
@@ -359,7 +367,7 @@ class GradientButton extends StatelessWidget {
         duration: const Duration(milliseconds: 150),
         child: Container(
           height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 24),
+          padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
           decoration: BoxDecoration(
             gradient: p.brand,
             borderRadius: BorderRadius.circular(18),
@@ -393,9 +401,13 @@ class GradientButton extends StatelessWidget {
                 child: Text(
                   label,
                   overflow: TextOverflow.ellipsis,
-                  style: context.tt.labelLarge!.copyWith(color: p.onPrimary, fontSize: 16),
+                  style: context.tt.labelLarge!.copyWith(color: p.onPrimary, fontSize: fontSize),
                 ),
               ),
+              if (trailingIcon != null) ...[
+                const SizedBox(width: 8),
+                Icon(trailingIcon, size: 20, color: p.onPrimary),
+              ],
             ],
           ),
         ),
@@ -496,7 +508,16 @@ class GradientFab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GradientButton(label: label, icon: icon, onPressed: onPressed, expanded: false, height: 52);
+    // Compact pill so it does not cover the content behind it.
+    return GradientButton(
+      label: label,
+      icon: icon,
+      onPressed: onPressed,
+      expanded: false,
+      height: 42,
+      fontSize: 14,
+      horizontalPadding: 16,
+    );
   }
 }
 
@@ -1683,6 +1704,26 @@ class FilterChipsRow<T> extends StatelessWidget {
   }
 }
 
+/// Soft wave along the bottom edge of a gradient header.
+class AppWaveClipper extends CustomClipper<Path> {
+  const AppWaveClipper();
+
+  @override
+  Path getClip(Size size) {
+    final w = size.width;
+    final h = size.height;
+    return Path()
+      ..lineTo(0, h - 26)
+      ..cubicTo(w * 0.22, h + 2, w * 0.45, h - 40, w * 0.68, h - 14)
+      ..cubicTo(w * 0.82, h, w * 0.93, h - 20, w, h - 34)
+      ..lineTo(w, 0)
+      ..close();
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+}
+
 /// Screen frame: ambient background, safe areas, header and constrained body.
 class PageScaffold extends StatelessWidget {
   const PageScaffold({
@@ -1710,26 +1751,38 @@ class PageScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.pal;
     final canPop = !isTab && Navigator.of(context).canPop();
     final menu = isTab ? menuHandler : null;
+    final top = MediaQuery.paddingOf(context).top;
+    const onHeader = Colors.white;
     final header = Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
           if (canPop) ...[
-            AppIconButton(icon: Icons.arrow_back_ios_new_rounded, onTap: () => Navigator.of(context).maybePop()),
+            AppIconButton(
+                icon: Icons.arrow_back_ios_new_rounded,
+                color: p.primary,
+                onTap: () => Navigator.of(context).maybePop()),
             const SizedBox(width: 12),
           ] else if (menu != null) ...[
-            AppIconButton(icon: Icons.menu_rounded, tooltip: 'Menu', onTap: menu),
+            AppIconButton(icon: Icons.menu_rounded, color: p.primary, tooltip: 'Menu', onTap: menu),
             const SizedBox(width: 12),
           ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: context.tt.headlineSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(title,
+                    style: context.tt.headlineSmall!.copyWith(color: onHeader),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
                 if (subtitle != null)
-                  Text(subtitle!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(subtitle!,
+                      style: context.tt.bodySmall!.copyWith(color: onHeader.withValues(alpha: 0.82)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -1738,22 +1791,35 @@ class PageScaffold extends StatelessWidget {
       ),
     );
 
-    final content = SafeArea(
-      bottom: !isTab,
-      child: Column(
-        children: [
-          Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: header),
-          ),
-          Expanded(
+    // Gradient banner (same colours and wavy bottom edge as the login screen).
+    final banner = ClipPath(
+      clipper: const AppWaveClipper(),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.only(top: top, bottom: 36),
+        decoration: BoxDecoration(gradient: p.header),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: header),
+        ),
+      ),
+    );
+
+    final content = Column(
+      children: [
+        banner,
+        const SizedBox(height: 12),
+        Expanded(
+          child: SafeArea(
+            top: false,
+            bottom: !isTab,
             child: Align(
               alignment: Alignment.topCenter,
               child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
 
     if (isTab) {
