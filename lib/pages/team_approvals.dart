@@ -19,6 +19,8 @@ const Map<String, (String, IconData)> teamFlows = {
   'GATEPASS': ('Gate pass', Icons.exit_to_app_rounded),
   'WORKLOG': ('Work diary', Icons.edit_note_rounded),
   'EXIT': ('Resignation', Icons.logout_rounded),
+  'LOAN': ('Loan / advance', Icons.account_balance_wallet_rounded),
+  'BONUS': ('Bonus payout', Icons.card_giftcard_rounded),
 };
 
 String flowLabel(String module) => teamFlows[module]?.$1 ?? Fmt.humanize(module);

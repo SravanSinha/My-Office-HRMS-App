@@ -8,9 +8,11 @@ import '../services/notification_service.dart';
 import 'announcements.dart';
 import '../services/team_service.dart';
 import 'assets.dart';
+import 'bonus.dart';
 import 'exit_page.dart';
 import 'gate_pass.dart';
 import 'helpdesk.dart';
+import 'loans.dart';
 import 'optional_holidays.dart';
 import 'payroll.dart';
 import 'projects.dart';
@@ -70,6 +72,10 @@ Future<void> openNotificationTarget({String? type, int? id}) async {
       await push(const ExitPage());
     case 'tax_proof':
       await push(const TaxPage());
+    case 'loan':
+      await push(const LoansPage());
+    case 'bonus_payout':
+      await push(const BonusPage());
     case 'attendance_correction':
       tab(NavTab.attendance);
     case 'task':
@@ -607,6 +613,19 @@ class _NotificationsPageState extends State<NotificationsPage> {
       return (Icons.logout_rounded, p.success);
     case 'EXIT_REJECTED':
       return (Icons.logout_rounded, p.danger);
+    case 'LOAN_REQUESTED':
+      return (Icons.account_balance_wallet_rounded, p.info);
+    case 'LOAN_APPROVED':
+    case 'LOAN_DISBURSED':
+      return (Icons.account_balance_wallet_rounded, p.success);
+    case 'LOAN_REJECTED':
+      return (Icons.account_balance_wallet_rounded, p.danger);
+    case 'LOAN_CANCELLED':
+      return (Icons.account_balance_wallet_rounded, p.warning);
+    case 'BONUS_PAYOUT_PENDING':
+      return (Icons.card_giftcard_rounded, p.info);
+    case 'BONUS_APPROVED':
+      return (Icons.card_giftcard_rounded, p.success);
     case 'TAX_PROOF_SUBMITTED':
     case 'TAX_PROOF_REVIEWED':
       return (Icons.request_page_rounded, p.info);

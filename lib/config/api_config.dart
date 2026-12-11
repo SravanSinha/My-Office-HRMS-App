@@ -122,6 +122,16 @@ class ApiConfig {
   static const String notificationsUnreadCount = 'communications/notifications/unread-count/';
   static const String notificationsDelete = 'communications/notifications/delete/';
 
+  // ------------------------------------- loans (39), bonus (40), sign-in activity (41)
+  static const String loanOptions = 'loans/my/options/';
+  static const String loanPreview = 'loans/my/preview/';
+  static const String loanApply = 'loans/my/apply/';
+  static const String loanMyList = 'loans/my/list/';
+  static const String loanMyDetail = 'loans/my/detail/';
+  static const String loanMyCancel = 'loans/my/cancel/';
+  static const String bonusMy = 'bonus/my/';
+  static const String auditMyActivity = 'audit/my/activity/';
+
   // --------------------------------------------------------------- gate pass
   static const String gatePassCreate = 'gatepass/create/';
   static const String gatePassMy = 'gatepass/my/list/';

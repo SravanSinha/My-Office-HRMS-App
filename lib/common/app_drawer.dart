@@ -4,9 +4,12 @@ import '../pages/announcements.dart';
 import '../pages/assets.dart';
 import '../pages/calendar.dart';
 import '../pages/employee_id_card.dart';
+import '../pages/bonus.dart';
 import '../pages/exit_page.dart';
 import '../pages/gate_pass.dart';
 import '../pages/helpdesk.dart';
+import '../pages/hubs.dart';
+import '../pages/loans.dart';
 import '../pages/my_team.dart';
 import '../pages/optional_holidays.dart';
 import '../pages/profile.dart';
@@ -15,6 +18,7 @@ import '../pages/reimbursements.dart';
 import '../pages/settings.dart';
 import '../pages/shift_swaps.dart';
 import '../pages/shifts.dart';
+import '../pages/sign_in_activity.dart';
 import '../pages/tax.dart';
 import '../pages/team_approvals.dart';
 import '../pages/visitors.dart';
@@ -54,8 +58,11 @@ List<MenuEntry> menuEntries(AppPalette p) => [
   MenuEntry(id: 'shift_swaps', icon: Icons.swap_horiz_rounded, title: 'Shift swaps', subtitle: 'Swap a shift with a colleague', color: p.secondary, page: () => const ShiftSwapsPage()),
   MenuEntry(id: 'gate_pass', icon: Icons.exit_to_app_rounded, title: 'Gate pass', subtitle: 'Step out during work hours', color: p.orange, page: () => const GatePassPage()),
   MenuEntry(id: 'optional_holidays', icon: Icons.celebration_rounded, title: 'Optional holidays', subtitle: 'Choose your festival days off', color: p.accent, page: () => const OptionalHolidaysPage()),
+  MenuEntry(id: 'loans', icon: Icons.account_balance_wallet_rounded, title: 'Loans & advances', subtitle: 'Request money, track recovery', color: p.warning, page: () => const LoansPage()),
+  MenuEntry(id: 'bonus', icon: Icons.card_giftcard_rounded, title: 'My bonus', subtitle: 'Balance and payouts', color: p.success, page: () => const BonusPage()),
+  MenuEntry(id: 'sign_in_activity', icon: Icons.shield_outlined, title: 'Login activity', subtitle: 'Review access to your account', color: p.info, page: () => const SignInActivityPage()),
   MenuEntry(id: 'tax', icon: Icons.request_page_rounded, title: 'Income tax', subtitle: 'Regime, declarations and TDS', color: p.primary, page: () => const TaxPage()),
-  MenuEntry(id: 'exit', icon: Icons.logout_rounded, title: 'Resignation', subtitle: 'Resign and track your exit', color: p.danger, page: () => const ExitPage()),
+  MenuEntry(id: 'exit', icon: Icons.logout_rounded, title: 'Resignation', subtitle: 'Submit and track your resignation', color: p.danger, page: () => const ExitPage()),
   MenuEntry(id: 'team_approvals', icon: Icons.approval_rounded, title: 'Team approvals', subtitle: 'Requests waiting for you', color: p.success, page: () => const TeamApprovalsPage()),
   MenuEntry(id: 'my_team', icon: Icons.groups_rounded, title: 'My team', subtitle: 'People who report to you', color: p.info, page: () => const MyTeamPage()),
   MenuEntry(id: 'calendar', icon: Icons.calendar_month_rounded, title: 'Calendar', subtitle: 'Working days, weekly offs, holidays', color: p.warning, page: () => const CalendarPage()),
@@ -64,7 +71,7 @@ List<MenuEntry> menuEntries(AppPalette p) => [
   MenuEntry(id: 'visitors', icon: Icons.how_to_reg_rounded, title: 'My visitors', subtitle: 'Visitors you are hosting', color: p.success, page: () => const MyVisitorsPage()),
   MenuEntry(id: 'id_card', icon: Icons.badge_rounded, title: 'My ID card', subtitle: 'Employee ID with scannable barcode', color: p.success, page: () => const EmployeeIdCardPage()),
   MenuEntry(id: 'profile', icon: Icons.person_rounded, title: 'My profile', subtitle: 'Account and employee details', color: p.primary, page: () => const ProfilePage()),
-  MenuEntry(id: 'settings', icon: Icons.palette_rounded, title: 'Settings', subtitle: 'Themes and organization', color: p.accent, page: () => const SettingsPage()),
+  MenuEntry(id: 'settings', icon: Icons.settings_rounded, title: 'Settings', subtitle: 'Theme, security and organization', color: p.accent, page: () => const SettingsPage()),
 ];
 
 /// Side menu opened by the burger icon on the tab pages.
@@ -139,6 +146,16 @@ class AppDrawer extends StatelessWidget {
               );
             }
 
+            Widget hubTile(Hub h) => _DrawerTile(
+              icon: h.icon,
+              label: h.title,
+              color: h.color,
+              badge: h.id == 'team' ? TeamService.instance.pending : 0,
+              onTap: () => _go(context, () {
+                appNavigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => HubPage(hubId: h.id)));
+              }),
+            );
+
             return Column(
               children: [
                 // ---- header (same gradient as the login screen)
@@ -193,35 +210,10 @@ class AppDrawer extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                     children: [
                       tab(0),
-                      if (TeamService.instance.isManager) ...[
-                        const _Label('Manager'),
-                        page('team_approvals', badge: TeamService.instance.pending),
-                        page('my_team'),
-                      ],
-                      const _Label('Attendance & leave'),
-                      tab(1),
-                      tab(2),
-                      page('shifts'),
-                      page('shift_swaps'),
-                      page('gate_pass'),
-                      page('calendar'),
-                      page('optional_holidays'),
-                      const _Label('Work'),
-                      page('projects'),
-                      page('worklog'),
-                      page('assets'),
-                      page('helpdesk'),
-                      page('visitors'),
-                      const _Label('Pay'),
-                      tab(3),
-                      page('reimbursements'),
-                      page('tax'),
-                      const _Label('Updates'),
-                      page('announcements'),
+                      const _Label('Services'),
+                      for (final h in visibleHubs(p)) hubTile(h),
                       const _Label('Account'),
-                      page('id_card'),
                       page('profile'),
-                      page('exit'),
                       page('settings'),
                       if (auth.organizations.length > 1)
                         _DrawerTile(

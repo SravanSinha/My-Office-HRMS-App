@@ -5,6 +5,7 @@ import '../common/navigation.dart';
 import '../common/theme_manager.dart';
 import '../services/auth_service.dart';
 import 'profile.dart';
+import 'sign_in_activity.dart';
 
 /// Shows the selected organization's details (and a switch option when the user has several).
 Future<void> showOrganizationDetails(BuildContext context) async {
@@ -97,23 +98,82 @@ Future<void> showOrganizationPicker(BuildContext context) async {
   }
 }
 
+/// Opens the theme chooser as a pop-up; a tap applies the theme at once.
+Future<void> showThemeChooser(BuildContext context) {
+  return showAppSheet<void>(
+    context,
+    title: 'Choose theme',
+    subtitle: 'Applied immediately on this device',
+    builder: (ctx) => ListenableBuilder(
+      listenable: ThemeManager.instance,
+      builder: (context, _) {
+        final manager = ThemeManager.instance;
+        final columns = MediaQuery.sizeOf(context).width >= 560 ? 3 : 2;
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (final g in const ['Dark', 'Light', 'Colored']) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+                child: Text(g.toUpperCase(), style: context.tt.labelSmall),
+              ),
+              GridView(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  mainAxisSpacing: 12,
+                  crossAxisSpacing: 12,
+                  mainAxisExtent: 196,
+                ),
+                children: [
+                  for (final preset in ThemeManager.presets.where((t) => t.group == g))
+                    _ThemePreviewCard(
+                      preset: preset,
+                      selected: manager.current.id == preset.id,
+                      onTap: () => manager.select(preset),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+          ],
+        );
+      },
+    ),
+  );
+}
+
+Future<void> _signOutEverywhere(BuildContext context) async {
+  final ok = await showConfirmDialog(
+    context,
+    title: 'Sign out of all devices?',
+    message: 'Every phone and browser signed in to your account will need to sign in again.',
+    confirmLabel: 'Sign out everywhere',
+    destructive: true,
+  );
+  if (!ok || !context.mounted) return;
+  final res = await AuthService.instance.signOutAllDevices();
+  if (!res.ok && context.mounted) showAppSnack(context, res.message, error: true);
+}
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final width = MediaQuery.sizeOf(context).width;
-    final columns = width >= 560 ? 3 : 2;
     return PageScaffold(
       title: 'Settings',
-      subtitle: 'Appearance and organization',
+      subtitle: 'Account, appearance and security',
       child: ListenableBuilder(
         listenable: Listenable.merge([ThemeManager.instance, AuthService.instance]),
         builder: (context, _) {
           final manager = ThemeManager.instance;
           final auth = AuthService.instance;
-          final groups = ['Dark', 'Light', 'Colored'];
+          final org = auth.selectedOrganization;
+          final multi = auth.organizations.length > 1;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
@@ -121,7 +181,7 @@ class SettingsPage extends StatelessWidget {
                 onTap: () => pushPage(context, const ProfilePage()),
                 child: Row(
                   children: [
-                    AppAvatar(name: auth.user?.fullName ?? '', imageUrl: auth.user?.photoUrl, size: 48),
+                    AppAvatar(name: auth.user?.fullName ?? '', imageUrl: auth.user?.photoUrl, size: 52),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -136,57 +196,155 @@ class SettingsPage extends StatelessWidget {
                   ],
                 ),
               ),
-              if (auth.organizations.length > 1) ...[
-                const SizedBox(height: 10),
-                GlassCard(
-                  onTap: () => showOrganizationPicker(context),
-                  child: Row(
-                    children: [
-                      Icon(Icons.apartment_rounded, color: p.primary),
-                      const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Organization', style: context.tt.bodySmall),
-                            Text(auth.selectedOrganization?.name ?? '', style: context.tt.titleSmall),
-                          ],
-                        ),
-                      ),
-                      Icon(Icons.unfold_more_rounded, color: p.textMuted),
-                    ],
+              const _SettingsHeading('Preferences'),
+              _SettingsGroup(children: [
+                _SettingsRow(
+                  icon: Icons.palette_rounded,
+                  color: p.accent,
+                  title: 'Theme',
+                  subtitle: manager.current.name,
+                  leading: Container(
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      gradient: manager.current.palette.brand,
+                      borderRadius: BorderRadius.circular(13),
+                      border: Border.all(color: p.glassBorder),
+                    ),
                   ),
+                  onTap: () => showThemeChooser(context),
                 ),
-              ],
-              const SectionHeader(title: 'Appearance'),
-              for (final g in groups) ...[
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
-                  child: Text(g.toUpperCase(), style: context.tt.labelSmall),
-                ),
-                GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    mainAxisExtent: 196,
+              ]),
+              if (org != null) ...[
+                const _SettingsHeading('Organization'),
+                _SettingsGroup(children: [
+                  _SettingsRow(
+                    icon: Icons.apartment_rounded,
+                    color: p.info,
+                    title: org.name,
+                    subtitle: 'Organization details',
+                    onTap: () => showOrganizationDetails(context),
                   ),
-                  children: [
-                    for (final preset in ThemeManager.presets.where((t) => t.group == g))
-                      _ThemePreviewCard(
-                        preset: preset,
-                        selected: manager.current.id == preset.id,
-                        onTap: () => manager.select(preset),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 10),
+                  if (multi)
+                    _SettingsRow(
+                      icon: Icons.swap_horiz_rounded,
+                      color: p.success,
+                      title: 'Switch organization',
+                      subtitle: '${auth.organizations.length} organizations',
+                      onTap: () => showOrganizationPicker(context),
+                    ),
+                ]),
               ],
+              const _SettingsHeading('Security'),
+              _SettingsGroup(children: [
+                _SettingsRow(
+                  icon: Icons.fact_check_outlined,
+                  color: p.primary,
+                  title: 'Login activity',
+                  subtitle: 'Review recent access to your account',
+                  onTap: () => pushPage(context, const SignInActivityPage()),
+                ),
+                _SettingsRow(
+                  icon: Icons.devices_rounded,
+                  color: p.warning,
+                  title: 'Sign out of all devices',
+                  subtitle: 'End every active session',
+                  onTap: () => _signOutEverywhere(context),
+                ),
+              ]),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+class _SettingsHeading extends StatelessWidget {
+  const _SettingsHeading(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 10),
+      child: Text(
+        text.toUpperCase(),
+        style: context.tt.labelMedium?.copyWith(color: context.pal.textMuted, letterSpacing: 1.1, fontWeight: FontWeight.w800),
+      ),
+    );
+  }
+}
+
+class _SettingsGroup extends StatelessWidget {
+  const _SettingsGroup({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 70, color: p.glassBorder),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _SettingsRow extends StatelessWidget {
+  const _SettingsRow({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.leading,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final Widget? leading;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Pressable(
+      scale: 0.99,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            leading ??
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(13)),
+                  child: Icon(icon, color: color, size: 21),
+                ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  const SizedBox(height: 1),
+                  Text(subtitle, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: p.textMuted),
+          ],
+        ),
       ),
     );
   }
