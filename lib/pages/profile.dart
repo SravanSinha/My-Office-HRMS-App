@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../common/app_drawer.dart';
 import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
@@ -12,7 +11,6 @@ import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/employee_service.dart';
 import 'employee_id_card.dart';
-import 'hubs.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -156,11 +154,6 @@ class _AccountTabState extends State<_AccountTab> {
                   ],
                 ),
               ),
-              const SectionHeader(title: 'Employment'),
-              Builder(builder: (context) {
-                final byId = {for (final e in menuEntries(p)) e.id: e};
-                return MenuList(entries: [byId['id_card']!, byId['exit']!]);
-              }),
             ],
           ],
         );

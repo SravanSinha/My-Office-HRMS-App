@@ -11,12 +11,18 @@ import '../common/theme_manager.dart';
 import '../models/dashboard_model.dart';
 import '../services/auth_service.dart';
 import '../services/dashboard_service.dart';
+import '../services/team_service.dart';
 import 'announcements.dart';
 import 'calendar.dart';
+import 'gate_pass.dart';
+import 'helpdesk.dart';
 import 'notifications.dart';
 import 'profile.dart';
 import 'settings.dart';
 import 'projects.dart';
+import 'reimbursements.dart';
+import 'search.dart';
+import 'team_approvals.dart';
 
 /// Home tab. ONE call (`reports/dashboard/`) fills everything; the server
 /// decides which widgets the signed-in user may see, so the layout below only
@@ -317,9 +323,10 @@ class _DashboardPageState extends State<DashboardPage> {
               ? _failedCard("today's attendance")
               : (d.today == null ? const SizedBox.shrink() : _PunchCard(today: d.today!)),
         ),
+        const SizedBox(height: 16),
+        const FadeSlideIn(delay: Duration(milliseconds: 120), child: _QuickActions()),
       ],
-      ..._section(d, 'announcements', 'Announcements', () => _announcements(d),
-          action: 'View all', onAction: () => pushPage(context, const AnnouncementsPage())),
+      _AttentionCard(data: d),
       ..._section(d, 'team_today', 'My team today', () => _teamCard(d.team!, 'team members')),
       ..._section(d, 'org_today', 'Organisation today', () => _teamCard(d.org!, 'employees')),
       ..._section(d, 'attendance_trend', 'Attendance · last 30 days', () => _trendCard(d.trend!)),
@@ -427,61 +434,6 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   // ------------------------------------------------------------ announcements
-
-  Widget? _announcements(DashboardData d) {
-    final list = d.announcements;
-    final p = context.pal;
-    if (list.isEmpty) {
-      return GlassCard(child: Text('No announcements right now.', style: context.tt.bodyMedium));
-    }
-    int rank(DashAnnouncement a) => a.priority == 'URGENT' ? 2 : (a.priority == 'HIGH' ? 1 : 0);
-    final top = ([...list]..sort((a, b) {
-      final r = rank(b) - rank(a);
-      return r != 0 ? r : (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0);
-    }))
-        .first;
-    final accent = top.priority == 'URGENT' ? p.danger : (top.priority == 'HIGH' ? p.orange : p.primary);
-    return GlassCard(
-      onTap: () => pushPage(context, const AnnouncementsPage()),
-      borderColor: rank(top) > 0 ? accent.withValues(alpha: 0.5) : null,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(color: accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-            child: Icon(Icons.campaign_rounded, size: 20, color: accent),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    PriorityChip(priority: top.priority, dense: true),
-                    if (top.isPinned) ...[
-                      const SizedBox(width: 8),
-                      Icon(Icons.push_pin_rounded, size: 15, color: p.accent),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Text(top.title, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-              ],
-            ),
-          ),
-          if (list.length > 1)
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Text('+${list.length - 1}', style: context.tt.labelMedium?.copyWith(color: p.primary)),
-            ),
-          Icon(Icons.chevron_right_rounded, color: p.textMuted),
-        ],
-      ),
-    );
-  }
 
   // ----------------------------------------------------------- team / org bar
 
@@ -1015,6 +967,13 @@ class _Header extends StatelessWidget {
                 ],
               ),
             ),
+            AppIconButton(
+              icon: Icons.search_rounded,
+              size: 42,
+              tooltip: 'Search',
+              onTap: () => pushPage(context, const MenuSearchPage()),
+            ),
+            const SizedBox(width: 8),
             const NotificationBell(),
             const SizedBox(width: 8),
             Pressable(
@@ -1795,4 +1754,162 @@ class _TrendPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TrendPainter old) => old.lines != lines || old.grid != grid;
+}
+
+
+// =============================================================================
+// Quick actions and "Needs your attention"
+// =============================================================================
+
+/// Shortcuts to the requests people raise most. Plain navigation, no API call.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final items = <(IconData, String, Color, VoidCallback)>[
+      (Icons.beach_access_rounded, 'Apply leave', p.accent, () => ShellController.instance.goTo(NavTab.leave)),
+      (Icons.exit_to_app_rounded, 'Gate pass', p.orange, () => pushPage(context, const GatePassPage())),
+      (Icons.request_quote_rounded, 'Claim', p.success, () => pushPage(context, const ReimbursementsPage())),
+      (Icons.support_agent_rounded, 'Ticket', p.info, () => pushPage(context, const HelpdeskPage())),
+    ];
+    return Row(
+      children: [
+        for (final it in items)
+          Expanded(
+            child: Pressable(
+              onTap: it.$4,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [it.$3.withValues(alpha: 0.28), it.$3.withValues(alpha: 0.10)],
+                      ),
+                    ),
+                    child: Icon(it.$1, color: it.$3, size: 24),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(it.$2, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// What needs the person's attention, read from the dashboard response only
+/// (plus the manager's pending-approvals count the app already keeps).
+class _AttentionCard extends StatelessWidget {
+  const _AttentionCard({required this.data});
+  final DashboardData data;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return ListenableBuilder(
+      listenable: TeamService.instance,
+      builder: (context, _) {
+        final d = data;
+        final rows = <(IconData, Color, String, String?, VoidCallback)>[];
+
+        final team = TeamService.instance;
+        if (team.isManager && team.pending > 0) {
+          rows.add((
+          Icons.approval_rounded,
+          p.warning,
+          '${team.pending} request${team.pending == 1 ? '' : 's'} waiting for you',
+          'Open team approvals',
+              () => pushPage(context, const TeamApprovalsPage()),
+          ));
+        }
+
+        if (d.has('my_recent_leaves')) {
+          final waiting = d.recentLeaves.where((l) => l.status.toUpperCase() == 'PENDING').length;
+          if (waiting > 0) {
+            rows.add((
+            Icons.hourglass_top_rounded,
+            p.info,
+            waiting == 1 ? 'Leave request pending approval' : '$waiting leave requests pending approval',
+            null,
+                () => ShellController.instance.goTo(NavTab.leave),
+            ));
+          }
+        }
+
+        if (d.has('announcements') && d.announcements.isNotEmpty) {
+          final list = d.announcements;
+          int rank(DashAnnouncement a) => a.priority == 'URGENT' ? 2 : (a.priority == 'HIGH' ? 1 : 0);
+          final top = ([...list]..sort((a, b) {
+            final r = rank(b) - rank(a);
+            return r != 0 ? r : (b.isPinned ? 1 : 0) - (a.isPinned ? 1 : 0);
+          }))
+              .first;
+          rows.add((
+          Icons.campaign_rounded,
+          rank(top) > 0 ? p.danger : p.primary,
+          list.length == 1 ? '1 announcement' : '${list.length} announcements',
+          top.title,
+              () => pushPage(context, const AnnouncementsPage()),
+          ));
+        }
+
+        if (rows.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: GlassCard(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Needs your attention', style: context.tt.titleSmall),
+                const SizedBox(height: 4),
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: p.glassBorder),
+                  Pressable(
+                    scale: 0.99,
+                    onTap: rows[i].$5,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(color: rows[i].$2.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(11)),
+                            child: Icon(rows[i].$1, color: rows[i].$2, size: 19),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(rows[i].$3, style: context.tt.titleSmall?.copyWith(fontSize: 13.5), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                if (rows[i].$4 != null)
+                                  Text(rows[i].$4!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 }

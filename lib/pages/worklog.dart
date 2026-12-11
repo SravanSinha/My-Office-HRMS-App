@@ -260,43 +260,31 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
                 ],
               ),
               const SizedBox(height: 16),
-              // ---- selected day
+              // ---- selected day, written like a notebook page
               FadeSlideIn(
                 key: ValueKey(Fmt.ymd(_selected)),
-                child: _DaySummary(
+                child: _NotebookPage(
                   date: _selected,
+                  future: _selected.isAfter(_today),
                   entries: dayEntries,
-                  onSubmitDay: submittable.isEmpty || _busy ? null : () => _submitDay(submittable),
                   busy: _busy,
+                  onAdd: _busy ? null : _add,
+                  onOpen: _open,
+                  onEdit: _edit,
+                  onAct: _act,
                 ),
               ),
+              if (submittable.isNotEmpty || _busy) ...[
+                const SizedBox(height: 14),
+                GradientButton(
+                  label: 'Submit day',
+                  icon: Icons.send_rounded,
+                  height: 48,
+                  loading: _busy,
+                  onPressed: _busy ? null : () => _submitDay(submittable),
+                ),
+              ],
               const SizedBox(height: 12),
-              if (dayEntries.isEmpty)
-                SizedBox(
-                  height: 260,
-                  child: EmptyState(
-                    icon: Icons.edit_note_rounded,
-                    title: _selected.isAfter(_today) ? 'This day has not come yet' : 'Nothing logged for this day',
-                    message: _selected.isAfter(_today)
-                        ? 'You can log work for today and earlier days.'
-                        : 'Tap "Add work" to record what you worked on.',
-                  ),
-                )
-              else
-                for (var i = 0; i < dayEntries.length; i++)
-                  FadeSlideIn(
-                    delay: Duration(milliseconds: 40 * (i > 6 ? 6 : i)),
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: _EntryCard(
-                        entry: dayEntries[i],
-                        onTap: () => _open(dayEntries[i]),
-                        onEdit: () => _edit(dayEntries[i]),
-                        onAct: (a) => _act(dayEntries[i], a),
-                        disabled: _busy,
-                      ),
-                    ),
-                  ),
               if (dayEntries.any((e) => e.offDay))
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -353,12 +341,16 @@ class _DayCell extends StatelessWidget {
               const SizedBox(height: 4),
               Text('${date.day}', style: context.tt.titleMedium?.copyWith(color: fg)),
               const SizedBox(height: 4),
-              Text(
-                minutes > 0 ? _hoursLabel(minutes) : '–',
-                style: context.tt.labelSmall?.copyWith(
-                  color: selected ? p.onPrimary : (minutes > 0 ? p.success : p.textMuted),
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0,
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  minutes > 0 ? _hoursLabel(minutes) : '–',
+                  maxLines: 1,
+                  style: context.tt.labelSmall?.copyWith(
+                    color: selected ? p.onPrimary : (minutes > 0 ? p.success : p.textMuted),
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0,
+                  ),
                 ),
               ),
             ],
@@ -369,210 +361,329 @@ class _DayCell extends StatelessWidget {
   }
 }
 
-class _DaySummary extends StatelessWidget {
-  const _DaySummary({required this.date, required this.entries, required this.onSubmitDay, required this.busy});
+// =============================================================================
+// Notebook page
+// =============================================================================
+
+/// Height of one ruled line. Every block on the page is a multiple of it, so the
+/// text sits on the lines.
+const double _line = 28;
+
+const _serif = TextStyle(fontFamily: 'serif', fontFamilyFallback: ['Georgia', 'Times New Roman']);
+
+StrutStyle _strut(double size) => StrutStyle(fontSize: size, height: _line / size, forceStrutHeight: true);
+
+/// Ruled paper with a margin line and binding holes.
+class _PaperPainter extends CustomPainter {
+  const _PaperPainter({required this.line, required this.margin, required this.hole, required this.holeFill});
+  final Color line;
+  final Color margin;
+  final Color hole;
+  final Color holeFill;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final linePaint = Paint()
+      ..color = line
+      ..strokeWidth = 1;
+    for (double y = _line; y < size.height; y += _line) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
+    }
+    final marginPaint = Paint()
+      ..color = margin
+      ..strokeWidth = 1.2;
+    canvas.drawLine(Offset(46, 0), Offset(46, size.height), marginPaint);
+    final fill = Paint()..color = holeFill;
+    final ring = Paint()
+      ..color = hole
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    for (double y = _line * 1.5; y < size.height - _line * 0.5; y += _line * 3) {
+      canvas.drawCircle(Offset(15, y), 5, fill);
+      canvas.drawCircle(Offset(15, y), 5, ring);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PaperPainter old) =>
+      old.line != line || old.margin != margin || old.hole != hole || old.holeFill != holeFill;
+}
+
+class _NotebookPage extends StatelessWidget {
+  const _NotebookPage({
+    required this.date,
+    required this.future,
+    required this.entries,
+    required this.busy,
+    required this.onAdd,
+    required this.onOpen,
+    required this.onEdit,
+    required this.onAct,
+  });
+
   final DateTime date;
+  final bool future;
   final List<WorkEntry> entries;
-  final VoidCallback? onSubmitDay;
   final bool busy;
+  final VoidCallback? onAdd;
+  final ValueChanged<WorkEntry> onOpen;
+  final ValueChanged<WorkEntry> onEdit;
+  final void Function(WorkEntry entry, String action) onAct;
+
+  String _summary() {
+    int count(String s) => entries.where((e) => e.status == s).length;
+    final parts = <String>[
+      if (count('DRAFT') > 0) '${count('DRAFT')} draft',
+      if (count('SUBMITTED') > 0) '${count('SUBMITTED')} submitted',
+      if (count('APPROVED') > 0) '${count('APPROVED')} verified',
+      if (count('RETURNED') > 0) '${count('RETURNED')} returned',
+    ];
+    return parts.join(' · ');
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final minutes = entries.fold<int>(0, (s, e) => s + e.durationMinutes);
-    int count(String s) => entries.where((e) => e.status == s).length;
-    final chips = <(String, int)>[
-      ('DRAFT', count('DRAFT')),
-      ('SUBMITTED', count('SUBMITTED')),
-      ('APPROVED', count('APPROVED')),
-      ('RETURNED', count('RETURNED')),
-    ].where((e) => e.$2 > 0).toList();
-    return GlassCard(
-      radius: AppRadius.xl,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [p.primary.withValues(alpha: 0.22), p.secondary.withValues(alpha: 0.08)],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('${Fmt.weekdayShort(date)}, ${Fmt.date(date)}', style: context.tt.labelMedium),
-                    const SizedBox(height: 4),
-                    Text(minutes > 0 ? Fmt.minutes(minutes) : 'No time logged', style: context.tt.headlineSmall),
-                  ],
-                ),
-              ),
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.18), borderRadius: BorderRadius.circular(15)),
-                child: Icon(Icons.edit_note_rounded, color: p.primary),
-              ),
-            ],
+    final paper = Color.alphaBlend(p.warning.withValues(alpha: 0.07), p.sheet);
+    return ClipRRect(
+      borderRadius: const BorderRadius.horizontal(left: Radius.circular(8), right: Radius.circular(18)),
+      child: Container(
+        decoration: BoxDecoration(
+          color: paper,
+          border: Border.all(color: p.glassBorder),
+          borderRadius: const BorderRadius.horizontal(left: Radius.circular(8), right: Radius.circular(18)),
+        ),
+        child: CustomPaint(
+          painter: _PaperPainter(
+            line: p.textMuted.withValues(alpha: 0.16),
+            margin: p.danger.withValues(alpha: 0.4),
+            hole: p.textMuted.withValues(alpha: 0.55),
+            holeFill: p.bgTop,
           ),
-          if (chips.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 6,
-              children: [
-                for (final c in chips)
-                  StatusChip(status: c.$1, label: '${c.$2} ${workStatusLabel(c.$1)}', kind: workStatusKind(c.$1), dense: true),
-              ],
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _line * 11),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(0, 0, 14, _line),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // ---- page heading (two lines)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 58),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(Fmt.weekdayShort(date).toUpperCase(), strutStyle: _strut(11), style: _serif.copyWith(fontSize: 11, letterSpacing: 1.6, color: p.textMuted)),
+                        Text(Fmt.date(date), strutStyle: _strut(20), style: _serif.copyWith(fontSize: 20, fontWeight: FontWeight.w700, color: p.textPrimary), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ],
+                    ),
+                  ),
+                  // ---- entries
+                  for (final e in entries)
+                    _NotebookEntry(
+                      entry: e,
+                      disabled: busy,
+                      onOpen: () => onOpen(e),
+                      onEdit: () => onEdit(e),
+                      onAct: (a) => onAct(e, a),
+                    ),
+                  // ---- empty line to write on
+                  if (future)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 58),
+                      child: Text('This day has not come yet.', strutStyle: _strut(14), style: _serif.copyWith(fontSize: 14, fontStyle: FontStyle.italic, color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                    )
+                  else
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onAdd,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 58),
+                        child: Row(
+                          children: [
+                            Icon(Icons.add_rounded, size: 17, color: p.primary),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                entries.isEmpty ? 'Nothing written yet. Tap to add…' : 'Tap to add another line…',
+                                strutStyle: _strut(14),
+                                style: _serif.copyWith(fontSize: 14, fontStyle: FontStyle.italic, color: p.textMuted),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  // ---- totals
+                  if (entries.isNotEmpty) ...[
+                    const SizedBox(height: _line),
+                    Padding(
+                      padding: const EdgeInsets.only(left: 58),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(_summary(), strutStyle: _strut(12), style: _serif.copyWith(fontSize: 12, color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            '${Fmt.minutes(minutes)} logged',
+                            strutStyle: _strut(14),
+                            style: _serif.copyWith(fontSize: 14, fontWeight: FontWeight.w700, color: p.textPrimary),
+                            maxLines: 1,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ],
-          if (onSubmitDay != null || busy) ...[
-            const SizedBox(height: 14),
-            GradientButton(
-              label: 'Submit day',
-              icon: Icons.send_rounded,
-              height: 46,
-              loading: busy,
-              onPressed: onSubmitDay,
-            ),
-          ],
-        ],
+          ),
+        ),
       ),
     );
   }
 }
 
-// =============================================================================
-// Entry card
-// =============================================================================
-
-class _EntryCard extends StatelessWidget {
-  const _EntryCard({
+/// One entry written on the page: time, title, details, and an ink stamp for its status.
+class _NotebookEntry extends StatelessWidget {
+  const _NotebookEntry({
     required this.entry,
-    required this.onTap,
+    required this.disabled,
+    required this.onOpen,
     required this.onEdit,
     required this.onAct,
-    required this.disabled,
   });
 
   final WorkEntry entry;
-  final VoidCallback onTap;
+  final bool disabled;
+  final VoidCallback onOpen;
   final VoidCallback onEdit;
   final ValueChanged<String> onAct;
-  final bool disabled;
+
+  Color _ink(AppPalette p) {
+    switch (entry.status) {
+      case 'APPROVED':
+        return p.success;
+      case 'SUBMITTED':
+        return p.warning;
+      case 'RETURNED':
+        return p.danger;
+      default:
+        return p.textMuted;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final e = entry;
     final a = e.actions;
-    final project = [e.projectName, if (e.taskTitle.isNotEmpty) e.taskTitle].where((x) => x.isNotEmpty).join('  ›  ');
-    return GlassCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(16),
-      borderColor: e.isReturned ? p.danger.withValues(alpha: 0.55) : null,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (e.isReturned && e.reviewComment.isNotEmpty) ...[
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: p.danger.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: p.danger.withValues(alpha: 0.35)),
-              ),
-              child: Row(
+    final ink = _ink(p);
+    final project = [e.projectName, if (e.taskTitle.isNotEmpty) e.taskTitle].where((x) => x.isNotEmpty).join(' › ');
+    final detail = [
+      Fmt.minutes(e.durationMinutes),
+      if (project.isNotEmpty) project,
+      if (e.category != null) e.category!.name,
+      if (e.offDay) 'off day',
+    ].join(' · ');
+    final start = e.startTime.length >= 5 ? e.startTime.substring(0, 5) : e.startTime;
+
+    Widget act(String label, Color color, VoidCallback? onTap) {
+      return GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.only(right: 18),
+          child: Text(label, strutStyle: _strut(12), style: context.tt.labelMedium?.copyWith(color: onTap == null ? p.textMuted : color, fontWeight: FontWeight.w700)),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: onOpen,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.reply_rounded, size: 18, color: p.danger),
-                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 58,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4),
+                      child: Text(start, strutStyle: _strut(11.5), style: context.tt.labelSmall?.copyWith(color: p.textMuted, fontSize: 11.5, letterSpacing: 0)),
+                    ),
+                  ),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Returned${e.reviewedByName == null ? '' : ' by ${e.reviewedByName}'}', style: context.tt.labelMedium?.copyWith(color: p.danger)),
-                        const SizedBox(height: 2),
-                        Text(e.reviewComment, style: context.tt.bodyMedium),
-                      ],
+                    child: Text(
+                      e.title,
+                      strutStyle: _strut(15),
+                      style: _serif.copyWith(fontSize: 15, color: p.textPrimary),
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    height: _line,
+                    child: Center(
+                      child: Transform.rotate(
+                        angle: -0.07,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: ink, width: 1.3),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: Text(
+                            workStatusLabel(e.status).toUpperCase(),
+                            style: TextStyle(color: ink, fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 12),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(child: Text(e.title, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
-              const SizedBox(width: 8),
-              StatusChip(status: e.status, label: workStatusLabel(e.status), kind: workStatusKind(e.status), dense: true),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Icon(Icons.schedule_rounded, size: 15, color: p.primary),
-              const SizedBox(width: 6),
-              Text(e.timeRange, style: context.tt.bodyMedium),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
-                child: Text(Fmt.minutes(e.durationMinutes), style: context.tt.labelMedium?.copyWith(color: p.primary)),
+              Padding(
+                padding: const EdgeInsets.only(left: 58),
+                child: Text(detail, strutStyle: _strut(12), style: _serif.copyWith(fontSize: 12, color: p.textSecondary), maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
+              if (e.isReturned && e.reviewComment.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(left: 58),
+                  child: Text(
+                    'Returned: ${e.reviewComment}',
+                    strutStyle: _strut(12),
+                    style: _serif.copyWith(fontSize: 12, fontStyle: FontStyle.italic, color: p.danger),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
             ],
           ),
-          if (project.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Row(
+        ),
+        if (a.canEdit || a.canSubmit || a.canWithdraw || a.canDelete)
+          Padding(
+            padding: const EdgeInsets.only(left: 58),
+            child: Wrap(
               children: [
-                Icon(Icons.folder_copy_rounded, size: 15, color: p.textMuted),
-                const SizedBox(width: 6),
-                Expanded(child: Text(project, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                if (a.canEdit) act('Edit', p.primary, disabled ? null : onEdit),
+                if (a.canSubmit) act('Submit', p.success, disabled ? null : () => onAct('submit')),
+                if (a.canWithdraw) act('Withdraw', p.warning, disabled ? null : () => onAct('withdraw')),
+                if (a.canDelete) act('Delete', p.danger, disabled ? null : () => onAct('delete')),
               ],
             ),
-          ],
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: [
-              if (e.category != null) StatusChip(status: 'CATEGORY', label: e.category!.name, kind: StatusKind.info, dense: true),
-              if (e.offDay) const StatusChip(status: 'OFF_DAY', label: 'Off day', kind: StatusKind.accent, dense: true),
-              if (e.files.isNotEmpty) StatusChip(status: 'FILES', label: '${e.files.length} file${e.files.length == 1 ? '' : 's'}', kind: StatusKind.neutral, dense: true),
-              if (e.hasLocation) const StatusChip(status: 'LOCATION', label: 'Location', kind: StatusKind.neutral, dense: true),
-            ],
           ),
-          if (a.canEdit || a.canSubmit || a.canWithdraw || a.canDelete) ...[
-            const SizedBox(height: 10),
-            Divider(color: p.glassBorder, height: 1),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 4,
-              children: [
-                if (a.canEdit) _action(context, Icons.edit_rounded, 'Edit', p.primary, disabled ? null : onEdit),
-                if (a.canSubmit) _action(context, Icons.send_rounded, 'Submit', p.success, disabled ? null : () => onAct('submit')),
-                if (a.canWithdraw) _action(context, Icons.undo_rounded, 'Withdraw', p.warning, disabled ? null : () => onAct('withdraw')),
-                if (a.canDelete) _action(context, Icons.delete_outline_rounded, 'Delete', p.danger, disabled ? null : () => onAct('delete')),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _action(BuildContext context, IconData icon, String label, Color color, VoidCallback? onTap) {
-    return TextButton.icon(
-      onPressed: onTap,
-      style: TextButton.styleFrom(foregroundColor: color, visualDensity: VisualDensity.compact),
-      icon: Icon(icon, size: 17),
-      label: Text(label),
+      ],
     );
   }
 }

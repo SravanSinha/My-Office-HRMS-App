@@ -41,7 +41,7 @@ class Hub {
 List<Hub> hubsFor(AppPalette p) => [
   Hub(
     id: 'time',
-    title: 'Time & attendance',
+    title: 'Shifts & schedule',
     subtitle: 'Shifts, calendar, gate pass',
     icon: Icons.schedule_rounded,
     color: p.accent,
@@ -52,7 +52,7 @@ List<Hub> hubsFor(AppPalette p) => [
   ),
   Hub(
     id: 'finance',
-    title: 'Pay & finance',
+    title: 'Claims & finance',
     subtitle: 'Claims, loans, bonus, tax',
     icon: Icons.account_balance_wallet_rounded,
     color: p.success,
@@ -71,6 +71,7 @@ List<Hub> hubsFor(AppPalette p) => [
       HubSection('My work', ['projects', 'worklog']),
       HubSection('Support & facilities', ['helpdesk', 'assets', 'visitors']),
       HubSection('Company', ['announcements']),
+      HubSection('Employment', ['id_card', 'exit']),
     ],
   ),
   Hub(

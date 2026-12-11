@@ -192,9 +192,32 @@ class AppDrawer extends StatelessWidget {
                                   child: Text(user.email, style: context.tt.bodySmall!.copyWith(color: Colors.white.withValues(alpha: 0.85)), maxLines: 1),
                                 ),
                               if (org != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: Text(org.name, style: context.tt.bodySmall!.copyWith(color: Colors.white, fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                GestureDetector(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () => _go(context, () {
+                                    final ctx = appNavigatorKey.currentContext;
+                                    if (ctx != null) showOrganizationDetails(ctx);
+                                  }),
+                                  child: Padding(
+                                    padding: const EdgeInsets.only(top: 6),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(Icons.apartment_rounded, size: 15, color: Colors.white),
+                                        const SizedBox(width: 6),
+                                        Flexible(
+                                          child: Text(
+                                            org.name,
+                                            style: context.tt.bodySmall!.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 2),
+                                        Icon(Icons.chevron_right_rounded, size: 16, color: Colors.white.withValues(alpha: 0.85)),
+                                      ],
+                                    ),
+                                  ),
                                 ),
                             ],
                           ),
@@ -210,6 +233,9 @@ class AppDrawer extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                     children: [
                       tab(0),
+                      tab(1),
+                      tab(2),
+                      tab(3),
                       const _Label('Services'),
                       for (final h in visibleHubs(p)) hubTile(h),
                       const _Label('Account'),

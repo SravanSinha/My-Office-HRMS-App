@@ -232,12 +232,12 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
     };
     final ApiResult<dynamic> r = _editing
         ? await WorklogService.instance.update(
-            entryId: widget.entry!.id,
-            fields: fields,
-            filePaths: _newFiles,
-            removeAttachmentIds: _removeIds.toList(),
-            submit: submit,
-          )
+      entryId: widget.entry!.id,
+      fields: fields,
+      filePaths: _newFiles,
+      removeAttachmentIds: _removeIds.toList(),
+      submit: submit,
+    )
         : await WorklogService.instance.create(fields: fields, filePaths: _newFiles, submit: submit);
     if (!mounted) return;
     if (r.ok) {
@@ -349,12 +349,13 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
         if (minutes != null)
           Padding(
             padding: const EdgeInsets.only(top: 8, left: 4),
-            child: Row(
+            child: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 6,
               children: [
                 Icon(Icons.timer_rounded, size: 16, color: p.success),
-                const SizedBox(width: 6),
                 Text('${Fmt.minutes(minutes)} of work', style: context.tt.labelMedium?.copyWith(color: p.success)),
-                if (crossesMidnight) Text('  ·  ends after midnight', style: context.tt.bodySmall),
+                if (crossesMidnight) Text('·  ends after midnight', style: context.tt.bodySmall),
               ],
             ),
           ),
@@ -446,9 +447,9 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
               runSpacing: 8,
               children: [
                 for (final f in existing) _ExistingFileChip(file: f, removed: _removeIds.contains(f.id), onToggle: () => setState(() {
-                      if (!_removeIds.remove(f.id)) _removeIds.add(f.id);
-                      _errors.remove('files');
-                    })),
+                  if (!_removeIds.remove(f.id)) _removeIds.add(f.id);
+                  _errors.remove('files');
+                })),
               ],
             ),
           ),
@@ -483,14 +484,16 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
                     child: Text(
                       _lat == null ? 'No location added' : '${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}',
                       style: context.tt.titleSmall,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ),
                   if (_lat != null)
                     AppIconButton(icon: Icons.close_rounded, size: 36, onTap: () => setState(() {
-                          _lat = null;
-                          _lng = null;
-                          _address.clear();
-                        })),
+                      _lat = null;
+                      _lng = null;
+                      _address.clear();
+                    })),
                 ],
               ),
               const SizedBox(height: 10),
@@ -547,19 +550,19 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
   }
 
   Widget _errorText(BuildContext context, String text) => Padding(
-        padding: const EdgeInsets.only(top: 6, left: 4),
-        child: Text(text, style: context.tt.bodySmall?.copyWith(color: context.pal.danger)),
-      );
+    padding: const EdgeInsets.only(top: 6, left: 4),
+    child: Text(text, style: context.tt.bodySmall?.copyWith(color: context.pal.danger)),
+  );
 
   Widget _sectionLabel(BuildContext context, String title, String trailing) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
-        child: Row(
-          children: [
-            Expanded(child: Text(title, style: context.tt.titleMedium)),
-            Text(trailing, style: context.tt.labelMedium),
-          ],
-        ),
-      );
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Row(
+      children: [
+        Expanded(child: Text(title, style: context.tt.titleMedium)),
+        Text(trailing, style: context.tt.labelMedium),
+      ],
+    ),
+  );
 }
 
 class _TimeField extends StatelessWidget {

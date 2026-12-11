@@ -170,17 +170,17 @@ class AmbientBackground extends StatelessWidget {
   }
 
   Widget _orb(Color color, double size, double alpha) => IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(
-              colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
-            ),
-          ),
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Glass + subtle neumorphic surface.
@@ -991,37 +991,37 @@ class StatTile extends StatelessWidget {
       height: height,
       width: double.infinity,
       child: GlassCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: c.withValues(alpha: 0.16),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, size: 20, color: c),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(value, style: context.tt.headlineSmall),
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(12),
               ),
-              const SizedBox(height: 2),
-              Text(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-              Text(caption ?? ' ', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-            ],
-          ),
-        ],
-      ),
+              child: Icon(icon, size: 20, color: c),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(value, style: context.tt.headlineSmall),
+                ),
+                const SizedBox(height: 2),
+                Text(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(caption ?? ' ', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1259,9 +1259,9 @@ class MiniBarChart extends StatelessWidget {
                             colors: values[i] <= 0
                                 ? [c.withValues(alpha: 0.16), c.withValues(alpha: 0.16)]
                                 : [
-                                    c.withValues(alpha: i == highlightIndex ? 1 : 0.85),
-                                    c.withValues(alpha: i == highlightIndex ? 0.7 : 0.4),
-                                  ],
+                              c.withValues(alpha: i == highlightIndex ? 1 : 0.85),
+                              c.withValues(alpha: i == highlightIndex ? 0.7 : 0.4),
+                            ],
                           ),
                         ),
                       ),
@@ -1554,14 +1554,14 @@ class _ApiLoaderState<T> extends State<ApiLoader<T>> {
       body = widget.errorBuilder != null
           ? widget.errorBuilder!(context, r.message, _reload)
           : ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              children: [
-                SizedBox(
-                  height: MediaQuery.sizeOf(context).height * 0.5,
-                  child: ErrorView(message: r.message, onRetry: _reload),
-                ),
-              ],
-            );
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(
+            height: MediaQuery.sizeOf(context).height * 0.5,
+            child: ErrorView(message: r.message, onRetry: _reload),
+          ),
+        ],
+      );
     } else {
       body = widget.builder(context, r.data as T, _fetch);
     }
@@ -1848,11 +1848,11 @@ class PageScaffold extends StatelessWidget {
 
 /// Keyboard-aware bottom sheet.
 Future<T?> showAppSheet<T>(
-  BuildContext context, {
-  required String title,
-  String? subtitle,
-  required WidgetBuilder builder,
-}) {
+    BuildContext context, {
+      required String title,
+      String? subtitle,
+      required WidgetBuilder builder,
+    }) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -1924,13 +1924,13 @@ class _SheetFrame extends StatelessWidget {
 }
 
 Future<bool> showConfirmDialog(
-  BuildContext context, {
-  required String title,
-  required String message,
-  String confirmLabel = 'Confirm',
-  String cancelLabel = 'Cancel',
-  bool destructive = false,
-}) async {
+    BuildContext context, {
+      required String title,
+      required String message,
+      String confirmLabel = 'Confirm',
+      String cancelLabel = 'Cancel',
+      bool destructive = false,
+    }) async {
   final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
