@@ -5,14 +5,18 @@ import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
 import '../services/auth_service.dart';
+import '../services/team_service.dart';
 import 'profile.dart';
 import 'settings.dart';
 
 enum _Style { cards, circles, pills }
 
+const _managerGroup = (title: 'Manager', style: _Style.cards, ids: ['team_approvals', 'my_team']);
+
 const _groups = <({String title, _Style style, List<String> ids})>[
-  (title: 'Work', style: _Style.cards, ids: ['projects', 'worklog', 'shifts', 'shift_swaps', 'calendar', 'helpdesk']),
+  (title: 'Work', style: _Style.cards, ids: ['projects', 'worklog', 'shifts', 'shift_swaps', 'gate_pass', 'calendar', 'optional_holidays', 'helpdesk']),
   (title: 'Company', style: _Style.circles, ids: ['announcements', 'reimbursements', 'assets', 'visitors']),
+  (title: 'Pay & career', style: _Style.cards, ids: ['tax', 'exit']),
   (title: 'Account', style: _Style.pills, ids: ['id_card', 'profile', 'settings']),
 ];
 
@@ -97,22 +101,39 @@ class _CardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassCard(
-      onTap: () => pushPage(context, entry.page()),
-      padding: const EdgeInsets.all(14),
-      child: SizedBox(
-        height: 112,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _IconBadge(entry: entry),
-            const Spacer(),
-            Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
-            const SizedBox(height: 2),
-            Text(entry.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall?.copyWith(fontSize: 11, height: 1.25)),
-          ],
-        ),
-      ),
+    return ListenableBuilder(
+      listenable: TeamService.instance,
+      builder: (context, _) {
+        final badge = entry.id == 'team_approvals' ? TeamService.instance.pending : 0;
+        return GlassCard(
+          onTap: () => pushPage(context, entry.page()),
+          padding: const EdgeInsets.all(14),
+          child: SizedBox(
+            height: 112,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    _IconBadge(entry: entry),
+                    const Spacer(),
+                    if (badge > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                        decoration: BoxDecoration(color: context.pal.danger, borderRadius: BorderRadius.circular(20)),
+                        child: Text(badge > 99 ? '99+' : '$badge', style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800)),
+                      ),
+                  ],
+                ),
+                const Spacer(),
+                Text(entry.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                const SizedBox(height: 2),
+                Text(entry.subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall?.copyWith(fontSize: 11, height: 1.25)),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -201,12 +222,13 @@ class MorePage extends StatelessWidget {
       isTab: true,
       title: 'More',
       child: ListenableBuilder(
-        listenable: AuthService.instance,
+        listenable: Listenable.merge([AuthService.instance, TeamService.instance]),
         builder: (context, _) {
           final auth = AuthService.instance;
           final user = auth.user;
           final org = auth.selectedOrganization;
           final byId = {for (final e in menuEntries(p)) e.id: e};
+          final groups = [if (TeamService.instance.isManager) _managerGroup, ..._groups];
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
@@ -242,13 +264,13 @@ class MorePage extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 14),
-              for (var g = 0; g < _groups.length; g++) ...[
+              for (var g = 0; g < groups.length; g++) ...[
                 FadeSlideIn(
                   delay: Duration(milliseconds: 60 * (g + 1)),
                   child: _Section(
-                    title: _groups[g].title,
-                    style: _groups[g].style,
-                    entries: [for (final id in _groups[g].ids) if (byId[id] != null) byId[id]!],
+                    title: groups[g].title,
+                    style: groups[g].style,
+                    entries: [for (final id in groups[g].ids) if (byId[id] != null) byId[id]!],
                   ),
                 ),
                 const SizedBox(height: 16),

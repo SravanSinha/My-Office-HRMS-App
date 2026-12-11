@@ -8,6 +8,10 @@ class PayslipLine extends JsonModel {
   String get name => text('component_name');
   String get type => text('component_type').toUpperCase();
   double get amount => dbl('amount');
+
+  /// How the amount was worked out ("12% of ₹15,000 = ₹1,800"): PF, ESI, PT,
+  /// LWF and automatic TDS lines carry it in `calculation_details.explanation`.
+  String? get explanation => Json.str(obj('calculation_details')['explanation']);
 }
 
 class PayslipPayment extends JsonModel {

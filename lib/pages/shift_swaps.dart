@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../common/approval_stepper.dart';
 import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
@@ -365,6 +366,7 @@ class _SwapCard extends StatelessWidget {
               ),
             ),
           ],
+          ApprovalStepper(record: s.raw, padding: const EdgeInsets.only(top: 12)),
           // ---- actions
           if (s.canRespond) ...[
             const SizedBox(height: 14),

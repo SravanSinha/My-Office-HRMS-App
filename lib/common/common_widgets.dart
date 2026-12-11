@@ -170,17 +170,17 @@ class AmbientBackground extends StatelessWidget {
   }
 
   Widget _orb(Color color, double size, double alpha) => IgnorePointer(
-    child: Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [color.withValues(alpha: alpha), color.withValues(alpha: 0)],
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }
 
 /// Glass + subtle neumorphic surface.
@@ -991,37 +991,37 @@ class StatTile extends StatelessWidget {
       height: height,
       width: double.infinity,
       child: GlassCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                color: c.withValues(alpha: 0.16),
-                borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, size: 20, color: c),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(value, style: context.tt.headlineSmall),
               ),
-              child: Icon(icon, size: 20, color: c),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text(value, style: context.tt.headlineSmall),
-                ),
-                const SizedBox(height: 2),
-                Text(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(caption ?? ' ', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ],
-            ),
-          ],
-        ),
+              const SizedBox(height: 2),
+              Text(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text(caption ?? ' ', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+            ],
+          ),
+        ],
+      ),
       ),
     );
   }
@@ -1259,9 +1259,9 @@ class MiniBarChart extends StatelessWidget {
                             colors: values[i] <= 0
                                 ? [c.withValues(alpha: 0.16), c.withValues(alpha: 0.16)]
                                 : [
-                              c.withValues(alpha: i == highlightIndex ? 1 : 0.85),
-                              c.withValues(alpha: i == highlightIndex ? 0.7 : 0.4),
-                            ],
+                                    c.withValues(alpha: i == highlightIndex ? 1 : 0.85),
+                                    c.withValues(alpha: i == highlightIndex ? 0.7 : 0.4),
+                                  ],
                           ),
                         ),
                       ),
@@ -1554,14 +1554,14 @@ class _ApiLoaderState<T> extends State<ApiLoader<T>> {
       body = widget.errorBuilder != null
           ? widget.errorBuilder!(context, r.message, _reload)
           : ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          SizedBox(
-            height: MediaQuery.sizeOf(context).height * 0.5,
-            child: ErrorView(message: r.message, onRetry: _reload),
-          ),
-        ],
-      );
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                SizedBox(
+                  height: MediaQuery.sizeOf(context).height * 0.5,
+                  child: ErrorView(message: r.message, onRetry: _reload),
+                ),
+              ],
+            );
     } else {
       body = widget.builder(context, r.data as T, _fetch);
     }
@@ -1725,79 +1725,6 @@ class AppWaveClipper extends CustomClipper<Path> {
 }
 
 /// Screen frame: ambient background, safe areas, header and constrained body.
-/// Page title style.
-/// true  = coloured gradient banner with a wavy bottom edge (login-style).
-/// false = compact flat title row on the plain background (the original look).
-const bool kGradientPageHeader = false;
-
-/// App-wide top bar (flat, Naukri-style): plain leading icon (menu or back),
-/// a single title, optional subtitle and trailing actions, with a hairline
-/// divider underneath. Used by every page so the header looks the same
-/// everywhere, including the dashboard.
-class AppTopBar extends StatelessWidget {
-  const AppTopBar({
-    super.key,
-    this.title,
-    this.titleWidget,
-    this.subtitle,
-    this.onMenu,
-    this.onBack,
-    this.actions = const [],
-    this.onTitleTap,
-  });
-
-  final String? title;
-  final Widget? titleWidget;
-  final String? subtitle;
-  final VoidCallback? onMenu;
-  final VoidCallback? onBack;
-  final List<Widget> actions;
-  final VoidCallback? onTitleTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.pal;
-    final leadingIcon = onBack != null ? Icons.arrow_back_rounded : (onMenu != null ? Icons.menu_rounded : null);
-    final titleBlock = titleWidget ??
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(title ?? '', style: context.tt.titleLarge, maxLines: 1, overflow: TextOverflow.ellipsis),
-            if (subtitle != null)
-              Text(subtitle!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ],
-        );
-    return Container(
-      height: 58,
-      padding: const EdgeInsets.fromLTRB(0, 0, 12, 0),
-      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.glassBorder))),
-      child: Row(
-        children: [
-          if (leadingIcon != null)
-            Padding(
-              padding: const EdgeInsets.only(left: 8, right: 4),
-              child: AppIconButton(
-                icon: leadingIcon,
-                size: 42,
-                tooltip: onBack != null ? 'Back' : 'Menu',
-                onTap: onBack ?? onMenu,
-              ),
-            )
-          else
-            const SizedBox(width: 16),
-          Expanded(
-            child: onTitleTap == null
-                ? Align(alignment: Alignment.centerLeft, child: titleBlock)
-                : Pressable(onTap: onTitleTap, child: Align(alignment: Alignment.centerLeft, child: titleBlock)),
-          ),
-          for (final a in actions) ...[const SizedBox(width: 8), a],
-        ],
-      ),
-    );
-  }
-}
-
 class PageScaffold extends StatelessWidget {
   const PageScaffold({
     super.key,
@@ -1828,19 +1755,19 @@ class PageScaffold extends StatelessWidget {
     final canPop = !isTab && Navigator.of(context).canPop();
     final menu = isTab ? menuHandler : null;
     final top = MediaQuery.paddingOf(context).top;
-    final Color? onHeader = kGradientPageHeader ? Colors.white : null;
+    const onHeader = Colors.white;
     final header = Padding(
-      padding: EdgeInsets.fromLTRB(16, kGradientPageHeader ? 8 : 10, 16, kGradientPageHeader ? 0 : 10),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
       child: Row(
         children: [
           if (canPop) ...[
             AppIconButton(
                 icon: Icons.arrow_back_ios_new_rounded,
-                color: kGradientPageHeader ? p.primary : null,
+                color: p.primary,
                 onTap: () => Navigator.of(context).maybePop()),
             const SizedBox(width: 12),
           ] else if (menu != null) ...[
-            AppIconButton(icon: Icons.menu_rounded, color: kGradientPageHeader ? p.primary : null, tooltip: 'Menu', onTap: menu),
+            AppIconButton(icon: Icons.menu_rounded, color: p.primary, tooltip: 'Menu', onTap: menu),
             const SizedBox(width: 12),
           ],
           Expanded(
@@ -1848,12 +1775,12 @@ class PageScaffold extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title,
-                    style: onHeader == null ? context.tt.headlineSmall : context.tt.headlineSmall!.copyWith(color: onHeader),
+                    style: context.tt.headlineSmall!.copyWith(color: onHeader),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis),
                 if (subtitle != null)
                   Text(subtitle!,
-                      style: onHeader == null ? context.tt.bodySmall : context.tt.bodySmall!.copyWith(color: onHeader.withValues(alpha: 0.82)),
+                      style: context.tt.bodySmall!.copyWith(color: onHeader.withValues(alpha: 0.82)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis),
               ],
@@ -1864,65 +1791,36 @@ class PageScaffold extends StatelessWidget {
       ),
     );
 
-    final Widget content;
-    if (kGradientPageHeader) {
-      // Gradient banner (same colours and wavy bottom edge as the login screen).
-      final banner = ClipPath(
-        clipper: const AppWaveClipper(),
-        child: Container(
-          width: double.infinity,
-          padding: EdgeInsets.only(top: top, bottom: 36),
-          decoration: BoxDecoration(gradient: p.header),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: header),
-          ),
+    // Gradient banner (same colours and wavy bottom edge as the login screen).
+    final banner = ClipPath(
+      clipper: const AppWaveClipper(),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.only(top: top, bottom: 36),
+        decoration: BoxDecoration(gradient: p.header),
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: header),
         ),
-      );
-      content = Column(
-        children: [
-          banner,
-          const SizedBox(height: 12),
-          Expanded(
-            child: SafeArea(
-              top: false,
-              bottom: !isTab,
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
-              ),
-            ),
-          ),
-        ],
-      );
-    } else {
-      content = SafeArea(
-        bottom: !isTab,
-        child: Column(
-          children: [
-            Align(
+      ),
+    );
+
+    final content = Column(
+      children: [
+        banner,
+        const SizedBox(height: 12),
+        Expanded(
+          child: SafeArea(
+            top: false,
+            bottom: !isTab,
+            child: Align(
               alignment: Alignment.topCenter,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
-                child: AppTopBar(
-                  title: title,
-                  subtitle: subtitle,
-                  onBack: canPop ? () => Navigator.of(context).maybePop() : null,
-                  onMenu: menu,
-                  actions: actions,
-                ),
-              ),
+              child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
             ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.topCenter,
-                child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
-              ),
-            ),
-          ],
+          ),
         ),
-      );
-    }
+      ],
+    );
 
     if (isTab) {
       return Scaffold(
@@ -1950,11 +1848,11 @@ class PageScaffold extends StatelessWidget {
 
 /// Keyboard-aware bottom sheet.
 Future<T?> showAppSheet<T>(
-    BuildContext context, {
-      required String title,
-      String? subtitle,
-      required WidgetBuilder builder,
-    }) {
+  BuildContext context, {
+  required String title,
+  String? subtitle,
+  required WidgetBuilder builder,
+}) {
   return showModalBottomSheet<T>(
     context: context,
     isScrollControlled: true,
@@ -2026,13 +1924,13 @@ class _SheetFrame extends StatelessWidget {
 }
 
 Future<bool> showConfirmDialog(
-    BuildContext context, {
-      required String title,
-      required String message,
-      String confirmLabel = 'Confirm',
-      String cancelLabel = 'Cancel',
-      bool destructive = false,
-    }) async {
+  BuildContext context, {
+  required String title,
+  required String message,
+  String confirmLabel = 'Confirm',
+  String cancelLabel = 'Cancel',
+  bool destructive = false,
+}) async {
   final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,

@@ -1,5 +1,6 @@
 import '../config/api_config.dart';
 import '../config/api_service.dart';
+import 'team_model.dart';
 
 /// The `user` object returned by /accounts/login/ and /accounts/my-profile/.
 class UserModel extends JsonModel {
@@ -43,4 +44,10 @@ class UserModel extends JsonModel {
   String? get designationName => Json.str(_employee['designation'] is Map ? Json.map(_employee['designation'])['name'] : null);
   String? get reportsToName => Json.str(_employee['reports_to'] is Map ? Json.map(_employee['reports_to'])['full_name'] : null);
   String? get accessRoleName => Json.str(obj('access_role')['name']);
+
+  // ---- reporting manager (batch 32), from /accounts/my-profile/ ----
+
+  /// Manager block; empty (not a manager) until my-profile has been loaded.
+  ReportingManagerInfo get reportingManager => ReportingManagerInfo(obj('reporting_manager'));
+  bool get isReportingManager => reportingManager.isManager;
 }

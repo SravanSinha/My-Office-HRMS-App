@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../common/approval_stepper.dart';
 import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
@@ -986,6 +987,11 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                         label: 'Net work',
                         value: Fmt.minutes(rec.netWorkMinutes),
                         icon: Icons.timer_rounded),
+                    if (rec.breakMinutesDeducted > 0)
+                      InfoRow(
+                          label: 'Break deducted',
+                          value: Fmt.minutes(rec.breakMinutesDeducted),
+                          icon: Icons.free_breakfast_rounded),
                     if (rec.overtimeMinutes > 0)
                       InfoRow(
                           label: 'Overtime',
@@ -1183,6 +1189,7 @@ class _CorrectionCard extends StatelessWidget {
                   style: context.tt.bodySmall),
             ),
           ],
+          ApprovalStepper(record: c.raw),
           const SizedBox(height: 8),
           Row(
             children: [

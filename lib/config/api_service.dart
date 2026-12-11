@@ -104,6 +104,7 @@ class ApiResult<T> {
     this.data,
     this.rawData,
     this.errors = const {},
+    this.envelope = const {},
   });
 
   factory ApiResult.failure(String message, {int statusCode = 0}) =>
@@ -121,6 +122,10 @@ class ApiResult<T> {
   /// The envelope's `errors` object (field -> messages).
   final Map<String, dynamic> errors;
 
+  /// The whole response envelope. Some endpoints put extra blocks next to
+  /// `data` (`pagination`, `rules`, `quota`, `summary`, `counts`, `total`...).
+  final Map<String, dynamic> envelope;
+
   /// Converts the payload of a successful result. Failures pass through.
   ApiResult<R> map<R>(R Function(dynamic raw) convert) {
     if (!ok) {
@@ -130,6 +135,7 @@ class ApiResult<T> {
         message: message,
         rawData: rawData,
         errors: errors,
+        envelope: envelope,
       );
     }
     try {
@@ -140,6 +146,7 @@ class ApiResult<T> {
         data: convert(rawData),
         rawData: rawData,
         errors: errors,
+        envelope: envelope,
       );
     } catch (_) {
       return ApiResult<R>(
@@ -388,6 +395,7 @@ class ApiService {
         data: m['data'],
         rawData: m['data'],
         errors: Json.map(m['errors']),
+        envelope: m,
       );
     }
     return ApiResult<dynamic>(

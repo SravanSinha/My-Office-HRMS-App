@@ -1,0 +1,319 @@
+import 'package:flutter/material.dart';
+
+import '../common/approval_stepper.dart';
+import '../common/common_widgets.dart';
+import '../common/navigation.dart';
+import '../common/theme_manager.dart';
+import '../config/api_service.dart';
+import '../models/comp_off_model.dart';
+import '../services/comp_off_service.dart';
+
+StatusKind compOffKind(String status) {
+  switch (status) {
+    case 'APPROVED':
+      return StatusKind.success;
+    case 'PENDING':
+      return StatusKind.warning;
+    case 'REJECTED':
+      return StatusKind.danger;
+    default:
+      return StatusKind.neutral; // CANCELLED, EXPIRED
+  }
+}
+
+/// Opens the request form. Returns the backend message on success.
+Future<String?> showCompOffRequestSheet(BuildContext context) {
+  return showAppSheet<String>(
+    context,
+    title: 'Request comp-off',
+    subtitle: 'For a weekly off or holiday you worked',
+    builder: (_) => const _RequestSheet(),
+  );
+}
+
+// =============================================================================
+// Tab inside the Leave page
+// =============================================================================
+
+class CompOffTab extends StatefulWidget {
+  const CompOffTab({super.key, this.onChanged});
+  final VoidCallback? onChanged;
+
+  @override
+  State<CompOffTab> createState() => _CompOffTabState();
+}
+
+class _CompOffTabState extends State<CompOffTab> {
+  int _epoch = 0;
+  int? _busyId;
+
+  Future<void> _cancel(CompOffRequest r) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Cancel this request?',
+      message: 'Your comp-off request for ${Fmt.date(r.workDate)} will be withdrawn.',
+      confirmLabel: 'Cancel request',
+      cancelLabel: 'Keep it',
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
+    setState(() => _busyId = r.id);
+    final res = await CompOffService.instance.cancel(r.id);
+    if (!mounted) return;
+    setState(() => _busyId = null);
+    showAppSnack(context, res.message, error: !res.ok);
+    if (res.ok) {
+      setState(() => _epoch++);
+      widget.onChanged?.call();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return ApiLoader<CompOffData>(
+      reloadKey: _epoch,
+      loader: () => CompOffService.instance.mine(),
+      builder: (context, data, refresh) {
+        final s = data.summary;
+        return ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          children: [
+            GlassCard(
+              radius: AppRadius.xl,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [p.success.withValues(alpha: 0.28), p.primary.withValues(alpha: 0.10)],
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Comp-off available', style: context.tt.bodyMedium),
+                        const SizedBox(height: 4),
+                        Text('${Fmt.days(s.availableDays)} days', style: context.tt.displaySmall),
+                        const SizedBox(height: 4),
+                        Text('Use it by applying leave with the "Comp Off" type.', style: context.tt.bodySmall),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.more_time_rounded, size: 44, color: p.success.withValues(alpha: 0.85)),
+                ],
+              ),
+            ),
+            for (final e in s.expiringSoon) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: p.warning.withValues(alpha: 0.13),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: p.warning.withValues(alpha: 0.4)),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.hourglass_bottom_rounded, color: p.warning, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${Fmt.days(e.days)} day(s) expire on ${Fmt.date(e.expiresOn)}',
+                        style: context.tt.bodyMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 12),
+            if (data.requests.isEmpty)
+              const SizedBox(
+                height: 300,
+                child: EmptyState(
+                  icon: Icons.more_time_rounded,
+                  title: 'No comp-off requests',
+                  message: 'Worked on a weekly off or holiday? Tap "Request" to ask for a day off in return.',
+                ),
+              )
+            else
+              for (var i = 0; i < data.requests.length; i++)
+                FadeSlideIn(
+                  delay: Duration(milliseconds: 40 * (i > 6 ? 6 : i)),
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: CompOffCard(
+                      request: data.requests[i],
+                      busy: _busyId == data.requests[i].id,
+                      onCancel: data.requests[i].canCancel ? () => _cancel(data.requests[i]) : null,
+                    ),
+                  ),
+                ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class CompOffCard extends StatelessWidget {
+  const CompOffCard({super.key, required this.request, this.busy = false, this.onCancel, this.showEmployee = false});
+  final CompOffRequest request;
+  final bool busy;
+  final VoidCallback? onCancel;
+  final bool showEmployee;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final r = request;
+    return GlassCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  showEmployee && r.employeeName.isNotEmpty ? r.employeeName : 'Worked on ${Fmt.date(r.workDate)}',
+                  style: context.tt.titleMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              StatusChip(status: r.status, kind: compOffKind(r.status), dense: true),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              if (showEmployee) Text('Worked ${Fmt.date(r.workDate)}', style: context.tt.bodySmall),
+              if (r.dayType.isNotEmpty) Text(Fmt.humanize(r.dayType), style: context.tt.bodySmall),
+              Text('${Fmt.days(r.days)} day(s)', style: context.tt.labelMedium),
+              if (r.status == 'APPROVED' && r.expiresOn != null)
+                Text('Expires ${Fmt.date(r.expiresOn)}', style: context.tt.bodySmall!.copyWith(color: p.warning)),
+              if (r.expiredDays > 0) Text('${Fmt.days(r.expiredDays)} day(s) expired', style: context.tt.bodySmall!.copyWith(color: p.danger)),
+            ],
+          ),
+          if (r.reason.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(r.reason, style: context.tt.bodyMedium),
+          ],
+          if (r.reviewNote.isNotEmpty || r.reviewedByName != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: p.glassFill, borderRadius: BorderRadius.circular(12)),
+              child: Text(
+                [if (r.reviewedByName != null) 'Reviewed by ${r.reviewedByName}', if (r.reviewNote.isNotEmpty) r.reviewNote].join(' · '),
+                style: context.tt.bodySmall,
+              ),
+            ),
+          ],
+          ApprovalStepper(record: r.raw),
+          if (onCancel != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton.icon(
+                onPressed: busy ? null : onCancel,
+                style: TextButton.styleFrom(foregroundColor: p.danger),
+                icon: const Icon(Icons.undo_rounded, size: 18),
+                label: const Text('Cancel request'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Request sheet
+// =============================================================================
+
+class _RequestSheet extends StatefulWidget {
+  const _RequestSheet();
+
+  @override
+  State<_RequestSheet> createState() => _RequestSheetState();
+}
+
+class _RequestSheetState extends State<_RequestSheet> {
+  final _reason = TextEditingController();
+  DateTime? _date;
+  bool _busy = false;
+  ApiResult<dynamic>? _result;
+  String? _dateError;
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    if (_date == null) return setState(() => _dateError = 'Choose the day you worked.');
+    setState(() {
+      _busy = true;
+      _result = null;
+      _dateError = null;
+    });
+    final r = await CompOffService.instance.request(workDate: Fmt.ymd(_date!), reason: _reason.text);
+    if (!mounted) return;
+    if (r.ok) {
+      DataRefresh.instance.bump();
+      Navigator.of(context).pop(r.message);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _result = r;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final today = DateTime.now();
+    final last = DateTime(today.year, today.month, today.day);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        DateField(
+          label: 'Day you worked',
+          value: _date,
+          firstDate: last.subtract(const Duration(days: 120)),
+          lastDate: last,
+          initialPickerDate: last,
+          errorText: _dateError,
+          onChanged: (d) => setState(() {
+            _date = d;
+            _dateError = null;
+          }),
+        ),
+        const SizedBox(height: 14),
+        AppTextField(
+          controller: _reason,
+          label: 'Reason (optional)',
+          icon: Icons.notes_rounded,
+          minLines: 2,
+          maxLines: 4,
+          textCapitalization: TextCapitalization.sentences,
+        ),
+        if (_result != null) ...[
+          const SizedBox(height: 14),
+          ApiBanner.result(_result!),
+        ],
+        const SizedBox(height: 18),
+        GradientButton(label: 'Send request', icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _send),
+      ],
+    );
+  }
+}

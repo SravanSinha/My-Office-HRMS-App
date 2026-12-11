@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../common/attachments.dart';
+import '../common/approval_stepper.dart';
 import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
@@ -722,6 +723,7 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
                     children: [for (final f in e.files) RemoteAttachment(title: '${f.name}  ·  ${f.sizeLabel}', url: f.url, isImage: f.isImage)],
                   ),
                 ],
+                ApprovalStepper(record: e.raw, padding: const EdgeInsets.only(top: 14)),
                 if (e.history.isNotEmpty) ...[
                   const SectionHeader(title: 'History'),
                   GlassCard(

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../common/approval_stepper.dart';
 import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
 import '../config/api_service.dart';
 import '../models/leave_model.dart';
+import '../services/comp_off_service.dart';
 import '../services/leave_service.dart';
+import 'comp_off.dart';
 
 class LeavePage extends StatefulWidget {
   const LeavePage({super.key});
@@ -17,6 +20,27 @@ class LeavePage extends StatefulWidget {
 class _LeavePageState extends State<LeavePage> {
   int _tab = 0;
   int _epoch = 0;
+
+  /// The comp-off tab only exists when the organization uses comp-off.
+  bool _compOffOn = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _checkCompOff();
+  }
+
+  Future<void> _checkCompOff() async {
+    final r = await CompOffService.instance.mine();
+    if (!mounted) return;
+    final on = r.ok && (r.data?.summary.enabled ?? false);
+    if (on != _compOffOn) {
+      setState(() {
+        _compOffOn = on;
+        if (!on && _tab > 1) _tab = 0;
+      });
+    }
+  }
 
   Future<void> _apply() async {
     final msg = await showAppSheet<String>(
@@ -32,19 +56,45 @@ class _LeavePageState extends State<LeavePage> {
     }
   }
 
+  Future<void> _requestCompOff() async {
+    final msg = await showCompOffRequestSheet(context);
+    if (msg != null && mounted) {
+      showAppSnack(context, msg);
+      setState(() => _epoch++);
+    }
+  }
+
+  Widget _body() {
+    switch (_tab) {
+      case 0:
+        return const _BalancesTab();
+      case 1:
+        return _ApplicationsTab(onChanged: () => setState(() => _epoch++));
+      default:
+        return CompOffTab(onChanged: () => setState(() {}));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final compOffTab = _compOffOn && _tab == 2;
     return PageScaffold(
       isTab: true,
       title: 'Leave',
       subtitle: 'Balances and applications',
-      floatingActionButton: GradientFab(label: 'Apply', icon: Icons.add_rounded, onPressed: _apply),
+      floatingActionButton: compOffTab
+          ? GradientFab(label: 'Request', icon: Icons.more_time_rounded, onPressed: _requestCompOff)
+          : GradientFab(label: 'Apply', icon: Icons.add_rounded, onPressed: _apply),
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: SegmentTabs(
-              labels: const ['Balances', 'Applications'],
+              labels: [
+                'Balances',
+                'Applications',
+                if (_compOffOn) 'Comp-off',
+              ],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
@@ -54,7 +104,7 @@ class _LeavePageState extends State<LeavePage> {
               duration: const Duration(milliseconds: 250),
               child: KeyedSubtree(
                 key: ValueKey('$_tab$_epoch'),
-                child: _tab == 0 ? const _BalancesTab() : _ApplicationsTab(onChanged: () => setState(() => _epoch++)),
+                child: _body(),
               ),
             ),
           ),
@@ -370,6 +420,7 @@ class _ApplicationCard extends StatelessWidget {
               ),
             ),
           ],
+          ApprovalStepper(record: a.raw),
           const SizedBox(height: 8),
           Row(
             children: [

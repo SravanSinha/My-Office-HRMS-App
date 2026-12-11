@@ -37,6 +37,9 @@ class AttendanceRecord extends JsonModel {
   DateTime? get checkOut => date('check_out');
   int get netWorkMinutes => intOr('net_work_minutes');
   int get overtimeMinutes => intOr('overtime_minutes');
+
+  /// Unpaid break time taken off the work time (only when the company deducts it).
+  int get breakMinutesDeducted => intOr('break_minutes_deducted');
   int get lateMinutes => intOr('late_minutes');
   int get earlyDepartureMinutes => intOr('early_departure_minutes');
   String get status => text('status');

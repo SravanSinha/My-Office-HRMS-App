@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../common/attachments.dart';
+import '../common/approval_stepper.dart';
 import '../common/common_widgets.dart';
 import '../common/navigation.dart';
 import '../common/theme_manager.dart';
@@ -312,6 +313,7 @@ class _ReimbursementDetailPageState extends State<ReimbursementDetailPage> {
                     ),
                   ),
                 ],
+                ApprovalStepper(record: r.raw, padding: const EdgeInsets.only(top: 12)),
                 const SectionHeader(title: 'Details'),
                 GlassCard(
                   child: Column(

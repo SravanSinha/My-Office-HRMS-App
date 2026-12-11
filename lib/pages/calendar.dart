@@ -260,6 +260,12 @@ class _DayCard extends StatelessWidget {
                 value: '${i.shiftName}  ·  ${Fmt.clock(i.shiftStart)} – ${Fmt.clock(i.shiftEnd)}',
                 icon: Icons.schedule_rounded,
               ),
+            for (final b in i.breaks)
+              InfoRow(
+                label: b.name,
+                value: '${Fmt.clock(b.startTime)} – ${Fmt.clock(b.endTime)}  ·  ${b.isPaid ? 'Paid' : 'Unpaid'}',
+                icon: Icons.free_breakfast_rounded,
+              ),
             InfoRow(label: 'Working day', value: i.isWorkingDay ? 'Yes' : 'No', icon: Icons.work_outline_rounded),
           ],
         ],

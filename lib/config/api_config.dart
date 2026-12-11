@@ -122,6 +122,53 @@ class ApiConfig {
   static const String notificationsUnreadCount = 'communications/notifications/unread-count/';
   static const String notificationsDelete = 'communications/notifications/delete/';
 
+  // --------------------------------------------------------------- gate pass
+  static const String gatePassCreate = 'gatepass/create/';
+  static const String gatePassMy = 'gatepass/my/list/';
+  static const String gatePassCancel = 'gatepass/cancel/';
+  static const String gatePassMarkOut = 'gatepass/my/mark-out/';
+  static const String gatePassMarkIn = 'gatepass/my/mark-in/';
+  static const String gatePassDetail = 'gatepass/detail/';
+  static const String gatePassList = 'gatepass/list/'; // reporting manager (scope team)
+  static const String gatePassReview = 'gatepass/review/';
+
+  // ----------------------------------------------------------------- comp-off
+  static const String compOffRequest = 'leave/comp-off/request/';
+  static const String compOffMy = 'leave/comp-off/my/';
+  static const String compOffCancel = 'leave/comp-off/cancel/';
+  static const String compOffList = 'leave/comp-off/list/'; // reporting manager (scope team)
+
+  // -------------------------------------------------------- optional holidays
+  static const String optionalAvailable = 'calendar/optional-holidays/available/';
+  static const String optionalRequest = 'calendar/optional-holidays/request/';
+  static const String optionalMy = 'calendar/optional-holidays/my/';
+  static const String optionalCancel = 'calendar/optional-holidays/cancel/';
+  static const String optionalList = 'calendar/optional-holidays/list/'; // reporting manager (scope team)
+
+  // --------------------------------------------------------------- income tax
+  static const String taxOverview = 'tax/my/overview/';
+  static const String taxRegime = 'tax/my/regime/';
+  static const String taxDeclarationSave = 'tax/my/declaration/save/';
+  static const String taxProofUpload = 'tax/my/proof/upload/';
+  static const String taxWorksheet = 'tax/my/worksheet/';
+  static const String taxStatement = 'tax/my/statement/';
+
+  // --------------------------------------------------------------------- exit
+  static const String exitStatus = 'exits/my/status/';
+  static const String exitResign = 'exits/my/resign/';
+  static const String exitWithdraw = 'exits/my/withdraw/';
+  static const String exitSettlement = 'exits/my/settlement/';
+  static const String exitList = 'exits/list/'; // reporting manager (scope team)
+
+  // ----------------------------------------------------- reporting manager
+  static const String teamPending = 'approvals/team/pending/';
+  static const String teamSummary = 'approvals/team/summary/';
+  static const String myTeam = 'employees/my-team/';
+  static const String leaveListTeam = 'leave/applications/list/';
+  static const String correctionListTeam = 'attendance/corrections/list/';
+  static const String swapListTeam = 'attendance/shift-swaps/list/';
+  static const String worklogListTeam = 'worklog/list/';
+
   // ---------------------------------------------------------------- expenses
   static const String reimbursementCreate = 'expenses/reimbursements/create/';
   static const String reimbursementsMy = 'expenses/reimbursements/my/';

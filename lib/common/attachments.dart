@@ -182,7 +182,7 @@ class RemoteAttachment extends StatelessWidget {
 Future<void> saveDownloadedFile(BuildContext context, DownloadedFile file) async {
   try {
     final saved = await FilePicker.platform.saveFile(
-      dialogTitle: 'Save payslip',
+      dialogTitle: 'Save file',
       fileName: file.fileName,
       bytes: Uint8List.fromList(file.bytes),
       type: FileType.custom,
@@ -192,7 +192,7 @@ Future<void> saveDownloadedFile(BuildContext context, DownloadedFile file) async
     if (saved == null && !kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
       showAppSnack(context, 'Save cancelled.');
     } else {
-      showAppSnack(context, 'Payslip saved: ${file.fileName}');
+      showAppSnack(context, 'Saved: ${file.fileName}');
     }
   } catch (_) {
     if (context.mounted) showAppSnack(context, 'Could not save the file.', error: true);

@@ -6,13 +6,19 @@ import '../common/theme_manager.dart';
 import '../models/notification_model.dart';
 import '../services/notification_service.dart';
 import 'announcements.dart';
+import '../services/team_service.dart';
 import 'assets.dart';
+import 'exit_page.dart';
+import 'gate_pass.dart';
 import 'helpdesk.dart';
+import 'optional_holidays.dart';
 import 'payroll.dart';
 import 'projects.dart';
 import 'reimbursements.dart';
 import 'shift_swaps.dart';
 import 'shifts.dart';
+import 'tax.dart';
+import 'team_approvals.dart';
 import 'visitors.dart';
 import 'worklog.dart';
 
@@ -34,9 +40,36 @@ Future<void> openNotificationTarget({String? type, int? id}) async {
 
   Future<void> push(Widget page) => nav.push(MaterialPageRoute<void>(builder: (_) => page));
 
+  // A reporting manager tapping a request of their team goes to Team approvals.
+  const teamModule = {
+    'leave_application': 'LEAVE',
+    'attendance_correction': 'ATTENDANCE_REQUEST',
+    'shift_swap': 'SHIFT_SWAP',
+    'comp_off_request': 'COMP_OFF',
+    'optional_holiday': 'OPTIONAL_HOLIDAY',
+    'gate_pass': 'GATEPASS',
+    'work_entry': 'WORKLOG',
+    'exit': 'EXIT',
+  };
+  final module = teamModule[type];
+  if (module != null && (TeamService.instance.counts[module] ?? 0) > 0) {
+    await push(const TeamApprovalsPage());
+    return;
+  }
+
   switch (type) {
     case 'leave_application':
       tab(NavTab.leave);
+    case 'comp_off_request':
+      tab(NavTab.leave);
+    case 'optional_holiday':
+      await push(const OptionalHolidaysPage());
+    case 'gate_pass':
+      await push(const GatePassPage());
+    case 'exit':
+      await push(const ExitPage());
+    case 'tax_proof':
+      await push(const TaxPage());
     case 'attendance_correction':
       tab(NavTab.attendance);
     case 'task':
@@ -547,6 +580,36 @@ class _NotificationsPageState extends State<NotificationsPage> {
       return (Icons.swap_horiz_rounded, p.danger);
     case 'SHIFT_SWAP_CANCELLED':
       return (Icons.swap_horiz_rounded, p.textMuted);
+    case 'GATEPASS_REQUESTED':
+    case 'GATEPASS_OUT':
+    case 'GATEPASS_IN':
+      return (Icons.exit_to_app_rounded, p.info);
+    case 'GATEPASS_APPROVED':
+    case 'GATEPASS_ISSUED':
+      return (Icons.exit_to_app_rounded, p.success);
+    case 'GATEPASS_REJECTED':
+    case 'GATEPASS_REVOKED':
+      return (Icons.exit_to_app_rounded, p.danger);
+    case 'GATEPASS_CANCELLED':
+      return (Icons.exit_to_app_rounded, p.textMuted);
+    case 'COMP_OFF_REQUESTED':
+      return (Icons.more_time_rounded, p.info);
+    case 'COMP_OFF_APPROVED':
+      return (Icons.more_time_rounded, p.success);
+    case 'COMP_OFF_REJECTED':
+      return (Icons.more_time_rounded, p.danger);
+    case 'EXIT_SUBMITTED':
+    case 'EXIT_WITHDRAWN':
+      return (Icons.logout_rounded, p.warning);
+    case 'EXIT_APPROVED':
+    case 'FNF_APPROVED':
+    case 'FNF_PAID':
+      return (Icons.logout_rounded, p.success);
+    case 'EXIT_REJECTED':
+      return (Icons.logout_rounded, p.danger);
+    case 'TAX_PROOF_SUBMITTED':
+    case 'TAX_PROOF_REVIEWED':
+      return (Icons.request_page_rounded, p.info);
     case 'WORKLOG_APPROVED':
       return (Icons.verified_rounded, p.success);
     case 'WORKLOG_RETURNED':

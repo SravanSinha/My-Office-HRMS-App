@@ -246,12 +246,21 @@ class _PayslipBody extends StatelessWidget {
   final Payslip payslip;
   final int payrollRecordId;
 
-  Widget _amountRow(BuildContext context, String label, double v, {Color? color, bool bold = false, bool plain = false}) {
+  Widget _amountRow(BuildContext context, String label, double v, {Color? color, bool bold = false, bool plain = false, String? note}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(child: Text(label, style: context.tt.bodyMedium)),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: context.tt.bodyMedium),
+                if (note != null) Padding(padding: const EdgeInsets.only(top: 2), child: Text(note, style: context.tt.bodySmall)),
+              ],
+            ),
+          ),
           Text(
             plain ? v.toStringAsFixed(0) : Fmt.money(v),
             style: (bold ? context.tt.titleSmall : context.tt.bodyMedium)!.copyWith(
@@ -407,11 +416,11 @@ class _PayslipBody extends StatelessWidget {
         ]),
         if (earnings.isNotEmpty)
           _card(context, 'Earnings', [
-            for (final l in earnings) _amountRow(context, l.name, l.amount, color: p.success),
+            for (final l in earnings) _amountRow(context, l.name, l.amount, color: p.success, note: l.explanation),
           ]),
         if (deductions.isNotEmpty)
           _card(context, 'Deductions', [
-            for (final l in deductions) _amountRow(context, l.name, l.amount, color: p.danger),
+            for (final l in deductions) _amountRow(context, l.name, l.amount, color: p.danger, note: l.explanation),
           ]),
         if (others.isNotEmpty)
           _card(context, 'Summary', [

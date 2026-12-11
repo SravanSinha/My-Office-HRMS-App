@@ -46,6 +46,12 @@ class EmployeeProfile extends JsonModel {
   String get employmentStatus => text('employment_status');
   DateTime? get resignationDate => date('resignation_date');
 
+  /// NOT_APPLICABLE | ON_PROBATION | CONFIRMED
+  String get confirmationStatus => text('confirmation_status', 'NOT_APPLICABLE').toUpperCase();
+  DateTime? get probationEndDate => date('probation_end_date');
+  bool get onProbation => confirmationStatus == 'ON_PROBATION';
+  bool get isConfirmed => confirmationStatus == 'CONFIRMED';
+
   String? get emergencyName => str('emergency_contact_name');
   String? get emergencyNumber => str('emergency_contact_number');
   String? get emergencyRelation => str('emergency_contact_relation');

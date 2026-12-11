@@ -10,6 +10,7 @@ import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'services/push_service.dart';
 import 'services/shortcut_service.dart';
+import 'services/team_service.dart';
 
 /// Root application: theme, messenger, and login / shell switching.
 class OfficeApp extends StatelessWidget {
@@ -71,6 +72,7 @@ class _RootState extends State<_Root> {
 
   void _startNotifications() {
     NotificationCenter.instance.start();
+    TeamService.instance.start();
     PushService.instance.onSignedIn();
   }
 
@@ -103,6 +105,7 @@ class _RootState extends State<_Root> {
     }
     if (_last == AuthStatus.signedIn && _auth.status != AuthStatus.signedIn) {
       NotificationCenter.instance.stop();
+      TeamService.instance.stop();
       PushService.instance.onSignedOut();
     }
     _last = _auth.status;

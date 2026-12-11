@@ -4,17 +4,24 @@ import '../pages/announcements.dart';
 import '../pages/assets.dart';
 import '../pages/calendar.dart';
 import '../pages/employee_id_card.dart';
+import '../pages/exit_page.dart';
+import '../pages/gate_pass.dart';
 import '../pages/helpdesk.dart';
+import '../pages/my_team.dart';
+import '../pages/optional_holidays.dart';
 import '../pages/profile.dart';
 import '../pages/projects.dart';
 import '../pages/reimbursements.dart';
 import '../pages/settings.dart';
 import '../pages/shift_swaps.dart';
 import '../pages/shifts.dart';
+import '../pages/tax.dart';
+import '../pages/team_approvals.dart';
 import '../pages/visitors.dart';
 import '../pages/worklog.dart';
 import '../services/auth_service.dart';
 import '../services/notification_service.dart';
+import '../services/team_service.dart';
 import 'common_widgets.dart';
 import 'navigation.dart';
 import 'theme_manager.dart';
@@ -45,6 +52,12 @@ List<MenuEntry> menuEntries(AppPalette p) => [
   MenuEntry(id: 'shifts', icon: Icons.schedule_rounded, title: 'My shifts', subtitle: 'Shift timings and grace periods', color: p.accent, page: () => const MyShiftsPage()),
   MenuEntry(id: 'worklog', icon: Icons.edit_note_rounded, title: 'Work diary', subtitle: 'Log the work you did each day', color: p.success, page: () => const WorkDiaryPage()),
   MenuEntry(id: 'shift_swaps', icon: Icons.swap_horiz_rounded, title: 'Shift swaps', subtitle: 'Swap a shift with a colleague', color: p.secondary, page: () => const ShiftSwapsPage()),
+  MenuEntry(id: 'gate_pass', icon: Icons.exit_to_app_rounded, title: 'Gate pass', subtitle: 'Step out during work hours', color: p.orange, page: () => const GatePassPage()),
+  MenuEntry(id: 'optional_holidays', icon: Icons.celebration_rounded, title: 'Optional holidays', subtitle: 'Choose your festival days off', color: p.accent, page: () => const OptionalHolidaysPage()),
+  MenuEntry(id: 'tax', icon: Icons.request_page_rounded, title: 'Income tax', subtitle: 'Regime, declarations and TDS', color: p.primary, page: () => const TaxPage()),
+  MenuEntry(id: 'exit', icon: Icons.logout_rounded, title: 'Resignation', subtitle: 'Resign and track your exit', color: p.danger, page: () => const ExitPage()),
+  MenuEntry(id: 'team_approvals', icon: Icons.approval_rounded, title: 'Team approvals', subtitle: 'Requests waiting for you', color: p.success, page: () => const TeamApprovalsPage()),
+  MenuEntry(id: 'my_team', icon: Icons.groups_rounded, title: 'My team', subtitle: 'People who report to you', color: p.info, page: () => const MyTeamPage()),
   MenuEntry(id: 'calendar', icon: Icons.calendar_month_rounded, title: 'Calendar', subtitle: 'Working days, weekly offs, holidays', color: p.warning, page: () => const CalendarPage()),
   MenuEntry(id: 'assets', icon: Icons.devices_other_rounded, title: 'My assets', subtitle: 'Equipment issued to you', color: p.info, page: () => const MyAssetsPage()),
   MenuEntry(id: 'helpdesk', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track support tickets', color: p.danger, page: () => const HelpdeskPage()),
@@ -95,7 +108,7 @@ class AppDrawer extends StatelessWidget {
         context: context,
         removeTop: true,
         child: ListenableBuilder(
-          listenable: Listenable.merge([AuthService.instance, shell.index, NotificationCenter.instance]),
+          listenable: Listenable.merge([AuthService.instance, shell.index, NotificationCenter.instance, TeamService.instance]),
           builder: (context, _) {
             final auth = AuthService.instance;
             final user = auth.user;
@@ -113,12 +126,13 @@ class AppDrawer extends StatelessWidget {
               }),
             );
 
-            Widget page(String id) {
+            Widget page(String id, {int badge = 0}) {
               final e = byId[id]!;
               return _DrawerTile(
                 icon: e.icon,
                 label: e.title,
                 color: e.color,
+                badge: badge,
                 onTap: () => _go(context, () {
                   appNavigatorKey.currentState?.push(MaterialPageRoute<void>(builder: (_) => e.page()));
                 }),
@@ -179,12 +193,19 @@ class AppDrawer extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
                     children: [
                       tab(0),
+                      if (TeamService.instance.isManager) ...[
+                        const _Label('Manager'),
+                        page('team_approvals', badge: TeamService.instance.pending),
+                        page('my_team'),
+                      ],
                       const _Label('Attendance & leave'),
                       tab(1),
                       tab(2),
                       page('shifts'),
                       page('shift_swaps'),
+                      page('gate_pass'),
                       page('calendar'),
+                      page('optional_holidays'),
                       const _Label('Work'),
                       page('projects'),
                       page('worklog'),
@@ -194,11 +215,13 @@ class AppDrawer extends StatelessWidget {
                       const _Label('Pay'),
                       tab(3),
                       page('reimbursements'),
+                      page('tax'),
                       const _Label('Updates'),
                       page('announcements'),
                       const _Label('Account'),
                       page('id_card'),
                       page('profile'),
+                      page('exit'),
                       page('settings'),
                       if (auth.organizations.length > 1)
                         _DrawerTile(

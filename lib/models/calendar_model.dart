@@ -16,4 +16,17 @@ class CalendarDay extends JsonModel {
   bool get isOptional => flag('is_optional');
 
   bool get isHoliday => dayType == 'HOLIDAY';
+
+  /// Breaks of the day's shift (lunch, tea, ...).
+  List<ShiftBreakInfo> get breaks => arr('breaks').map((e) => ShiftBreakInfo(Json.map(e))).toList();
+}
+
+class ShiftBreakInfo extends JsonModel {
+  const ShiftBreakInfo(super.raw);
+
+  String get name => text('name', 'Break');
+  String get breakType => text('break_type');
+  String get startTime => text('start_time');
+  String get endTime => text('end_time');
+  bool get isPaid => flag('is_paid', true);
 }

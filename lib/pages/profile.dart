@@ -325,6 +325,8 @@ class _EmployeeTab extends StatelessWidget {
                             spacing: 8,
                             children: [
                               StatusChip(status: e.employmentStatus, dense: true),
+                              if (e.onProbation) StatusChip(status: 'PROBATION', label: 'On probation', kind: StatusKind.warning, dense: true),
+                              if (e.isConfirmed) StatusChip(status: 'CONFIRMED', label: 'Confirmed', kind: StatusKind.success, dense: true),
                               if (e.organizationName.isNotEmpty)
                                 StatusChip(status: 'ORG', label: e.organizationName, kind: StatusKind.info, dense: true),
                             ],
@@ -346,6 +348,8 @@ class _EmployeeTab extends StatelessWidget {
                 icon: Icons.supervisor_account_rounded,
               ),
               InfoRow(label: 'Joining date', value: e.joiningDate == null ? null : Fmt.date(e.joiningDate), icon: Icons.event_available_rounded),
+              if (e.onProbation && e.probationEndDate != null)
+                InfoRow(label: 'Probation ends on', value: Fmt.date(e.probationEndDate), icon: Icons.hourglass_bottom_rounded),
               if (e.resignationDate != null)
                 InfoRow(label: 'Resignation date', value: Fmt.date(e.resignationDate), icon: Icons.event_busy_rounded),
               InfoRow(label: 'Work state', value: e.workStateName, icon: Icons.map_outlined),
