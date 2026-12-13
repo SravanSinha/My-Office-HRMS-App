@@ -6,6 +6,7 @@ import '../../../core/network/api_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../models/attendance_model.dart';
 import '../../../services/attendance_service.dart';
+import '../../../widgets/brand.dart';
 import '../../../widgets/common_widgets.dart';
 import 'attendance_common.dart';
 
@@ -111,8 +112,7 @@ class _PunchTabState extends State<PunchTab> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.face_unlock_rounded,
-                                size: 58, color: p.onPrimary),
+                            ScanFaceIcon(size: 58, color: p.onPrimary),
                             const SizedBox(height: 4),
                             Text(label,
                                 style: context.tt.titleMedium!

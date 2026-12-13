@@ -89,7 +89,6 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.pal;
     final d = _data;
     final brand = ThemeManager.instance.headerStyle == HeaderStyle.brand;
     final top = MediaQuery.paddingOf(context).top;
@@ -107,14 +106,13 @@ class _HomePageState extends State<HomePage> {
               slivers: [
                 SliverToBoxAdapter(child: _HomeHeader(today: d?.today, brand: brand)),
                 SliverToBoxAdapter(
+                  // Brand: the first card floats up into the gradient (the
+                  // colour runs behind its top 30px). Transparent: a small,
+                  // even gap under the shift chip.
                   child: Transform.translate(
-                    offset: Offset(0, brand ? -24 : 0),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: p.ground,
-                        borderRadius: brand ? const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)) : null,
-                      ),
-                      padding: const EdgeInsets.only(top: 14),
+                    offset: Offset(0, brand ? -44 : 0),
+                    child: Padding(
+                      padding: EdgeInsets.only(top: brand ? 14 : 10),
                       child: _body(context, d),
                     ),
                   ),
@@ -199,9 +197,9 @@ class _HomeHeader extends StatelessWidget {
           children: [
             HeaderRibbon(color: brand ? Colors.white.withValues(alpha: 0.14) : p.primary.withValues(alpha: 0.08), top: top - 10, width: 280),
             Padding(
-              // Brand: the colour ends 16px below the shift chip (the card
-              // overlaps by 24). Both styles leave the same gap to the card.
-              padding: EdgeInsets.fromLTRB(16, top + 8, 16, brand ? 40 : 16),
+              // Gap from the shift chip to the first card: 20px on brand
+              // (50 - 44 + 14), 14px on transparent (4 + 10).
+              padding: EdgeInsets.fromLTRB(16, top + 8, 16, brand ? 50 : 4),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -504,7 +502,7 @@ class _PunchCardState extends State<_PunchCard> {
       center = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.face_unlock_rounded, size: 30, color: p.orange),
+          ScanFaceIcon(size: 30, color: p.orange),
           Text(tr('Not in'), style: context.tt.labelSmall),
         ],
       );
@@ -584,7 +582,7 @@ class _PunchCardState extends State<_PunchCard> {
           const SizedBox(height: 14),
           GradientButton(
             label: button,
-            icon: Icons.face_unlock_rounded,
+            leading: (c) => ScanFaceIcon(size: 20, color: c),
             height: 44,
             onPressed: () => ShellController.instance.goTo(NavTab.attendance),
           ),

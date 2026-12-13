@@ -390,7 +390,22 @@ class _DaySheetState extends State<_DaySheet> {
           FutureBuilder<ApiResult<AttendanceRecord>>(
             future: _detail,
             builder: (context, snap) {
-              if (!snap.hasData) return const SkeletonList(count: 2);
+              if (!snap.hasData) {
+                // A ListView skeleton cannot sit inside the sheet's scroll view.
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(height: 54),
+                      SizedBox(height: 10),
+                      SkeletonBox(height: 14, width: 180),
+                      SizedBox(height: 8),
+                      SkeletonBox(height: 14, width: 120),
+                    ],
+                  ),
+                );
+              }
               final r = snap.data!;
               if (!r.ok || r.data == null) return Text(r.message, style: context.tt.bodySmall);
               final rec = r.data!;
@@ -428,8 +443,12 @@ class _DaySheetState extends State<_DaySheet> {
                           label: tr('Full details'),
                           icon: Icons.visibility_outlined,
                           onPressed: () {
-                            Navigator.of(context).pop();
-                            pushPage(context, AttendanceDetailPage(attendanceId: rec.id, onCorrect: widget.onCorrect));
+                            // Keep the navigator: the sheet's context is gone after pop.
+                            final nav = Navigator.of(context);
+                            nav.pop();
+                            nav.push(MaterialPageRoute<void>(
+                              builder: (_) => AttendanceDetailPage(attendanceId: rec.id, onCorrect: widget.onCorrect),
+                            ));
                           },
                         ),
                       ),

@@ -468,3 +468,72 @@ class _LogoRefreshState extends State<LogoRefresh> with SingleTickerProviderStat
     );
   }
 }
+
+
+/// Face-scan icon: four corner brackets around a simple face (eyes, nose
+/// line, smile), drawn like the line icons in the design preview.
+class ScanFaceIcon extends StatelessWidget {
+  const ScanFaceIcon({super.key, this.size = 24, required this.color, this.stroke});
+  final double size;
+  final Color color;
+  final double? stroke;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+        width: size,
+        height: size,
+        child: CustomPaint(painter: _ScanFacePainter(color, stroke ?? size / 12)),
+      );
+}
+
+class _ScanFacePainter extends CustomPainter {
+  _ScanFacePainter(this.color, this.stroke);
+  final Color color;
+  final double stroke;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final u = size.width / 24; // drawn on a 24 x 24 grid
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    Offset o(double x, double y) => Offset(x * u, y * u);
+    // Corner brackets with rounded corners.
+    void corner(double x0, double y0, double x1, double y1, double cx, double cy) {
+      final path = Path()
+        ..moveTo(o(x0, y0).dx, o(x0, y0).dy)
+        ..quadraticBezierTo(o(cx, cy).dx, o(cx, cy).dy, o(x1, y1).dx, o(x1, y1).dy);
+      canvas.drawPath(path, paint);
+    }
+    // top-left: (3,7) -> (3,5) arc -> (5,3) -> (7,3)
+    canvas.drawLine(o(3, 8), o(3, 6), paint);
+    corner(3, 6, 6, 3, 3, 3);
+    canvas.drawLine(o(6, 3), o(8, 3), paint);
+    // top-right
+    canvas.drawLine(o(16, 3), o(18, 3), paint);
+    corner(18, 3, 21, 6, 21, 3);
+    canvas.drawLine(o(21, 6), o(21, 8), paint);
+    // bottom-right
+    canvas.drawLine(o(21, 16), o(21, 18), paint);
+    corner(21, 18, 18, 21, 21, 21);
+    canvas.drawLine(o(18, 21), o(16, 21), paint);
+    // bottom-left
+    canvas.drawLine(o(8, 21), o(6, 21), paint);
+    corner(6, 21, 3, 18, 3, 21);
+    canvas.drawLine(o(3, 18), o(3, 16), paint);
+    // Eyes.
+    canvas.drawLine(o(9, 9), o(9.01, 9), paint);
+    canvas.drawLine(o(15, 9), o(15.01, 9), paint);
+    // Smile.
+    final smile = Path()
+      ..moveTo(o(8, 14).dx, o(8, 14).dy)
+      ..quadraticBezierTo(o(12, 18.2).dx, o(12, 18.2).dy, o(16, 14).dx, o(16, 14).dy);
+    canvas.drawPath(smile, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ScanFacePainter old) => old.color != color || old.stroke != stroke;
+}

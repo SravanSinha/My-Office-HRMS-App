@@ -339,11 +339,15 @@ class GradientButton extends StatelessWidget {
     this.fontSize = 15,
     this.horizontalPadding = 20,
     this.color,
+    this.leading,
   });
 
   final String label;
   final VoidCallback? onPressed;
   final IconData? icon;
+
+  /// A custom leading icon widget (used instead of [icon]).
+  final Widget Function(Color color)? leading;
   final IconData? trailingIcon;
   final double fontSize;
   final double horizontalPadding;
@@ -377,9 +381,11 @@ class GradientButton extends StatelessWidget {
             children: [
               if (loading)
                 SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2.2, color: fg))
+              else if (leading != null)
+                leading!(fg)
               else if (icon != null)
                 Icon(icon, size: 19, color: fg),
-              if (loading || icon != null) const SizedBox(width: 8),
+              if (loading || icon != null || leading != null) const SizedBox(width: 8),
               Flexible(
                 child: Text(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: fontSize)),
               ),

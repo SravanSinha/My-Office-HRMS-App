@@ -16,10 +16,17 @@ then run `flutter pub get`. No new packages and no native changes in this round.
 - **Activity log**: summary tiles, day groups, filter by type and date range (works on the 30 most recent events the backend returns).
 - **Payslips**: month button opens the shared picker (years show slip counts; months without a slip are faded).
 
+## Fixes after your first run (13 Dec, 7:30 AM)
+- Check-in icon is now the face-scan line icon from the preview (corner brackets + face), drawn in code: `ScanFaceIcon` in lib/widgets/brand.dart. Used on Home's punch card and button and the big Attendance punch button.
+- Home, brand header: the punch card now floats up into the gradient (the colour runs behind its top 30px), like the preview, instead of sitting on a white sheet at the header's corner.
+- Home, transparent header: the gap under the shift chip is now 14px.
+- Attendance day popup crashed (`Vertical viewport was given unbounded height`, the two assertion lines you saw) while the day's details loaded, so it never opened. Fixed. "Full details" from the popup now opens the details page.
+
 ## New files
 lib/models/register_model.dart, lib/pages/home/home_sheets.dart,
 lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.dart
+(changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 34 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 37 passed. flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.

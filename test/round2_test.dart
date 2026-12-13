@@ -4,7 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:my_office_hrms/core/theme/app_theme.dart';
 import 'package:my_office_hrms/models/register_model.dart';
+import 'package:my_office_hrms/pages/attendance/widgets/history_tab.dart';
 import 'package:my_office_hrms/pages/home/home_sheets.dart';
+import 'package:my_office_hrms/widgets/brand.dart';
 import 'package:my_office_hrms/widgets/month_grid.dart';
 import 'package:my_office_hrms/widgets/period_picker.dart';
 
@@ -124,5 +126,54 @@ void main() {
       await tester.pump();
       expect(find.textContaining('8h 45m'), findsOneWidget);
     });
+  });
+
+  group('Day popup', () {
+    testWidgets('opens for a day with a record while its details load', (tester) async {
+      final reg = RegisterMonth.fromJson({
+        'employees': [
+          {
+            'days': {
+              '2026-12-04': {'status': 'HALF_DAY', 'record_id': 12, 'in': '09:58', 'out': '13:40'},
+            },
+          }
+        ],
+      });
+      await tester.pumpWidget(_host(Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showRegisterDaySheet(context, day: DateTime(2026, 12, 4), info: reg.days['2026-12-04']),
+          child: const Text('open'),
+        ),
+      )));
+      await tester.tap(find.text('open'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('4 Dec 2026'), findsOneWidget);
+    });
+
+    testWidgets('a day with nothing recorded offers a missed-day request', (tester) async {
+      await tester.pumpWidget(_host(Builder(
+        builder: (context) => TextButton(
+          onPressed: () => showRegisterDaySheet(
+            context,
+            day: DateTime(2026, 12, 3),
+            info: null,
+            onCorrect: (context, {record, missedDate}) async => null,
+          ),
+          child: const Text('open'),
+        ),
+      )));
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Request missed day'), findsOneWidget);
+    });
+  });
+
+  testWidgets('scan-face icon paints', (tester) async {
+    await tester.pumpWidget(_host(const Center(child: ScanFaceIcon(size: 40, color: Colors.black))));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(ScanFaceIcon), findsOneWidget);
   });
 }
