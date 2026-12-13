@@ -13,6 +13,7 @@ import 'package:my_office_hrms/core/network/api_service.dart';
 import 'package:my_office_hrms/core/theme/app_theme.dart';
 import 'package:my_office_hrms/pages/attendance/attendance_page.dart';
 import 'package:my_office_hrms/pages/holidays/holiday_calendar_page.dart';
+import 'package:my_office_hrms/pages/leave/comp_off_page.dart';
 import 'package:my_office_hrms/pages/home/home_page.dart';
 import 'package:my_office_hrms/pages/payroll/payroll_page.dart';
 import 'package:my_office_hrms/pages/settings/activity_log_page.dart';
@@ -227,6 +228,43 @@ void main() {
         addTearDown(tester.view.reset);
         await _pump(tester, size, scale, const SignInActivityPage());
         _check(tester, 'activity');
+      });
+      testWidgets('Correction forms with date locks ($tag)', (tester) async {
+        addTearDown(tester.view.reset);
+        final yesterday = DateTime.now().subtract(const Duration(days: 1));
+        await _pump(
+          tester,
+          size,
+          scale,
+          Scaffold(
+            body: Builder(
+              builder: (context) => Column(children: [
+                TextButton(onPressed: () => showCorrectionSheet(context, missedDate: yesterday), child: const Text('locked')),
+                TextButton(onPressed: () => showCorrectionSheet(context), child: const Text('general')),
+                TextButton(onPressed: () => showCompOffRequestSheet(context), child: const Text('compoff')),
+              ]),
+            ),
+          ),
+        );
+        // Opened from a day: the missed day is locked.
+        await tester.tap(find.text('locked'));
+        await tester.pumpAndSettle();
+        _check(tester, 'correction from a day');
+        expect(find.byIcon(Icons.lock_rounded), findsOneWidget);
+        Navigator.of(tester.element(find.text('Missed day').first)).pop();
+        await tester.pumpAndSettle();
+        // General button: the missed-day picker is not locked.
+        await tester.tap(find.text('general'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Missed day').first);
+        await tester.pumpAndSettle();
+        _check(tester, 'general correction, missed day');
+        expect(find.byIcon(Icons.lock_rounded), findsNothing);
+        Navigator.of(tester.element(find.text('Missed day').first)).pop();
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('compoff'));
+        await tester.pumpAndSettle();
+        _check(tester, 'comp off request');
       });
     }
   }

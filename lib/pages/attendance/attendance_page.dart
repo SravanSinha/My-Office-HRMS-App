@@ -11,6 +11,7 @@ import '../../models/attendance_model.dart';
 import '../../services/attendance_service.dart';
 import '../../widgets/common_widgets.dart';
 import 'widgets/attendance_common.dart';
+import 'widgets/attendance_rules.dart';
 import 'widgets/corrections_tab.dart';
 import 'widgets/history_tab.dart';
 import 'widgets/punch_tab.dart';
@@ -419,6 +420,12 @@ class _CorrectionFormState extends State<_CorrectionForm> {
   DateTime? _newIn;
   DateTime? _newOut;
 
+  /// Register, pending requests and shifts for the date locks (null while loading).
+  CorrectionContext? _ctx;
+
+  /// Opened from a day (the day popup or the calendar): the day cannot change.
+  bool get _dayLocked => widget.record != null || widget.missedDate != null;
+
   /// A missed day only makes sense for a day without any punch.
   bool get _canMissed =>
       widget.record == null ||
@@ -433,13 +440,56 @@ class _CorrectionFormState extends State<_CorrectionForm> {
     }
     _rec = widget.record;
     if (_rec == null) {
-      final now = DateTime.now();
       _recordsF = AttendanceService.instance.myAttendance(
-        fromDate: Fmt.ymd(now.subtract(const Duration(days: 45))),
-        toDate: Fmt.ymd(now),
+        fromDate: Fmt.ymd(AttendanceRules.windowStart),
+        toDate: Fmt.ymd(AttendanceRules.today),
       );
     }
+    CorrectionContext.load().then((c) {
+      if (mounted) setState(() => _ctx = c);
+    });
   }
+
+  /// The record's day is older than the correction window.
+  bool get _recTooOld {
+    final wd = _rec?.workDate;
+    return wd != null && !AttendanceRules.inWindow(wd.toLocal());
+  }
+
+  /// A request for this day and field is already waiting for review.
+  bool get _fieldPending {
+    final rec = _rec;
+    return rec != null && (_ctx?.isPending(rec.id, _field) ?? false);
+  }
+
+  /// Something on the form makes the request impossible (explained on the form).
+  bool get _blocked {
+    if (_missed) {
+      final d = _missedDate;
+      return d != null && _ctx?.missedDayProblem(d) != null;
+    }
+    return _recTooOld || _fieldPending;
+  }
+
+  /// Why the chosen punch time cannot be used, or null.
+  String? _punchTimeError(AttendanceRecord? rec, DateTime dt) {
+    if (dt.isAfter(DateTime.now())) return 'This time is in the future.';
+    final days = _allowedDays(rec);
+    final d = _dayOnly(dt);
+    if (days != null && (d.isBefore(days.$1) || d.isAfter(days.$2))) return _daysHint(rec);
+    if (rec == null) return null;
+    final cin = rec.checkIn?.toLocal(), cout = rec.checkOut?.toLocal();
+    if (_field == 'CHECK_IN' && cout != null && !dt.isBefore(cout)) {
+      return 'Check in must be before your check out (${Fmt.time(cout)}).';
+    }
+    if (_field == 'CHECK_OUT' && cin != null && !dt.isAfter(cin)) {
+      return 'Check out must be after your check in (${Fmt.time(cin)}).';
+    }
+    return null;
+  }
+
+  /// Whether the shift on [day] ends after midnight; null when unknown.
+  bool? _overnight(DateTime day) => _ctx?.crossesMidnight(day);
 
   @override
   void dispose() {
@@ -475,7 +525,11 @@ class _CorrectionFormState extends State<_CorrectionForm> {
         final next = first.add(const Duration(days: 1));
         if (next.isAfter(last)) last = next;
       }
-      if (start == null && end == null && last == first) {
+      final night = _overnight(first);
+      if (night == true) {
+        final next = first.add(const Duration(days: 1));
+        if (next.isAfter(last)) last = next;
+      } else if (night == null && start == null && end == null && last == first) {
         // No shift times to go by: allow the next day so overnight work is not blocked.
         last = first.add(const Duration(days: 1));
       }
@@ -483,6 +537,9 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       include(rec.checkIn);
       include(rec.scheduledStart);
     }
+    final today = AttendanceRules.today;
+    if (last.isAfter(today)) last = today;
+    if (first.isAfter(last)) last = first;
     return (first, last);
   }
 
@@ -518,6 +575,11 @@ class _CorrectionFormState extends State<_CorrectionForm> {
     if (cout != null && cout.isAfter(DateTime.now())) {
       _fieldErrors['out'] = 'Check out cannot be in the future.';
     }
+    final problem = day == null ? null : _ctx?.missedDayProblem(day);
+    if (problem != null) _fieldErrors['date'] = problem;
+    if (day != null && cout != null && _overnight(day) == false && _dayOnly(cout) != day) {
+      _fieldErrors['out'] = 'Your shift ends the same day, so check out must be on ${Fmt.date(day)}.';
+    }
     if (_reason.text.trim().isEmpty)
       _fieldErrors['reason'] = 'Please explain what went wrong';
     if (_fieldErrors.isNotEmpty || day == null || cin == null || cout == null) {
@@ -546,44 +608,65 @@ class _CorrectionFormState extends State<_CorrectionForm> {
   }
 
   List<Widget> _missedFields(BuildContext context) {
-    final today = _dayOnly(DateTime.now());
+    final today = AttendanceRules.today;
     final day = _missedDate;
-    final lastOut = day == null
-        ? today
-        : (DateTime(day.year, day.month, day.day + 1).isAfter(today)
-        ? today
-        : DateTime(day.year, day.month, day.day + 1));
+    final ctx = _ctx;
+    final night = day == null ? null : _overnight(day);
+    // Check out: the same day, or the next day for an overnight shift (or when the shift is unknown).
+    var lastOut = day == null ? today : (night == false ? day : DateTime(day.year, day.month, day.day + 1));
+    if (lastOut.isAfter(today)) lastOut = today;
+    final problem = day == null || ctx == null ? null : ctx.missedDayProblem(day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final anyDay = ctx == null ||
+        AttendanceRules.firstSelectable(yesterday, AttendanceRules.windowStart, yesterday, ctx.isMissable) != null;
     return [
       GlassCard(
         padding: const EdgeInsets.all(14),
         child: Text(
-          'For a day with no punches at all. Give both times; check out can be the next day for an overnight shift.',
+          night == true
+              ? 'For a day with no punches at all. Your shift ends after midnight, so check out can be the next day.'
+              : 'For a day with no punches at all. Give both times.',
           style: context.tt.bodySmall,
         ),
       ),
       const SizedBox(height: 14),
-      DateField(
-        label: 'Missed day',
-        value: day,
-        errorText: _fieldErrors['date'],
-        firstDate: today.subtract(const Duration(days: 365)),
-        lastDate: today,
-        initialPickerDate: today.subtract(const Duration(days: 1)),
-        onChanged: (v) => setState(() {
-          _missedDate = _dayOnly(v);
-          _newIn = null;
-          _newOut = null;
-          _fieldErrors.remove('date');
-        }),
-      ),
+      if (!_dayLocked && ctx == null)
+        const SkeletonBox(height: 56, radius: AppRadius.md)
+      else if (!_dayLocked && !anyDay)
+        GlassCard(
+          padding: const EdgeInsets.all(14),
+          child: Text(
+            'No missed days in the last ${AttendanceRules.correctionWindowDays} days. Days with punches, holidays, weekly offs, leave and days already requested are left out.',
+            style: context.tt.bodyMedium,
+          ),
+        )
+      else
+        DateField(
+          label: 'Missed day',
+          value: day,
+          locked: _dayLocked,
+          errorText: _fieldErrors['date'] ?? problem,
+          helperText: _dayLocked
+              ? null
+              : 'Only days with no punches in the last ${AttendanceRules.correctionWindowDays} days can be picked.',
+          firstDate: AttendanceRules.windowStart,
+          lastDate: yesterday,
+          initialPickerDate: yesterday,
+          selectable: ctx?.isMissable,
+          onChanged: (v) => setState(() {
+            _missedDate = _dayOnly(v);
+            _newIn = null;
+            _newOut = null;
+            _fieldErrors.remove('date');
+          }),
+        ),
       const SizedBox(height: 14),
       if (day == null)
         GlassCard(
           padding: const EdgeInsets.all(14),
-          child: Text('Choose the missed day first.',
-              style: context.tt.bodyMedium),
+          child: Text('Choose the missed day first.', style: context.tt.bodyMedium),
         )
-      else ...[
+      else if (problem == null) ...[
         DateTimeField(
           label: 'Check in',
           value: _newIn,
@@ -594,6 +677,8 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           onChanged: (d) => setState(() {
             _newIn = d;
             _fieldErrors.remove('in');
+            if (d.isAfter(DateTime.now())) _fieldErrors['in'] = 'This time is in the future.';
+            if (_newOut != null && !_newOut!.isAfter(d)) _fieldErrors['out'] = 'Check out must be later than check in.';
           }),
         ),
         const SizedBox(height: 14),
@@ -601,12 +686,18 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           label: 'Check out',
           value: _newOut,
           errorText: _fieldErrors['out'],
+          helperText: lastOut.isAfter(day) ? 'Can be ${Fmt.date(day)} or ${Fmt.date(lastOut)} (overnight shift).' : null,
           firstDate: day,
           lastDate: lastOut,
           initialPickerDate: day,
           onChanged: (d) => setState(() {
             _newOut = d;
             _fieldErrors.remove('out');
+            if (d.isAfter(DateTime.now())) {
+              _fieldErrors['out'] = 'This time is in the future.';
+            } else if (_newIn != null && !d.isAfter(_newIn!)) {
+              _fieldErrors['out'] = 'Check out must be later than check in.';
+            }
           }),
         ),
       ],
@@ -626,11 +717,9 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       if (_newDt == null) {
         _fieldErrors['value'] = 'Choose the correct date and time';
       } else {
-        final days = _allowedDays(rec);
-        final d = _dayOnly(_newDt!);
-        if (days != null && (d.isBefore(days.$1) || d.isAfter(days.$2))) {
-          _fieldErrors['value'] = _daysHint(rec) ??
-              'This date does not belong to the selected record';
+        final e = _punchTimeError(rec, _newDt!);
+        if (e != null) {
+          _fieldErrors['value'] = e;
         } else {
           newValue = Fmt.isoWithOffset(_newDt!);
         }
@@ -638,7 +727,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
     }
     if (_reason.text.trim().isEmpty)
       _fieldErrors['reason'] = 'Please explain what went wrong';
-    if (_fieldErrors.isNotEmpty || rec == null || newValue == null) {
+    if (_fieldErrors.isNotEmpty || rec == null || newValue == null || _blocked) {
       setState(() {});
       return;
     }
@@ -704,7 +793,9 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                 return Padding(
                     padding: const EdgeInsets.only(bottom: 14),
                     child: ApiBanner.result(r));
-              final sorted = [...r.data!]..sort((a, b) =>
+              final sorted = [
+                ...r.data!.where((a) => a.workDate == null || AttendanceRules.inWindow(a.workDate!.toLocal())),
+              ]..sort((a, b) =>
                   (b.workDate ?? DateTime(2000))
                       .compareTo(a.workDate ?? DateTime(2000)));
               return Padding(
@@ -760,10 +851,17 @@ class _CorrectionFormState extends State<_CorrectionForm> {
             label: 'What needs fixing?',
             icon: Icons.rule_rounded,
             value: _field,
-            options: const [
-              PickerOption(value: 'CHECK_IN', label: 'Check in time'),
-              PickerOption(value: 'CHECK_OUT', label: 'Check out time'),
-              PickerOption(value: 'STATUS', label: 'Attendance status'),
+            options: [
+              for (final o in const [
+                ('CHECK_IN', 'Check in time'),
+                ('CHECK_OUT', 'Check out time'),
+                ('STATUS', 'Attendance status'),
+              ])
+                PickerOption(
+                  value: o.$1,
+                  label: o.$2,
+                  subtitle: rec != null && (_ctx?.isPending(rec.id, o.$1) ?? false) ? 'Already requested, waiting for review' : null,
+                ),
             ],
             onChanged: (v) => setState(() {
               _field = v;
@@ -828,6 +926,8 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                       onChanged: (d) => setState(() {
                         _newDt = d;
                         _fieldErrors.remove('value');
+                        final e = _punchTimeError(rec, d);
+                        if (e != null) _fieldErrors['value'] = e;
                       }),
                     ),
                   if (hint != null && _fieldErrors['value'] == null)
@@ -838,6 +938,14 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                 ],
               );
             }),
+        ],
+        if (!_missed && (_recTooOld || _fieldPending)) ...[
+          const SizedBox(height: 14),
+          _LockNote(
+            _recTooOld
+                ? 'Only the last ${AttendanceRules.correctionWindowDays} days can be corrected. This day is older.'
+                : 'You already asked to fix this for this day. Wait for the review, or cancel it in Corrections.',
+          ),
         ],
         const SizedBox(height: 14),
         TextField(
@@ -857,9 +965,32 @@ class _CorrectionFormState extends State<_CorrectionForm> {
         ],
         const SizedBox(height: 18),
         GradientButton(
-            label: 'Submit request', loading: _busy, onPressed: _submit),
+            label: 'Submit request',
+            loading: _busy,
+            onPressed: _busy || _blocked ? null : _submit),
       ],
     );
   }
 }
 
+class _LockNote extends StatelessWidget {
+  const _LockNote(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: p.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.lock_clock_rounded, size: 18, color: p.warning),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: context.tt.bodySmall)),
+        ],
+      ),
+    );
+  }
+}

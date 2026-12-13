@@ -1,3 +1,4 @@
+import '../attendance/widgets/attendance_rules.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/approval_stepper.dart';
@@ -252,6 +253,17 @@ class _RequestSheetState extends State<_RequestSheet> {
   ApiResult<dynamic>? _result;
   String? _dateError;
 
+  /// Worked weekly offs and holidays that can still be claimed (null while loading).
+  CompOffDays? _days;
+
+  @override
+  void initState() {
+    super.initState();
+    CompOffDays.load().then((d) {
+      if (mounted) setState(() => _days = d);
+    });
+  }
+
   @override
   void dispose() {
     _reason.dispose();
@@ -280,24 +292,37 @@ class _RequestSheetState extends State<_RequestSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final today = DateTime.now();
-    final last = DateTime(today.year, today.month, today.day);
+    final days = _days;
+    final none = days != null && !days.any;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DateField(
-          label: 'Day you worked',
-          value: _date,
-          firstDate: last.subtract(const Duration(days: 120)),
-          lastDate: last,
-          initialPickerDate: last,
-          errorText: _dateError,
-          onChanged: (d) => setState(() {
-            _date = d;
-            _dateError = null;
-          }),
-        ),
+        if (days == null)
+          const SkeletonBox(height: 56, radius: AppRadius.md)
+        else if (none)
+          GlassCard(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              'No worked weekly offs or holidays to claim in the last ${AttendanceRules.compOffLookbackDays} days. Only days off you were present on, and not already requested, can be picked.',
+              style: context.tt.bodyMedium,
+            ),
+          )
+        else
+          DateField(
+            label: 'Day you worked',
+            value: _date,
+            firstDate: CompOffDays.first,
+            lastDate: CompOffDays.last,
+            initialPickerDate: CompOffDays.last,
+            selectable: days.eligible,
+            helperText: 'Only weekly offs and holidays you were present on can be picked.',
+            errorText: _dateError,
+            onChanged: (d) => setState(() {
+              _date = d;
+              _dateError = null;
+            }),
+          ),
         const SizedBox(height: 14),
         AppTextField(
           controller: _reason,
@@ -312,7 +337,7 @@ class _RequestSheetState extends State<_RequestSheet> {
           ApiBanner.result(_result!),
         ],
         const SizedBox(height: 18),
-        GradientButton(label: 'Send request', icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _send),
+        GradientButton(label: 'Send request', icon: Icons.send_rounded, loading: _busy, onPressed: _busy || none ? null : _send),
       ],
     );
   }

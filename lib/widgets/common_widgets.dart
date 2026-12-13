@@ -714,7 +714,10 @@ class DateField extends StatelessWidget {
     required this.firstDate,
     required this.lastDate,
     this.errorText,
+    this.helperText,
     this.initialPickerDate,
+    this.selectable,
+    this.locked = false,
   });
 
   final String label;
@@ -723,30 +726,65 @@ class DateField extends StatelessWidget {
   final DateTime firstDate;
   final DateTime lastDate;
   final String? errorText;
+  final String? helperText;
   final DateTime? initialPickerDate;
+
+  /// Only days this returns true for can be picked; the rest are greyed out.
+  final bool Function(DateTime day)? selectable;
+
+  /// Shows the date with a lock and does not open the picker.
+  final bool locked;
 
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
-      onTap: () async {
-        var initial = value ?? initialPickerDate ?? DateTime.now();
-        if (initial.isBefore(firstDate)) initial = firstDate;
-        if (initial.isAfter(lastDate)) initial = lastDate;
-        final d = await showDatePicker(
-          context: context,
-          initialDate: initial,
-          firstDate: firstDate,
-          lastDate: lastDate,
-        );
-        if (d != null) onChanged(d);
-      },
+      onTap: locked
+          ? null
+          : () async {
+              var initial = value ?? initialPickerDate ?? DateTime.now();
+              if (initial.isBefore(firstDate)) initial = firstDate;
+              if (initial.isAfter(lastDate)) initial = lastDate;
+              final ok = selectable;
+              if (ok != null) {
+                DateTime? found;
+                var d = DateTime(initial.year, initial.month, initial.day);
+                for (; !d.isBefore(firstDate); d = DateTime(d.year, d.month, d.day - 1)) {
+                  if (ok(d)) {
+                    found = d;
+                    break;
+                  }
+                }
+                if (found == null) {
+                  for (d = DateTime(initial.year, initial.month, initial.day + 1); !d.isAfter(lastDate); d = DateTime(d.year, d.month, d.day + 1)) {
+                    if (ok(d)) {
+                      found = d;
+                      break;
+                    }
+                  }
+                }
+                if (found == null) return;
+                initial = found;
+              }
+              final d = await showDatePicker(
+                context: context,
+                initialDate: initial,
+                firstDate: firstDate,
+                lastDate: lastDate,
+                selectableDayPredicate: ok,
+              );
+              if (d != null) onChanged(d);
+            },
       child: InputDecorator(
         isEmpty: value == null,
         decoration: InputDecoration(
           labelText: label,
           errorText: errorText,
+          helperText: helperText,
+          helperMaxLines: 3,
+          errorMaxLines: 3,
           prefixIcon: const Icon(Icons.calendar_month_rounded, size: 21),
+          suffixIcon: locked ? Icon(Icons.lock_rounded, size: 18, color: context.pal.textMuted) : null,
         ),
         child: Text(value == null ? '' : Fmt.date(value), style: context.tt.bodyLarge),
       ),
@@ -764,6 +802,7 @@ class DateTimeField extends StatelessWidget {
     required this.firstDate,
     required this.lastDate,
     this.errorText,
+    this.helperText,
     this.initialPickerDate,
   });
 
@@ -773,6 +812,7 @@ class DateTimeField extends StatelessWidget {
   final DateTime firstDate;
   final DateTime lastDate;
   final String? errorText;
+  final String? helperText;
   final DateTime? initialPickerDate;
 
   @override
@@ -783,12 +823,16 @@ class DateTimeField extends StatelessWidget {
         var initial = value ?? initialPickerDate ?? DateTime.now();
         if (initial.isBefore(firstDate)) initial = firstDate;
         if (initial.isAfter(lastDate)) initial = lastDate;
-        final d = await showDatePicker(
-          context: context,
-          initialDate: initial,
-          firstDate: firstDate,
-          lastDate: lastDate,
-        );
+        final oneDay = DateUtils.isSameDay(firstDate, lastDate);
+        // Only one day allowed: go straight to the time.
+        final d = oneDay
+            ? DateUtils.dateOnly(firstDate)
+            : await showDatePicker(
+                context: context,
+                initialDate: initial,
+                firstDate: firstDate,
+                lastDate: lastDate,
+              );
         if (d == null || !context.mounted) return;
         final t = await showTimePicker(
           context: context,
@@ -802,6 +846,9 @@ class DateTimeField extends StatelessWidget {
         decoration: InputDecoration(
           labelText: label,
           errorText: errorText,
+          helperText: helperText,
+          helperMaxLines: 3,
+          errorMaxLines: 3,
           prefixIcon: const Icon(Icons.schedule_rounded, size: 21),
         ),
         child: Text(value == null ? '' : Fmt.dateTime(value), style: context.tt.bodyLarge),

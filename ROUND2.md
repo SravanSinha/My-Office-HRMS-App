@@ -22,6 +22,15 @@ then run `flutter pub get`. No new packages and no native changes in this round.
 - Home, transparent header: the gap under the shift chip is now 14px.
 - Attendance day popup crashed (`Vertical viewport was given unbounded height`, the two assertion lines you saw) while the day's details loaded, so it never opened. Fixed. "Full details" from the popup now opens the details page.
 
+## Date locks on attendance forms (13 Dec, 12 PM)
+The backend does not limit corrections or missed days, so the app does. Rules live in lib/pages/attendance/widgets/attendance_rules.dart (`AttendanceRules.correctionWindowDays = 30`, one place to change).
+- Fix a punch: opened from a day, the day is fixed. From the general button, only days in the last 30 days are listed. A field already waiting for review shows "Already requested" and the button is disabled. New check in must be on the work day, before the check out, not in the future. New check out must be after the check in, not in the future, and on the same day unless the shift crosses midnight (from my shifts) or the punches already do.
+- Missed day: opened from a day, the date is locked (lock icon). From the general button the calendar only allows days in the last 30 days, before today, with no punches, not a holiday, weekly off or leave day, and with no pending request. Check out can be the next day only for an overnight shift.
+- Comp off request: the calendar only allows weekly offs and holidays you were present on in the last 60 days that are not already requested.
+- No new APIs: uses attendance/register/list/, attendance/corrections/list/ (pending), my shifts and leave/comp-off/my/.
+- `DateField` has new `selectable` (greys out days) and `locked` options; `DateTimeField` skips the calendar when only one day is allowed.
+- The dev attendance file (test/dev) is unchanged and still compiles.
+
 ## Text no longer cut with "…" (13 Dec, 8:30 AM)
 - Names, titles and detail lines in lists, cards, the sidebar, the greeting and the org name now wrap to a second line instead of being cut.
 - Short items (status labels under numbers, amounts, the bottom bar labels, buttons, tab labels, page titles, the shift chip) shrink slightly to fit, never below 80% of their size. New widget: `FitText` in lib/widgets/fit_text.dart.
@@ -44,5 +53,5 @@ lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.da
 (changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 109 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 124 passed. flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.
