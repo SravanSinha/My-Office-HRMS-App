@@ -177,6 +177,12 @@ class AuthService extends ChangeNotifier {
     return res;
   }
 
+  /// Full details of one organization (address, registration numbers).
+  Future<ApiResult<OrganizationModel>> organizationDetail(int id) async {
+    final res = await _api.post(ApiConfig.organizationDetail, body: {'id': id});
+    return res.map((d) => OrganizationModel(Json.map(d)));
+  }
+
   Future<void> selectOrganization(OrganizationModel org) async {
     selectedOrganization = org;
     _applyOrganization();

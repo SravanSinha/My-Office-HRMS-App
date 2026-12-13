@@ -1722,9 +1722,14 @@ class FilterChipsRow<T> extends StatelessWidget {
 /// Marks a page opened from the sidebar, so it shows the menu icon (and the
 /// sidebar) instead of a back arrow.
 class TopLevelScope extends InheritedWidget {
-  const TopLevelScope({super.key, required super.child});
+  const TopLevelScope({super.key, this.menuId, required super.child});
+
+  /// The sidebar entry that opened this page, so the sidebar can highlight it.
+  final String? menuId;
 
   static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<TopLevelScope>() != null;
+
+  static String? idOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<TopLevelScope>()?.menuId;
 
   @override
   bool updateShouldNotify(covariant TopLevelScope oldWidget) => false;
@@ -1872,7 +1877,7 @@ class PageScaffold extends StatelessWidget {
   static VoidCallback? menuHandler;
 
   /// Set by the app: the sidebar used by top-level pages opened from it.
-  static Widget Function()? drawer;
+  static Widget Function(String? activeId)? drawer;
 
   /// Set by the app: the search page and the notification bell.
   static Widget Function()? searchPage;
@@ -1888,7 +1893,7 @@ class PageScaffold extends StatelessWidget {
     return Scaffold(
       backgroundColor: isTab ? Colors.transparent : p.ground,
       floatingActionButton: floatingActionButton,
-      drawer: fromMenu && drawer != null ? drawer!() : null,
+      drawer: fromMenu && drawer != null ? drawer!(TopLevelScope.idOf(context)) : null,
       body: Builder(
         builder: (inner) => Column(
           children: [

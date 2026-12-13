@@ -11,10 +11,10 @@ Future<T?> pushPage<T>(BuildContext context, Widget page) {
 
 /// Opens a page from the sidebar: it shows the menu icon and its own sidebar
 /// instead of a back arrow. Replaces any page opened from the sidebar before.
-Future<void> openFromMenu(BuildContext context, Widget page) async {
+Future<void> openFromMenu(BuildContext context, Widget page, {String? id}) async {
   final nav = appNavigatorKey.currentState ?? Navigator.of(context);
   nav.popUntil((r) => r.isFirst);
-  await nav.push<void>(MaterialPageRoute<void>(builder: (_) => TopLevelScope(child: page)));
+  await nav.push<void>(MaterialPageRoute<void>(builder: (_) => TopLevelScope(menuId: id, child: page)));
 }
 
 /// Pages call [bump] after a successful write so the dashboard reloads.

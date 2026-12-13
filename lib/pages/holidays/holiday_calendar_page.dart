@@ -1,31 +1,42 @@
 import 'package:flutter/material.dart';
 
-import '../../widgets/common_widgets.dart';
+import '../../core/network/api_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/calendar_model.dart';
+import '../../models/register_model.dart';
+import '../../services/attendance_service.dart';
 import '../../services/calendar_service.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/month_grid.dart';
+import '../../widgets/period_picker.dart';
+import '../attendance/attendance_page.dart' show showCorrectionSheet;
+import '../attendance/widgets/history_tab.dart' show showRegisterDaySheet;
+import 'optional_holidays_page.dart';
 
+/// Holidays: the month calendar (with an optional overlay of my attendance)
+/// and the optional holidays of the year, as two tabs.
 class CalendarPage extends StatefulWidget {
-  const CalendarPage({super.key});
+  const CalendarPage({super.key, this.initialTab = 0});
+  final int initialTab;
 
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
 
 class _CalendarPageState extends State<CalendarPage> {
-  int _tab = 0;
+  late int _tab = widget.initialTab;
 
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Calendar',
-      subtitle: 'Working days, weekly offs and holidays',
+      title: 'Holidays',
+      subtitle: 'Holiday calendar and optional holidays',
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: SegmentTabs(
-              labels: const ['Month', 'Holidays'],
+              labels: const ['Calendar', 'Optional holidays'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
@@ -35,7 +46,7 @@ class _CalendarPageState extends State<CalendarPage> {
               duration: const Duration(milliseconds: 250),
               child: KeyedSubtree(
                 key: ValueKey(_tab),
-                child: _tab == 0 ? const _MonthTab() : const _HolidaysTab(),
+                child: _tab == 0 ? const _MonthTab() : const OptionalHolidaysPage(embedded: true),
               ),
             ),
           ),
@@ -45,17 +56,10 @@ class _CalendarPageState extends State<CalendarPage> {
   }
 }
 
-Color _dayColor(AppPalette p, CalendarDay d) {
-  switch (d.dayType) {
-    case 'HOLIDAY':
-      return p.accent;
-    case 'WEEKLY_OFF':
-      return p.textMuted;
-    case 'NO_SHIFT_ASSIGNED':
-      return p.warning;
-    default:
-      return p.primary;
-  }
+class _MonthData {
+  const _MonthData(this.days, this.register);
+  final List<CalendarDay> days;
+  final RegisterMonth? register;
 }
 
 // =============================================================================
@@ -70,139 +74,148 @@ class _MonthTab extends StatefulWidget {
 }
 
 class _MonthTabState extends State<_MonthTab> {
-  late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
-  DateTime? _selected = DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+  /// "Show my attendance", kept while the app runs.
+  static bool _overlay = false;
 
-  void _shift(int delta) => setState(() {
-        _month = DateTime(_month.year, _month.month + delta);
-        _selected = null;
-      });
+  late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
+  DateTime? _selected = DateUtils.dateOnly(DateTime.now());
+  int _epoch = 0;
+
+  Future<ApiResult<_MonthData>> _load() async {
+    final from = _month;
+    final to = DateTime(_month.year, _month.month + 1, 0);
+    final now = DateUtils.dateOnly(DateTime.now());
+    final cal = CalendarService.instance.range(from, to);
+    final wantRegister = _overlay && !from.isAfter(now);
+    final reg = wantRegister ? AttendanceService.instance.register(from, to.isAfter(now) ? now : to) : null;
+    final c = await cal;
+    if (!c.ok) return ApiResult.failure(c.message, statusCode: c.statusCode);
+    final r = reg == null ? null : await reg;
+    return ApiResult(ok: true, statusCode: 200, message: c.message, data: _MonthData(c.data ?? const [], r?.ok == true ? r!.data : null));
+  }
 
   @override
   Widget build(BuildContext context) {
+    final p = context.pal;
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Row(
-            children: [
-              AppIconButton(icon: Icons.chevron_left_rounded, size: 40, onTap: () => _shift(-1)),
-              Expanded(child: Text(Fmt.monthYear(_month), textAlign: TextAlign.center, style: context.tt.titleMedium)),
-              AppIconButton(icon: Icons.chevron_right_rounded, size: 40, onTap: () => _shift(1)),
-            ],
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
+          child: MonthNavBar(
+            month: _month,
+            onChanged: (m) => setState(() {
+              _month = m;
+              _selected = null;
+            }),
           ),
         ),
         Expanded(
-          child: ApiLoader<List<CalendarDay>>(
-            reloadKey: _month,
-            loader: () => CalendarService.instance.range(_month, DateTime(_month.year, _month.month + 1, 0)),
-            builder: (context, days, refresh) {
-              final p = context.pal;
-              final byDate = {for (final d in days) if (d.day != null) Fmt.ymd(d.day!): d};
-              final first = DateTime(_month.year, _month.month, 1);
-              final lead = first.weekday - 1; // Monday first
-              final total = DateTime(_month.year, _month.month + 1, 0).day;
-              final rows = ((lead + total) / 7).ceil();
-              final now = DateTime.now();
-              final selectedDay = _selected == null ? null : byDate[Fmt.ymd(_selected!)];
-              final nonHoliday = days.where((d) => !d.isHoliday).toList();
+          child: ApiLoader<_MonthData>(
+            reloadKey: '${Fmt.ymd(_month)}-$_overlay-$_epoch',
+            loader: _load,
+            builder: (context, data, refresh) {
+              final byDate = {for (final d in data.days) if (d.day != null) Fmt.ymd(d.day!): d};
+              final reg = data.register;
+              final holidays = data.days.where((d) => d.isHoliday && d.day != null).toList()..sort((a, b) => a.day!.compareTo(b.day!));
+              final nonHoliday = data.days.where((d) => !d.isHoliday).toList();
               final noShift = nonHoliday.isNotEmpty && nonHoliday.every((d) => d.dayType == 'NO_SHIFT_ASSIGNED');
-
+              final sel = _selected;
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 children: [
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: Checkbox(
+                          value: _overlay,
+                          onChanged: (v) => setState(() => _overlay = v ?? false),
+                        ),
+                      ),
+                      GestureDetector(
+                        onTap: () => setState(() => _overlay = !_overlay),
+                        child: Text(tr('Show my attendance'), style: context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w700)),
+                      ),
+                      const Spacer(),
+                      Text(
+                        holidays.length == 1 ? '1 ${tr('holiday')}' : '${holidays.length} ${tr('holidays')}',
+                        style: context.tt.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
                   if (noShift) ...[
                     const ApiBanner(message: 'Your shift is not yet assigned. Contact HR.'),
                     const SizedBox(height: 12),
                   ],
                   GlassCard(
-                    padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            for (final w in Fmt.weekdayLabels)
-                              Expanded(child: Center(child: Text(w.substring(0, 2), style: context.tt.labelSmall))),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        for (var r = 0; r < rows; r++)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
-                              children: [
-                                for (var c = 0; c < 7; c++)
-                                  Expanded(
-                                    child: Builder(builder: (context) {
-                                      final n = r * 7 + c - lead + 1;
-                                      if (n < 1 || n > total) return const SizedBox(height: 44);
-                                      final date = DateTime(_month.year, _month.month, n);
-                                      final info = byDate[Fmt.ymd(date)];
-                                      final isToday = date.year == now.year && date.month == now.month && date.day == now.day;
-                                      final isSel = _selected != null && Fmt.ymd(_selected!) == Fmt.ymd(date);
-                                      final color = info == null ? p.textMuted : _dayColor(p, info);
-                                      final tinted = info != null && info.dayType != 'WORKING_DAY';
-                                      return Pressable(
-                                        onTap: () => setState(() => _selected = date),
-                                        scale: 0.9,
-                                        child: AnimatedContainer(
-                                          duration: const Duration(milliseconds: 200),
-                                          height: 44,
-                                          margin: const EdgeInsets.symmetric(horizontal: 2),
-                                          alignment: Alignment.center,
-                                          decoration: BoxDecoration(
-                                            borderRadius: BorderRadius.circular(14),
-                                            gradient: isSel ? p.brand : null,
-                                            color: isSel ? null : (tinted ? color.withValues(alpha: 0.18) : Colors.transparent),
-                                            border: Border.all(
-                                              color: isToday && !isSel ? p.primary : Colors.transparent,
-                                              width: 1.6,
-                                            ),
-                                          ),
-                                          child: Column(
-                                            mainAxisAlignment: MainAxisAlignment.center,
-                                            children: [
-                                              Text(
-                                                '$n',
-                                                style: context.tt.titleSmall!.copyWith(
-                                                  color: isSel ? p.onPrimary : (tinted ? color : p.textPrimary),
-                                                ),
-                                              ),
-                                              if (info != null && info.dayType == 'HOLIDAY')
-                                                Container(
-                                                  width: 4,
-                                                  height: 4,
-                                                  margin: const EdgeInsets.only(top: 2),
-                                                  decoration: BoxDecoration(color: isSel ? p.onPrimary : color, shape: BoxShape.circle),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                      );
-                                    }),
-                                  ),
-                              ],
-                            ),
-                          ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 14,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            _legend(context, p.accent, 'Holiday'),
-                            _legend(context, p.textMuted, 'Weekly off'),
-                            _legend(context, p.primary, 'Working'),
-                            _legend(context, p.warning, 'No shift'),
-                          ],
-                        ),
-                      ],
+                    padding: const EdgeInsets.fromLTRB(8, 12, 8, 10),
+                    child: MonthGrid(
+                      month: _month,
+                      selected: sel,
+                      markFor: (d) {
+                        final key = Fmt.ymd(d);
+                        final info = byDate[key];
+                        final r = reg?.days[key];
+                        if (r != null && r.status != 'HOLIDAY' && r.status != 'WEEKLY_OFF') {
+                          return DayMark(code: r.code, color: registerColor(p, r.status), star: r.manual, dot: info?.isHoliday ?? false);
+                        }
+                        if (info == null) return null;
+                        if (info.isHoliday) return DayMark(code: 'H', color: registerColor(p, 'HOLIDAY'), dot: info.isOptional, dotColor: p.info);
+                        if (info.dayType == 'WEEKLY_OFF') return DayMark(code: 'WO', color: p.textMuted);
+                        return null;
+                      },
+                      onTap: (d) => setState(() => _selected = d),
                     ),
                   ),
-                  if (_selected != null) ...[
+                  const SizedBox(height: 10),
+                  reg == null
+                      ? Wrap(
+                          spacing: 12,
+                          runSpacing: 6,
+                          children: [
+                            _legend(context, registerColor(p, 'HOLIDAY'), 'H', 'Holiday'),
+                            _legend(context, p.textMuted, 'WO', 'Week off'),
+                            _legendDot(context, p.info, 'Optional holiday'),
+                          ],
+                        )
+                      : const RegisterLegend(compact: true),
+                  if (holidays.isNotEmpty) ...[
+                    const SectionHeader(title: 'Holidays this month'),
+                    GlassCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < holidays.length; i++) ...[
+                            if (i > 0) Divider(height: 1, color: p.hairline),
+                            _HolidayRow(day: holidays[i], onTap: () => setState(() => _selected = holidays[i].day)),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (sel != null) ...[
                     const SectionHeader(title: 'Selected day'),
-                    _DayCard(date: _selected!, info: selectedDay),
+                    _DayCard(date: sel, info: byDate[Fmt.ymd(sel)]),
+                    if (reg != null && !sel.isAfter(DateUtils.dateOnly(DateTime.now()))) ...[
+                      const SizedBox(height: 10),
+                      SoftButton(
+                        label: 'My attendance on this day',
+                        icon: Icons.event_note_rounded,
+                        onPressed: () async {
+                          final changed = await showRegisterDaySheet(
+                            context,
+                            day: sel,
+                            info: reg.days[Fmt.ymd(sel)],
+                            holidays: reg.holidays,
+                            onCorrect: showCorrectionSheet,
+                          );
+                          if (changed == true && mounted) setState(() => _epoch++);
+                        },
+                      ),
+                    ],
                   ],
                 ],
               );
@@ -213,14 +226,79 @@ class _MonthTabState extends State<_MonthTab> {
     );
   }
 
-  Widget _legend(BuildContext context, Color c, String label) => Row(
+  Widget _legend(BuildContext context, Color c, String code, String label) => Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 9, height: 9, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text(label, style: context.tt.bodySmall),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            decoration: BoxDecoration(color: c.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(5)),
+            child: Text(code, style: TextStyle(fontSize: 10, height: 1.5, fontWeight: FontWeight.w800, color: c)),
+          ),
+          const SizedBox(width: 4),
+          Text(tr(label), style: context.tt.labelSmall!.copyWith(color: context.pal.textMuted, fontWeight: FontWeight.w600)),
         ],
       );
+
+  Widget _legendDot(BuildContext context, Color c, String label) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: c, shape: BoxShape.circle)),
+          const SizedBox(width: 5),
+          Text(tr(label), style: context.tt.labelSmall!.copyWith(color: context.pal.textMuted, fontWeight: FontWeight.w600)),
+        ],
+      );
+}
+
+class _HolidayRow extends StatelessWidget {
+  const _HolidayRow({required this.day, required this.onTap});
+  final CalendarDay day;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final d = day.day!;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              decoration: BoxDecoration(color: p.accentSoft, borderRadius: BorderRadius.circular(11)),
+              child: Column(
+                children: [
+                  Text('${d.day}', style: context.tt.titleSmall!.copyWith(color: p.accent, fontWeight: FontWeight.w800)),
+                  Text(tr(Fmt.weekdayShort(d)).toUpperCase(), style: context.tt.labelSmall!.copyWith(fontSize: 9.5, color: p.accent)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(day.holidayName ?? tr('Holiday'), style: context.tt.titleSmall),
+                  Text(
+                    [
+                      if (day.holidayType != null) Fmt.humanize(day.holidayType!),
+                      if (day.payType != null) Fmt.humanize(day.payType!),
+                    ].join(' · '),
+                    style: context.tt.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            day.isOptional
+                ? const StatusChip(status: 'OPTIONAL', label: 'Optional', kind: StatusKind.info, dense: true)
+                : const StatusChip(status: 'HOLIDAY', label: 'Holiday', dense: true),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _DayCard extends StatelessWidget {
@@ -274,121 +352,3 @@ class _DayCard extends StatelessWidget {
   }
 }
 
-// =============================================================================
-// Holidays of the year
-// =============================================================================
-
-class _HolidaysTab extends StatefulWidget {
-  const _HolidaysTab();
-
-  @override
-  State<_HolidaysTab> createState() => _HolidaysTabState();
-}
-
-class _HolidaysTabState extends State<_HolidaysTab> {
-  int _year = DateTime.now().year;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-          child: Row(
-            children: [
-              AppIconButton(icon: Icons.chevron_left_rounded, size: 40, onTap: () => setState(() => _year--)),
-              Expanded(child: Text('$_year', textAlign: TextAlign.center, style: context.tt.titleMedium)),
-              AppIconButton(icon: Icons.chevron_right_rounded, size: 40, onTap: () => setState(() => _year++)),
-            ],
-          ),
-        ),
-        Expanded(
-          child: ApiLoader<List<CalendarDay>>(
-            reloadKey: _year,
-            loader: () => CalendarService.instance.range(DateTime(_year, 1, 1), DateTime(_year, 12, 31)),
-            builder: (context, days, refresh) {
-              final p = context.pal;
-              final hol = days.where((d) => d.isHoliday && d.day != null).toList()
-                ..sort((a, b) => a.day!.compareTo(b.day!));
-              if (hol.isEmpty) {
-                return ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  children: [
-                    SizedBox(
-                      height: 340,
-                      child: EmptyState(
-                        icon: Icons.celebration_rounded,
-                        title: 'No holidays',
-                        message: 'No holidays are listed for $_year.',
-                      ),
-                    ),
-                  ],
-                );
-              }
-              final today = DateTime.now();
-              final todayD = DateTime(today.year, today.month, today.day);
-              final children = <Widget>[];
-              int? lastMonth;
-              for (final h in hol) {
-                final d = h.day!;
-                if (d.month != lastMonth) {
-                  lastMonth = d.month;
-                  children.add(SectionHeader(title: Fmt.monthName(d.month)));
-                }
-                final past = d.isBefore(todayD);
-                children.add(
-                  Opacity(
-                    opacity: past ? 0.55 : 1,
-                    child: Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: GlassCard(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 52,
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(color: p.accent.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(14)),
-                              child: Column(
-                                children: [
-                                  Text('${d.day}', style: context.tt.titleMedium),
-                                  Text(Fmt.weekdayShort(d), style: context.tt.labelSmall),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 14),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(h.holidayName ?? 'Holiday', style: context.tt.titleSmall),
-                                  Text(
-                                    [
-                                      if (h.holidayType != null) Fmt.humanize(h.holidayType!),
-                                      if (h.payType != null) Fmt.humanize(h.payType!),
-                                    ].join(' · '),
-                                    style: context.tt.bodySmall,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (h.isOptional) const StatusChip(status: 'OPTIONAL', label: 'Optional', kind: StatusKind.info, dense: true),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              }
-              return ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                children: children,
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}

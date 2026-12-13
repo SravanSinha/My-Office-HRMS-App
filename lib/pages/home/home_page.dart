@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/dashboard_model.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/auth_service.dart';
 import '../../services/dashboard_service.dart';
 import '../../services/team_service.dart';
@@ -20,6 +21,9 @@ import '../inbox/notifications_page.dart';
 import '../projects/projects_page.dart';
 import '../reimbursements/reimbursements_page.dart';
 import '../search/search_page.dart';
+import '../settings/settings_page.dart' show showOrganizationDetails;
+import '../../widgets/app_drawer.dart' show OrgLogo;
+import 'home_sheets.dart';
 import '../team/team_overview_page.dart';
 
 /// Home tab. ONE call (`reports/dashboard/`) fills everything; the server
@@ -91,6 +95,7 @@ class _HomePageState extends State<HomePage> {
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: Colors.transparent,
+      floatingActionButton: d != null && d.celebrations.count > 0 ? _CelebrationFab(data: d.celebrations) : null,
       body: Stack(
         children: [
           LogoRefresh(
@@ -103,13 +108,13 @@ class _HomePageState extends State<HomePage> {
                 SliverToBoxAdapter(child: _HomeHeader(today: d?.today, brand: brand)),
                 SliverToBoxAdapter(
                   child: Transform.translate(
-                    offset: Offset(0, brand ? -26 : 0),
+                    offset: Offset(0, brand ? -24 : 0),
                     child: Container(
                       decoration: BoxDecoration(
                         color: p.ground,
                         borderRadius: brand ? const BorderRadius.vertical(top: Radius.circular(AppRadius.xl)) : null,
                       ),
-                      padding: EdgeInsets.only(top: brand ? 16 : 4),
+                      padding: const EdgeInsets.only(top: 14),
                       child: _body(context, d),
                     ),
                   ),
@@ -149,7 +154,7 @@ class _HomePageState extends State<HomePage> {
       const _QuickActions(),
       if (d.work != null) _MyWork(work: d.work!),
       if (d.balances.isNotEmpty || d.recentLeaves.isNotEmpty) _LeaveSection(balances: d.balances, recent: d.recentLeaves),
-      if (d.holidays.isNotEmpty || d.celebrations.count > 0) _UpcomingSection(holidays: d.holidays, celebrations: d.celebrations),
+      if (d.holidays.isNotEmpty) _UpcomingSection(holidays: d.holidays),
       if (d.announcements.isNotEmpty) _AnnouncementsSection(items: d.announcements),
     ];
     return Padding(
@@ -183,9 +188,7 @@ class _HomeHeader extends StatelessWidget {
     final top = MediaQuery.paddingOf(context).top;
     final user = AuthService.instance.user;
     final first = (user?.fullName ?? '').trim().split(' ').first;
-    final now = DateTime.now();
     final fg = brand ? Colors.white : p.textPrimary;
-    final sub = brand ? Colors.white.withValues(alpha: 0.82) : p.textMuted;
     final shift = today?.shift;
     return HeaderScope(
       onBrand: brand,
@@ -196,7 +199,9 @@ class _HomeHeader extends StatelessWidget {
           children: [
             HeaderRibbon(color: brand ? Colors.white.withValues(alpha: 0.14) : p.primary.withValues(alpha: 0.08), top: top - 10, width: 280),
             Padding(
-              padding: EdgeInsets.fromLTRB(16, top + 8, 16, brand ? 46 : 14),
+              // Brand: the colour ends 16px below the shift chip (the card
+              // overlaps by 24). Both styles leave the same gap to the card.
+              padding: EdgeInsets.fromLTRB(16, top + 8, 16, brand ? 40 : 16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -219,12 +224,9 @@ class _HomeHeader extends StatelessWidget {
                       NotificationBell(onBrand: brand),
                     ],
                   ),
-                  const SizedBox(height: 18),
-                  Text(
-                    '${Fmt.weekdayShort(now)}, ${Fmt.date(now)}'.toUpperCase(),
-                    style: context.tt.labelSmall!.copyWith(color: sub, letterSpacing: 1.1, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 16),
+                  const _OrgLine(),
+                  const SizedBox(height: 6),
                   Text(
                     first.isEmpty ? tr(Fmt.greeting()) : '${tr(Fmt.greeting())}, $first',
                     maxLines: 1,
@@ -259,6 +261,54 @@ class _HomeHeader extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Organization logo and name above the greeting. Tapping opens the
+/// organization details; the arrow only shows for multi-organization users.
+class _OrgLine extends StatelessWidget {
+  const _OrgLine();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final brand = HeaderScope.maybeOf(context)?.onBrand ?? false;
+    return ListenableBuilder(
+      listenable: AuthService.instance,
+      builder: (context, _) {
+        final auth = AuthService.instance;
+        final org = auth.selectedOrganization;
+        if (org == null) return const SizedBox.shrink();
+        final multi = auth.organizations.length > 1;
+        final color = brand ? Colors.white : p.textSecondary;
+        return GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => showOrganizationDetails(context),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(7),
+                  border: Border.all(color: brand ? Colors.white.withValues(alpha: 0.5) : p.hairline),
+                ),
+                child: OrgLogo(name: org.name, url: org.logoUrl, size: 22),
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  org.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.labelLarge!.copyWith(color: color, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (multi) Icon(Icons.expand_more_rounded, size: 18, color: color),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -454,7 +504,7 @@ class _PunchCardState extends State<_PunchCard> {
       center = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.fingerprint_rounded, size: 30, color: p.orange),
+          Icon(Icons.face_unlock_rounded, size: 30, color: p.orange),
           Text(tr('Not in'), style: context.tt.labelSmall),
         ],
       );
@@ -534,7 +584,7 @@ class _PunchCardState extends State<_PunchCard> {
           const SizedBox(height: 14),
           GradientButton(
             label: button,
-            icon: Icons.fingerprint_rounded,
+            icon: Icons.face_unlock_rounded,
             height: 44,
             onPressed: () => ShellController.instance.goTo(NavTab.attendance),
           ),
@@ -649,6 +699,8 @@ class _MonthRings extends StatelessWidget {
             child: Row(
               children: [
                 Text(tr('This month'), style: context.tt.titleSmall),
+                const Spacer(),
+                Text(tr('Tap for details'), style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
               ],
             ),
           ),
@@ -656,19 +708,19 @@ class _MonthRings extends StatelessWidget {
             final rings = <Widget>[
               if (m != null)
                 ring('Attendance', attendance, p.success, Text('${(attendance * 100).round()}%', style: big),
-                    () => ShellController.instance.goTo(NavTab.attendance)),
+                    () => showAttendanceMonthSheet(context, m)),
               if (data.balances.isNotEmpty)
                 ring('Leave left', allocated <= 0 ? 0 : available / allocated, p.primary, Text(Fmt.days(available).split(' ').first, style: big),
-                    () => ShellController.instance.goTo(NavTab.leave)),
+                    () => showLeaveBalanceSheet(context, data.balances, data.recentLeaves)),
               if (data.work != null)
                 ring('Tasks due', tasks.isEmpty ? 1 : 1 - overdue / tasks.length, overdue > 0 ? p.danger : p.violet, Text('${tasks.length}', style: big),
-                    () => pushPage(context, const ProjectsPage(initialTab: 1))),
+                    () => showTasksSheet(context, tasks)),
               if (m != null && m.lateDays > 0)
                 ring('Late days', counted == 0 ? 0 : m.lateDays / counted, p.warning, Text('${m.lateDays}', style: big),
-                    () => ShellController.instance.goTo(NavTab.attendance)),
+                    () => showAttendanceMonthSheet(context, m)),
               if (m != null && m.overtimeHours > 0)
                 ring('Overtime', 1, p.info, Text(m.overtimeHours.toStringAsFixed(m.overtimeHours % 1 == 0 ? 0 : 1), style: big),
-                    () => ShellController.instance.goTo(NavTab.attendance)),
+                    () => showAttendanceMonthSheet(context, m)),
             ];
             // Spread evenly when they fit; scroll sideways when there are more.
             if (rings.length * 88 <= box.maxWidth) {
@@ -992,68 +1044,16 @@ class _LeaveSection extends StatelessWidget {
 // =============================================================================
 
 class _UpcomingSection extends StatelessWidget {
-  const _UpcomingSection({required this.holidays, required this.celebrations});
+  const _UpcomingSection({required this.holidays});
   final List<DashHoliday> holidays;
-  final DashCelebrations celebrations;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final people = [...celebrations.birthdays, ...celebrations.anniversaries];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SectionHeader(title: tr('Upcoming'), action: tr('Calendar'), onAction: () => pushPage(context, const CalendarPage())),
-        if (people.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: GlassCard(
-              onTap: () => showAppSheet<void>(
-                context,
-                title: tr('Celebrations today'),
-                subtitle: Fmt.date(DateTime.now()),
-                builder: (_) => _CelebrationSheet(data: celebrations),
-              ),
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 30.0 * math.min(3, people.length) + 14,
-                    height: 44,
-                    child: Stack(
-                      children: [
-                        for (var i = 0; i < math.min(3, people.length); i++)
-                          Positioned(
-                            left: 30.0 * i,
-                            child: Container(
-                              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: p.surface, width: 2)),
-                              child: AppAvatar(name: people[i].name, imageUrl: people[i].photoUrl, size: 40),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(tr('Celebrations today'), style: context.tt.titleSmall),
-                        Text(
-                          [
-                            if (celebrations.birthdays.isNotEmpty) '${celebrations.birthdays.length} ${tr('Birthdays').toLowerCase()}',
-                            if (celebrations.anniversaries.isNotEmpty) '${celebrations.anniversaries.length} ${tr('Work anniversaries').toLowerCase()}',
-                          ].join(' · '),
-                          style: context.tt.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.cake_rounded, color: Color(0xFFE9579A)),
-                ],
-              ),
-            ),
-          ),
         if (holidays.isNotEmpty)
           _Expandable(
             total: holidays.length,
@@ -1260,6 +1260,101 @@ class _ExpandableState extends State<_Expandable> {
             ),
           ),
       ],
+    );
+  }
+}
+
+
+/// Floating celebrations button (birthdays and work anniversaries today).
+/// Shows the count until opened once today, then shrinks to a small dot.
+class _CelebrationFab extends StatefulWidget {
+  const _CelebrationFab({required this.data});
+  final DashCelebrations data;
+
+  @override
+  State<_CelebrationFab> createState() => _CelebrationFabState();
+}
+
+class _CelebrationFabState extends State<_CelebrationFab> {
+  bool _seen = false;
+
+  String get _key {
+    final n = DateTime.now();
+    return 'celebrations_seen_${n.year}-${n.month}-${n.day}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((prefs) {
+      if (mounted) setState(() => _seen = prefs.getBool(_key) ?? false);
+    });
+  }
+
+  Future<void> _open() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_key, true);
+    if (!mounted) return;
+    setState(() => _seen = true);
+    await showAppSheet<void>(
+      context,
+      title: tr('Celebrations today'),
+      subtitle: Fmt.date(DateTime.now()),
+      builder: (_) => _CelebrationSheet(data: widget.data),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    const pink = Color(0xFFE9579A);
+    final size = _seen ? 44.0 : 54.0;
+    return Tooltip(
+      message: tr('Celebrations today'),
+      child: PressScale(
+        onTap: _open,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            color: p.surface,
+            shape: BoxShape.circle,
+            border: Border.all(color: pink.withValues(alpha: 0.35), width: 1.5),
+            boxShadow: [BoxShadow(color: pink.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))],
+          ),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Center(child: Icon(Icons.cake_rounded, size: _seen ? 20 : 24, color: pink)),
+              Positioned(
+                top: -2,
+                right: -2,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: _seen
+                      ? Container(
+                          key: const ValueKey('dot'),
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(color: pink, shape: BoxShape.circle, border: Border.all(color: p.surface, width: 2)),
+                        )
+                      : Container(
+                          key: const ValueKey('count'),
+                          constraints: const BoxConstraints(minWidth: 20),
+                          height: 20,
+                          padding: const EdgeInsets.symmetric(horizontal: 5),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.surface, width: 2)),
+                          child: Text('${widget.data.count}', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                        ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

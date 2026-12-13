@@ -111,7 +111,7 @@ class _PunchTabState extends State<PunchTab> {
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.fingerprint_rounded,
+                            Icon(Icons.face_unlock_rounded,
                                 size: 58, color: p.onPrimary),
                             const SizedBox(height: 4),
                             Text(label,

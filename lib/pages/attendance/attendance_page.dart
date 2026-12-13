@@ -370,19 +370,21 @@ class _PunchSheetState extends State<_PunchSheet> {
 }
 
 /// Opens the correction form. Returns the backend success message, or null.
-Future<String?> showCorrectionSheet(BuildContext context,
-    {AttendanceRecord? record}) {
+Future<String?> showCorrectionSheet(BuildContext context, {AttendanceRecord? record, DateTime? missedDate}) {
   return showAppSheet<String>(
     context,
     title: 'Request correction',
     subtitle: 'An admin reviews it before your attendance changes',
-    builder: (_) => _CorrectionForm(record: record),
+    builder: (_) => _CorrectionForm(record: record, missedDate: missedDate),
   );
 }
 
 class _CorrectionForm extends StatefulWidget {
-  const _CorrectionForm({this.record});
+  const _CorrectionForm({this.record, this.missedDate});
   final AttendanceRecord? record;
+
+  /// Opens straight in "missed day" mode for this date (from the calendar).
+  final DateTime? missedDate;
 
   @override
   State<_CorrectionForm> createState() => _CorrectionFormState();
@@ -425,6 +427,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
   @override
   void initState() {
     super.initState();
+    if (widget.missedDate != null) {
+      _missed = true;
+      _missedDate = widget.missedDate;
+    }
     _rec = widget.record;
     if (_rec == null) {
       final now = DateTime.now();

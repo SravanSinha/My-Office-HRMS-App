@@ -23,7 +23,10 @@ StatusKind optionalKind(String? status) {
 
 /// Optional (floating) holidays: pick from the list, within the yearly quota.
 class OptionalHolidaysPage extends StatefulWidget {
-  const OptionalHolidaysPage({super.key});
+  const OptionalHolidaysPage({super.key, this.embedded = false});
+
+  /// Inside the Holidays page: no page header of its own.
+  final bool embedded;
 
   @override
   State<OptionalHolidaysPage> createState() => _OptionalHolidaysPageState();
@@ -79,10 +82,7 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now().year;
-    return PageScaffold(
-      title: 'Optional holidays',
-      subtitle: 'Choose the festivals you take off',
-      child: Column(
+    final body = Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
@@ -100,7 +100,12 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
           const SizedBox(height: 10),
           Expanded(child: _tab == 0 ? _available() : _mine()),
         ],
-      ),
+      );
+    if (widget.embedded) return body;
+    return PageScaffold(
+      title: 'Optional holidays',
+      subtitle: 'Choose the festivals you take off',
+      child: body,
     );
   }
 

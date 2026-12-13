@@ -2,9 +2,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../models/attendance_model.dart';
 import '../../../services/attendance_service.dart';
 import '../../../widgets/common_widgets.dart';
+import '../../../widgets/filter_sheet.dart';
 import 'attendance_common.dart';
 
 // =============================================================================
@@ -18,7 +20,7 @@ class CorrectionsTab extends StatefulWidget {
 }
 
 class _CorrectionsTabState extends State<CorrectionsTab> {
-  String _status = 'ALL';
+  FilterValue _filter = const FilterValue();
   int _epoch = 0;
   int? _withdrawingId;
 
@@ -36,29 +38,46 @@ class _CorrectionsTabState extends State<CorrectionsTab> {
     }
   }
 
-  static const _filters = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'PENDING', label: 'Pending'),
-    PickerOption(value: 'APPLIED', label: 'Applied'),
-    PickerOption(value: 'APPROVED', label: 'Approved'),
-    PickerOption(value: 'REJECTED', label: 'Rejected'),
-  ];
+  static const _statusGroup = FilterGroup(
+    key: 'status',
+    title: 'Status',
+    options: [
+      PickerOption(value: 'PENDING', label: 'Pending'),
+      PickerOption(value: 'APPLIED', label: 'Applied'),
+      PickerOption(value: 'APPROVED', label: 'Approved'),
+      PickerOption(value: 'REJECTED', label: 'Rejected'),
+    ],
+  );
+
+  Future<void> _openFilter() async {
+    final v = await showFilterSheet(context, groups: const [_statusGroup], initial: _filter);
+    if (v != null && mounted) setState(() => _filter = v);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
-        FilterChipsRow<String>(
-            options: _filters,
-            selected: _status,
-            onSelected: (v) => setState(() => _status = v)),
-        const SizedBox(height: 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _filter.count == 0 ? tr('All requests') : '${tr('Filtered')} · ${_filter.count}',
+                  style: context.tt.titleSmall,
+                ),
+              ),
+              FilterAction(count: _filter.count, onTap: _openFilter),
+            ],
+          ),
+        ),
         Expanded(
           child: ApiLoader<List<AttendanceCorrection>>(
-            reloadKey: '$_status|$_epoch',
-            loader: () => AttendanceService.instance
-                .corrections(status: _status == 'ALL' ? null : _status),
-            builder: (context, list, refresh) {
+            reloadKey: '${_filter['status']}|$_epoch',
+            loader: () => AttendanceService.instance.corrections(status: _filter['status']),
+            builder: (context, all, refresh) {
+              final list = all.where((c) => _filter.matchesDate(c.workDate ?? c.createdAt)).toList();
               if (list.isEmpty) {
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),

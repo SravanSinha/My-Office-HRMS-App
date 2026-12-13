@@ -25,7 +25,7 @@ class OfficeApp extends StatelessWidget {
   const OfficeApp({super.key});
 
   static void registerChrome() {
-    PageScaffold.drawer = () => const AppDrawer();
+    PageScaffold.drawer = (activeId) => AppDrawer(activeId: activeId);
     PageScaffold.searchPage = () => const MenuSearchPage();
     PageScaffold.bell = (onBrand) => NotificationBell(onBrand: onBrand);
   }

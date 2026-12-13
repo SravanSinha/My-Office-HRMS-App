@@ -9,7 +9,6 @@ import '../pages/exit/resignation_page.dart';
 import '../pages/gate_pass/gate_pass_page.dart';
 import '../pages/helpdesk/helpdesk_page.dart';
 import '../pages/holidays/holiday_calendar_page.dart';
-import '../pages/holidays/optional_holidays_page.dart';
 import '../pages/id_card/id_card_page.dart';
 import '../pages/loans/loans_page.dart';
 import '../pages/payroll/salary_structure_page.dart';
@@ -40,6 +39,7 @@ class MenuEntry {
     this.tab,
     this.managerOnly = false,
     this.keywords = '',
+    this.inSidebar = true,
   });
   final String id;
   final String section;
@@ -53,6 +53,17 @@ class MenuEntry {
   final bool managerOnly;
   final String keywords;
 
+  /// False for pages folded into another page: Search still finds them.
+  final bool inSidebar;
+
+  /// The sidebar row to highlight for an entry folded into another page.
+  String? get parentId => const {
+        'optional_holidays': 'calendar',
+        'shift_swaps': 'shifts',
+        'salary': 'payslips',
+        'activity': 'settings',
+      }[id];
+
   /// Opens the destination (closing the sidebar first if it is open).
   void open(BuildContext context) {
     if (tab != null) {
@@ -60,7 +71,7 @@ class MenuEntry {
     } else if (id == 'approvals') {
       ShellController.instance.openApprovals();
     } else if (page != null) {
-      openFromMenu(context, page!());
+      openFromMenu(context, page!(), id: inSidebar ? id : parentId);
     }
   }
 }
@@ -71,7 +82,7 @@ const List<String> menuSections = [
   'Leave and holidays',
   'Pay and benefits',
   'Work',
-  'Support and workplace',
+  'Workplace',
   'My team',
   'Account',
 ];
@@ -79,13 +90,13 @@ const List<String> menuSections = [
 List<MenuEntry> menuEntries() => [
       const MenuEntry(id: 'attendance', section: 'Time and attendance', icon: Icons.fingerprint_rounded, title: 'Attendance', subtitle: 'Punch, history, corrections', tab: NavTab.attendance, keywords: 'punch selfie correction missed'),
       MenuEntry(id: 'shifts', section: 'Time and attendance', icon: Icons.schedule_rounded, title: 'My shifts', subtitle: 'Shift timings and grace periods', page: () => const MyShiftsPage(), keywords: 'roster timing'),
-      MenuEntry(id: 'shift_swaps', section: 'Time and attendance', icon: Icons.swap_horiz_rounded, title: 'Shift swaps', subtitle: 'Swap a shift with a colleague', page: () => const ShiftSwapsPage(), keywords: 'exchange'),
+      MenuEntry(id: 'shift_swaps', section: 'Time and attendance', icon: Icons.swap_horiz_rounded, title: 'Shift swaps', subtitle: 'Swap a shift with a colleague', page: () => const ShiftSwapsPage(), keywords: 'exchange', inSidebar: false),
       MenuEntry(id: 'gate_pass', section: 'Time and attendance', icon: Icons.door_front_door_outlined, title: 'Gate pass', subtitle: 'Step out during work hours', page: () => const GatePassPage(), keywords: 'outing exit pass'),
       const MenuEntry(id: 'leave', section: 'Leave and holidays', icon: Icons.event_available_rounded, title: 'Leave', subtitle: 'Balances, apply, history, comp off', tab: NavTab.leave, keywords: 'holiday vacation sick casual comp off'),
-      MenuEntry(id: 'calendar', section: 'Leave and holidays', icon: Icons.calendar_month_rounded, title: 'Holiday calendar', subtitle: 'Working days, weekly offs, holidays', page: () => const CalendarPage(), keywords: 'festival weekly off'),
-      MenuEntry(id: 'optional_holidays', section: 'Leave and holidays', icon: Icons.celebration_outlined, title: 'Optional holidays', subtitle: 'Choose your festival days off', page: () => const OptionalHolidaysPage(), keywords: 'festival'),
+      MenuEntry(id: 'calendar', section: 'Leave and holidays', icon: Icons.calendar_month_rounded, title: 'Holidays', subtitle: 'Holiday calendar and optional holidays', page: () => const CalendarPage(), keywords: 'festival weekly off holiday calendar optional'),
+      MenuEntry(id: 'optional_holidays', section: 'Leave and holidays', icon: Icons.celebration_outlined, title: 'Optional holidays', subtitle: 'Choose your festival days off', page: () => const CalendarPage(initialTab: 1), keywords: 'festival', inSidebar: false),
       const MenuEntry(id: 'payslips', section: 'Pay and benefits', icon: Icons.receipt_long_rounded, title: 'Payslips', subtitle: 'Monthly payslips and PDF', tab: NavTab.payroll, keywords: 'salary slip pay'),
-      MenuEntry(id: 'salary', section: 'Pay and benefits', icon: Icons.account_balance_rounded, title: 'Salary structure', subtitle: 'CTC and monthly gross', page: () => const SalaryStructurePage(), keywords: 'ctc gross package'),
+      MenuEntry(id: 'salary', section: 'Pay and benefits', icon: Icons.account_balance_rounded, title: 'Salary structure', subtitle: 'CTC and monthly gross', page: () => const SalaryStructurePage(), keywords: 'ctc gross package', inSidebar: false),
       MenuEntry(id: 'reimbursements', section: 'Pay and benefits', icon: Icons.request_quote_outlined, title: 'Reimbursements', subtitle: 'Claim money you paid', page: () => const ReimbursementsPage(), keywords: 'expense claim bill receipt'),
       MenuEntry(id: 'loans', section: 'Pay and benefits', icon: Icons.savings_outlined, title: 'Loans and advances', subtitle: 'Request money, track recovery', page: () => const LoansPage(), keywords: 'advance emi'),
       MenuEntry(id: 'bonus', section: 'Pay and benefits', icon: Icons.card_giftcard_rounded, title: 'Bonus', subtitle: 'Balance and payouts', page: () => const BonusPage(), keywords: 'incentive'),
@@ -93,15 +104,15 @@ List<MenuEntry> menuEntries() => [
       MenuEntry(id: 'projects', section: 'Work', icon: Icons.folder_open_rounded, title: 'Projects and tasks', subtitle: 'My projects, tasks and chat', page: () => const ProjectsPage(), keywords: 'task chat'),
       MenuEntry(id: 'worklog', section: 'Work', icon: Icons.menu_book_rounded, title: 'Work diary', subtitle: 'Log the work you did each day', page: () => const WorkDiaryPage(), keywords: 'worklog timesheet hours'),
       MenuEntry(id: 'announcements', section: 'Work', icon: Icons.campaign_outlined, title: 'Announcements', subtitle: 'News from your organization', page: () => const AnnouncementsPage(), keywords: 'news notice'),
-      MenuEntry(id: 'helpdesk', section: 'Support and workplace', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track tickets', page: () => const HelpdeskPage(), keywords: 'ticket support issue'),
-      MenuEntry(id: 'assets', section: 'Support and workplace', icon: Icons.laptop_mac_rounded, title: 'My assets', subtitle: 'Equipment issued to you', page: () => const MyAssetsPage(), keywords: 'laptop device'),
-      MenuEntry(id: 'visitors', section: 'Support and workplace', icon: Icons.badge_outlined, title: 'My visitors', subtitle: 'Visitors you are hosting', page: () => const MyVisitorsPage(), keywords: 'guest'),
-      MenuEntry(id: 'id_card', section: 'Support and workplace', icon: Icons.qr_code_2_rounded, title: 'My ID card', subtitle: 'Digital employee badge', page: () => const EmployeeIdCardPage(), keywords: 'badge barcode identity'),
+      MenuEntry(id: 'helpdesk', section: 'Workplace', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track tickets', page: () => const HelpdeskPage(), keywords: 'ticket support issue'),
+      MenuEntry(id: 'assets', section: 'Workplace', icon: Icons.laptop_mac_rounded, title: 'My assets', subtitle: 'Equipment issued to you', page: () => const MyAssetsPage(), keywords: 'laptop device'),
+      MenuEntry(id: 'visitors', section: 'Workplace', icon: Icons.badge_outlined, title: 'My visitors', subtitle: 'Visitors you are hosting', page: () => const MyVisitorsPage(), keywords: 'guest'),
+      MenuEntry(id: 'id_card', section: 'Workplace', icon: Icons.qr_code_2_rounded, title: 'My ID card', subtitle: 'Digital employee badge', page: () => const EmployeeIdCardPage(), keywords: 'badge barcode identity'),
       MenuEntry(id: 'my_team', section: 'My team', icon: Icons.groups_rounded, title: 'Team overview', subtitle: 'Today\'s status of your reportees', page: () => const MyTeamPage(), managerOnly: true, keywords: 'reportees'),
-      const MenuEntry(id: 'approvals', section: 'My team', icon: Icons.fact_check_outlined, title: 'Team approvals', subtitle: 'Requests waiting for you', managerOnly: true, keywords: 'approve reject requests'),
+      const MenuEntry(id: 'approvals', section: 'My team', icon: Icons.fact_check_outlined, title: 'Approvals', subtitle: 'Requests waiting for you', managerOnly: true, keywords: 'approve reject requests'),
       MenuEntry(id: 'profile', section: 'Account', icon: Icons.person_outline_rounded, title: 'My profile', subtitle: 'Personal, job and bank details', page: () => const ProfilePage(), keywords: 'documents bank'),
       MenuEntry(id: 'settings', section: 'Account', icon: Icons.settings_outlined, title: 'Settings', subtitle: 'Theme, language, app lock', page: () => const SettingsPage(), keywords: 'theme language password lock'),
-      MenuEntry(id: 'activity', section: 'Account', icon: Icons.history_rounded, title: 'Activity log', subtitle: 'Sign-ins and changes', page: () => const SignInActivityPage(), keywords: 'audit login'),
+      MenuEntry(id: 'activity', section: 'Account', icon: Icons.history_rounded, title: 'Activity log', subtitle: 'Sign-ins and changes', page: () => const SignInActivityPage(), keywords: 'audit login', inSidebar: false),
       MenuEntry(id: 'exit', section: 'Account', icon: Icons.logout_rounded, title: 'Resignation', subtitle: 'Submit and track your resignation', page: () => const ExitPage(), keywords: 'exit resign settlement'),
     ];
 
@@ -151,7 +162,7 @@ class AppDrawer extends StatelessWidget {
             final user = auth.user;
             final org = auth.selectedOrganization;
             final manager = TeamService.instance.isManager;
-            final entries = menuEntries().where((e) => manager || !e.managerOnly).toList();
+            final entries = menuEntries().where((e) => e.inSidebar && (manager || !e.managerOnly)).toList();
             final onPageFromMenu = activeId != null;
             String? active = activeId;
             if (!onPageFromMenu) {
@@ -170,12 +181,12 @@ class AppDrawer extends StatelessWidget {
                   canSwitch: auth.organizations.length > 1,
                   onProfile: () => _go(context, () {
                     final ctx = appNavigatorKey.currentContext;
-                    if (ctx != null) openFromMenu(ctx, const ProfilePage());
+                    if (ctx != null) openFromMenu(ctx, const ProfilePage(), id: 'profile');
                   }),
                   onOrg: () => _go(context, () {
                     final ctx = appNavigatorKey.currentContext;
                     if (ctx == null) return;
-                    auth.organizations.length > 1 ? showOrganizationPicker(ctx) : showOrganizationDetails(ctx);
+                    showOrganizationDetails(ctx);
                   }),
                 ),
                 Expanded(

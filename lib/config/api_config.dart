@@ -32,6 +32,7 @@ class ApiConfig {
 
   /// Change password while signed in (Settings > Security).
   static const String changePassword = 'accounts/change-password/';
+  static const String organizationDetail = 'accounts/organization/detail/';
 
   // ---------------------------------------------------------------- dashboard
   static const String dashboard = 'reports/dashboard/';
@@ -43,6 +44,8 @@ class ApiConfig {
   static const String punch = 'attendance/punch/';
   static const String myAttendance = 'attendance/my-attendance/';
   static const String attendanceDetail = 'attendance/detail/';
+  /// Day-by-day grid (scope self) for the attendance and holiday calendars.
+  static const String attendanceRegister = 'attendance/register/list/';
   static const String correctionCreate = 'attendance/corrections/create/';
   static const String correctionList = 'attendance/corrections/list/';
   static const String correctionMissedDay = 'attendance/corrections/missed-day/';

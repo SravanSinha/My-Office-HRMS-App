@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/attachments.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/period_picker.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
@@ -25,26 +26,29 @@ class _PayrollPageState extends State<PayrollPage> {
 
   int _monthOf(Payslip s) => (s.periodEnd ?? s.periodStart)?.month ?? 0;
 
-  Future<void> _pickYear(List<int> years, int current) async {
-    final y = await showAppSheet<int>(
+  Future<void> _pickPeriod(List<Payslip> all, int year) async {
+    final counts = <int, int>{};
+    for (final s in all) {
+      if (s.year != 0) counts.update(s.year, (v) => v + 1, ifAbsent: () => 1);
+    }
+    final years = counts.keys.toList()..sort();
+    final has = {for (final s in all) '${s.year}-${_monthOf(s)}'};
+    final pick = await showPeriodPicker(
       context,
-      title: tr('Select year'),
-      builder: (ctx) => Column(
-        children: [
-          for (final y in years)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('$y', style: ctx.tt.titleSmall),
-              trailing: y == current ? Icon(Icons.check_rounded, color: ctx.pal.primary) : null,
-              onTap: () => Navigator.of(ctx).pop(y),
-            ),
-        ],
-      ),
+      initial: PeriodPick(year, _month),
+      years: years,
+      yearCounts: counts,
+      countLabel: 'slips',
+      allowAllMonths: true,
+      enabled: (y, m) => has.contains('$y-$m'),
+      marked: (y, m) => has.contains('$y-$m'),
     );
-    if (y != null) setState(() {
-      _year = y;
-      _month = null;
-    });
+    if (pick != null && mounted) {
+      setState(() {
+        _year = pick.year;
+        _month = pick.month;
+      });
+    }
   }
 
   @override
@@ -63,7 +67,6 @@ class _PayrollPageState extends State<PayrollPage> {
           final yearList = years.toList()..sort((a, b) => b.compareTo(a));
           final year = _year != null && yearList.contains(_year) ? _year : (yearList.isEmpty ? null : yearList.first);
           final ofYear = all.where((s) => year == null || s.year == year).toList();
-          final monthsWithSlip = {for (final s in ofYear) _monthOf(s)};
           final shown = ofYear.where((s) => _month == null || _monthOf(s) == _month).toList();
           const h = EdgeInsets.symmetric(horizontal: 16);
           return ListView(
@@ -83,7 +86,7 @@ class _PayrollPageState extends State<PayrollPage> {
                     Expanded(child: Text(tr('Payslips'), style: context.tt.titleMedium)),
                     if (year != null)
                       PressScale(
-                        onTap: yearList.length > 1 ? () => _pickYear(yearList, year) : null,
+                        onTap: () => _pickPeriod(all, year),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                           decoration: BoxDecoration(
@@ -94,10 +97,15 @@ class _PayrollPageState extends State<PayrollPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.calendar_today_rounded, size: 14, color: p.primary),
+                              Icon(Icons.calendar_month_rounded, size: 15, color: p.primary),
                               const SizedBox(width: 6),
-                              Text('$year', style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w700)),
-                              if (yearList.length > 1) Icon(Icons.expand_more_rounded, size: 18, color: p.primary),
+                              Text(
+                                _month == null ? '$year · ${tr('All months')}' : shortMonthYear(DateTime(year, _month!)),
+                                maxLines: 1,
+                                softWrap: false,
+                                style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w700),
+                              ),
+                              Icon(Icons.expand_more_rounded, size: 18, color: p.primary),
                             ],
                           ),
                         ),
@@ -105,19 +113,6 @@ class _PayrollPageState extends State<PayrollPage> {
                   ],
                 ),
               ),
-              if (ofYear.isNotEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  child: FilterChipsRow<int>(
-                    options: [
-                      PickerOption(value: 0, label: tr('All')),
-                      for (var m = 12; m >= 1; m--)
-                        if (monthsWithSlip.contains(m)) PickerOption(value: m, label: Fmt.monthShort(m)),
-                    ],
-                    selected: _month ?? 0,
-                    onSelected: (v) => setState(() => _month = v == 0 ? null : v),
-                  ),
-                ),
               if (shown.isEmpty)
                 const SizedBox(
                   height: 260,

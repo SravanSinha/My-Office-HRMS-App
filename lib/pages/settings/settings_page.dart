@@ -5,6 +5,7 @@ import '../../core/navigation.dart';
 import '../../core/permissions/permission_service.dart';
 import '../../core/security/app_lock_service.dart';
 import '../../core/theme/app_theme.dart';
+import '../../models/organization_model.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/app_drawer.dart' show OrgLogo;
 import '../../widgets/common_widgets.dart';
@@ -13,49 +14,143 @@ import 'activity_log_page.dart';
 import 'appearance_page.dart';
 import 'change_password_page.dart';
 
-/// Shows the selected organization's details (and a switch option when the user has several).
+/// The organization sheet: large logo and name, the details in one grouped
+/// card, and (for multi-organization users) a radio list to switch.
 Future<void> showOrganizationDetails(BuildContext context) async {
   final auth = AuthService.instance;
   final o = auth.selectedOrganization;
   if (o == null) return;
-  final multi = auth.organizations.length > 1;
-  final switchRequested = await showAppSheet<bool>(
+  final picked = await showAppSheet<int>(
     context,
-    title: o.name,
-    subtitle: o.code.isNotEmpty ? o.code : null,
-    builder: (ctx) => Column(
+    title: tr('Organization'),
+    builder: (ctx) => _OrgSheet(org: o),
+  );
+  if (picked == null) return;
+  final org = auth.organizations.where((x) => x.id == picked).firstOrNull;
+  if (org != null && org.id != auth.selectedOrganization?.id) {
+    await auth.selectOrganization(org);
+    DataRefresh.instance.bump();
+  }
+}
+
+class _OrgSheet extends StatefulWidget {
+  const _OrgSheet({required this.org});
+  final OrganizationModel org;
+
+  @override
+  State<_OrgSheet> createState() => _OrgSheetState();
+}
+
+class _OrgSheetState extends State<_OrgSheet> {
+  late OrganizationModel _o = widget.org;
+
+  @override
+  void initState() {
+    super.initState();
+    AuthService.instance.organizationDetail(widget.org.id).then((r) {
+      if (mounted && r.ok && r.data != null) setState(() => _o = r.data!);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final auth = AuthService.instance;
+    final o = _o;
+    final subtitle = [o.code, o.industry].where((e) => e.isNotEmpty).join(' · ');
+    final rows = <(IconData, String, String)>[
+      if (o.legalName.isNotEmpty) (Icons.gavel_rounded, 'Legal name', o.legalName),
+      if ((o.address.isNotEmpty ? o.address : o.location).isNotEmpty) (Icons.place_outlined, 'Address', o.address.isNotEmpty ? o.address : o.location),
+      if (o.email.isNotEmpty) (Icons.mail_outline_rounded, 'Email', o.email),
+      if (o.phone.isNotEmpty) (Icons.call_outlined, 'Phone', o.phone),
+      if (o.website.isNotEmpty) (Icons.language_rounded, 'Website', o.website),
+      if (o.businessType.isNotEmpty) (Icons.business_center_outlined, 'Business type', Fmt.humanize(o.businessType)),
+      if (o.gstNumber.isNotEmpty) (Icons.receipt_long_outlined, 'GST', o.gstNumber),
+    ];
+    return Column(
       mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Center(child: AppAvatar(name: o.name, imageUrl: o.logoUrl, size: 72)),
-        const SizedBox(height: 16),
-        GlassCard(
-          child: Column(
-            children: [
-              InfoRow(label: 'Organization', value: o.name, icon: Icons.apartment_rounded),
-              InfoRow(label: 'Legal name', value: o.legalName.isEmpty ? null : o.legalName, icon: Icons.gavel_rounded),
-              InfoRow(label: 'Code', value: o.code.isEmpty ? null : o.code, icon: Icons.tag_rounded),
-              InfoRow(label: 'Business type', value: o.businessType.isEmpty ? null : o.businessType, icon: Icons.business_center_rounded),
-              InfoRow(label: 'Industry', value: o.industry.isEmpty ? null : o.industry, icon: Icons.category_rounded),
-              InfoRow(label: 'Email', value: o.email.isEmpty ? null : o.email, icon: Icons.mail_outline_rounded),
-              InfoRow(label: 'Phone', value: o.phone.isEmpty ? null : o.phone, icon: Icons.call_outlined),
-              InfoRow(label: 'Website', value: o.website.isEmpty ? null : o.website, icon: Icons.language_rounded),
-              InfoRow(label: 'Location', value: o.location.isEmpty ? null : o.location, icon: Icons.place_outlined),
-            ],
+        Center(
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, 10))],
+            ),
+            child: OrgLogo(name: o.name, url: o.logoUrl, size: 72),
           ),
         ),
-        if (multi) ...[
-          const SizedBox(height: 14),
-          SoftButton(
-            label: 'Switch organization',
-            icon: Icons.swap_horiz_rounded,
-            onPressed: () => Navigator.of(ctx).pop(true),
+        const SizedBox(height: 12),
+        Text(o.name, textAlign: TextAlign.center, style: context.tt.titleLarge!.copyWith(fontWeight: FontWeight.w800)),
+        if (subtitle.isNotEmpty) Text(subtitle, textAlign: TextAlign.center, style: context.tt.bodySmall),
+        const SizedBox(height: 16),
+        if (rows.isNotEmpty)
+          Container(
+            decoration: BoxDecoration(color: p.ground, borderRadius: BorderRadius.circular(16), border: Border.all(color: p.hairline)),
+            child: Column(
+              children: [
+                for (var i = 0; i < rows.length; i++) ...[
+                  if (i > 0) Divider(height: 1, indent: 46, color: p.hairline),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(rows[i].$1, size: 18, color: p.textMuted),
+                        const SizedBox(width: 14),
+                        SizedBox(width: 96, child: Text(tr(rows[i].$2), style: context.tt.bodySmall)),
+                        Expanded(
+                          child: Text(rows[i].$3, textAlign: TextAlign.right, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w700)),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
           ),
+        if (auth.organizations.length > 1) ...[
+          const SizedBox(height: 18),
+          Text(tr('Switch organization'), style: context.tt.titleSmall),
+          const SizedBox(height: 8),
+          for (final x in auth.organizations)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Pressable(
+                onTap: () => Navigator.of(context).pop(x.id),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: x.id == auth.selectedOrganization?.id ? p.primarySoft : p.surface,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: x.id == auth.selectedOrganization?.id ? p.primary : p.hairline, width: x.id == auth.selectedOrganization?.id ? 1.5 : 1),
+                  ),
+                  child: Row(
+                    children: [
+                      OrgLogo(name: x.name, url: x.logoUrl, size: 36),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(x.name, style: context.tt.titleSmall),
+                            Text(x.id == auth.selectedOrganization?.id ? tr('Current') : (x.code.isEmpty ? '' : x.code), style: context.tt.bodySmall),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        x.id == auth.selectedOrganization?.id ? Icons.radio_button_checked_rounded : Icons.radio_button_unchecked_rounded,
+                        color: x.id == auth.selectedOrganization?.id ? p.primary : p.textMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
         ],
       ],
-    ),
-  );
-  if (switchRequested == true && context.mounted) await showOrganizationPicker(context);
+    );
+  }
 }
 
 /// Lets a multi-organization user choose the active organization.

@@ -1,6 +1,7 @@
 import '../config/api_config.dart';
 import '../core/network/api_service.dart';
 import '../models/attendance_model.dart';
+import '../models/register_model.dart';
 
 class AttendanceService {
   AttendanceService._();
@@ -45,6 +46,18 @@ class AttendanceService {
       if (toDate != null) 'to_date': toDate,
     });
     return res.map((d) => Json.list(d).map((e) => AttendanceRecord(Json.map(e))).toList());
+  }
+
+  /// My days between [from] and [to] (at most 62 days) with status codes,
+  /// times, leave types and holidays.
+  Future<ApiResult<RegisterMonth>> register(DateTime from, DateTime to) async {
+    String ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    final res = await _api.post(ApiConfig.attendanceRegister, body: {
+      'scope': 'self',
+      'from_date': ymd(from),
+      'to_date': ymd(to),
+    });
+    return res.map(RegisterMonth.fromJson);
   }
 
   Future<ApiResult<AttendanceRecord>> detail(int attendanceId) async {
