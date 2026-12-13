@@ -111,7 +111,12 @@ class MonthGrid extends StatelessWidget {
                             child: Stack(
                               children: [
                                 Center(
-                                  child: Column(
+                                  // Scales down instead of overflowing on small
+                                  // cells or with large text.
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Column(
+                                    mainAxisSize: MainAxisSize.min,
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
                                       Text(
@@ -140,6 +145,7 @@ class MonthGrid extends StatelessWidget {
                                           ),
                                         ),
                                     ],
+                                  ),
                                   ),
                                 ),
                                 if (mark?.dot ?? false)

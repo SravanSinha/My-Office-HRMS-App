@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 
 import '../../config/api_config.dart';
 
@@ -193,6 +194,10 @@ class ApiService {
   }
 
   static final ApiService instance = ApiService._();
+
+  /// Tests only: answer requests from a fake adapter instead of the network.
+  @visibleForTesting
+  set testAdapter(HttpClientAdapter adapter) => _dio.httpClientAdapter = adapter;
 
   late final Dio _dio;
 

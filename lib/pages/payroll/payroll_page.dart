@@ -82,10 +82,13 @@ class _PayrollPageState extends State<PayrollPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(tr('Payslips'), style: context.tt.titleMedium)),
+                    Text(tr('Payslips'), style: context.tt.titleMedium),
+                    const SizedBox(width: 12),
                     if (year != null)
-                      PressScale(
+                      Flexible(
+                        child: PressScale(
                         onTap: () => _pickPeriod(all, year),
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -94,7 +97,9 @@ class _PayrollPageState extends State<PayrollPage> {
                             borderRadius: BorderRadius.circular(10),
                             border: Border.all(color: p.primary.withValues(alpha: 0.35)),
                           ),
-                          child: Row(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Icon(Icons.calendar_month_rounded, size: 15, color: p.primary),
@@ -108,7 +113,9 @@ class _PayrollPageState extends State<PayrollPage> {
                               Icon(Icons.expand_more_rounded, size: 18, color: p.primary),
                             ],
                           ),
+                          ),
                         ),
+                      ),
                       ),
                   ],
                 ),
@@ -156,13 +163,18 @@ class _PayslipRow extends StatelessWidget {
             width: 48,
             height: 48,
             decoration: BoxDecoration(color: p.primarySoft, borderRadius: BorderRadius.circular(12)),
-            child: Column(
+            padding: const EdgeInsets.all(4),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(d == null ? '—' : Fmt.monthShort(d.month).toUpperCase(),
                     style: context.tt.labelSmall!.copyWith(color: p.primary, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
                 Text(d == null ? '' : '${d.year}', style: context.tt.labelSmall!.copyWith(color: p.primary, fontSize: 10)),
               ],
+            ),
             ),
           ),
           const SizedBox(width: 14),
@@ -240,9 +252,14 @@ class _CtcCard extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text(tr('Annual CTC'), style: context.tt.labelLarge!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                          Flexible(
+                            child: Text(tr('Annual CTC'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                          ),
+                          const SizedBox(width: 8),
                           const Spacer(),
-                          Text(tr('Salary structure'), style: context.tt.labelMedium!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                          Flexible(
+                            child: Text(tr('Salary structure'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                          ),
                           const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
                         ],
                       ),
@@ -302,8 +319,16 @@ class _TrendCard extends StatelessWidget {
           Row(
             children: [
               Text(tr('Net pay trend'), style: context.tt.titleSmall),
-              const Spacer(),
-              Text('${tr('Average')} ${Fmt.money(avg.roundToDouble())}', style: context.tt.bodySmall),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  '${tr('Average')} ${Fmt.money(avg.roundToDouble())}',
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.tt.bodySmall,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),

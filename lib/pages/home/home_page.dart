@@ -104,17 +104,25 @@ class _HomePageState extends State<HomePage> {
               controller: _scroll,
               physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
               slivers: [
-                SliverToBoxAdapter(child: _HomeHeader(today: d?.today, brand: brand)),
+                // Header and body share one Column so the body paints after
+                // (on top of) the header: in a scroll view, earlier slivers
+                // paint over later ones, which hid the card's top edge.
                 SliverToBoxAdapter(
-                  // Brand: the first card floats up into the gradient (the
-                  // colour runs behind its top 30px). Transparent: a small,
-                  // even gap under the shift chip.
-                  child: Transform.translate(
-                    offset: Offset(0, brand ? -44 : 0),
-                    child: Padding(
-                      padding: EdgeInsets.only(top: brand ? 14 : 10),
-                      child: _body(context, d),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _HomeHeader(today: d?.today, brand: brand),
+                      // Brand: the first card floats up into the gradient (the
+                      // colour runs behind its top 30px). Transparent: a small,
+                      // even gap under the shift chip.
+                      Transform.translate(
+                        offset: Offset(0, brand ? -44 : 0),
+                        child: Padding(
+                          padding: EdgeInsets.only(top: brand ? 14 : 10),
+                          child: _body(context, d),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -244,11 +252,15 @@ class _HomeHeader extends StatelessWidget {
                       children: [
                         Icon(Icons.schedule_rounded, size: 14, color: brand ? Colors.white : p.primary),
                         const SizedBox(width: 6),
-                        Text(
+                        Flexible(
+                          child: Text(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           shift == null
                               ? (today?.isDayOff ?? false ? tr('Day off') : tr('No shift assigned'))
                               : '${shift.name.isEmpty ? tr('Shift') : shift.name} · ${Fmt.clock(shift.start)} – ${Fmt.clock(shift.end)}',
                           style: context.tt.labelMedium!.copyWith(color: brand ? Colors.white : p.primary, fontWeight: FontWeight.w700),
+                        ),
                         ),
                       ],
                     ),
@@ -697,8 +709,16 @@ class _MonthRings extends StatelessWidget {
             child: Row(
               children: [
                 Text(tr('This month'), style: context.tt.titleSmall),
-                const Spacer(),
-                Text(tr('Tap for details'), style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    tr('Tap for details'),
+                    textAlign: TextAlign.right,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.labelSmall!.copyWith(color: p.textMuted),
+                  ),
+                ),
               ],
             ),
           ),
@@ -983,13 +1003,20 @@ class _LeaveSection extends StatelessWidget {
                         ),
                         const SizedBox(width: 10),
                         Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(b.leaveType, style: context.tt.labelLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              Text('${tr('of')} ${Fmt.days(b.allocated)}', style: context.tt.labelSmall),
-                            ],
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 70),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(b.leaveType, style: context.tt.labelLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  Text('${tr('of')} ${Fmt.days(b.allocated)}', style: context.tt.labelSmall),
+                                ],
+                              ),
+                            ),
                           ),
                         ),
                       ],

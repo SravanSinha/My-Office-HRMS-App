@@ -83,7 +83,7 @@ class _HistoryTabState extends State<HistoryTab> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 FilterAction(count: _filter.count, onTap: _openFilter),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 _ViewSwitch(grid: _gridView, onChanged: (g) => setState(() => _gridView = g)),
               ],
             ),
@@ -199,8 +199,8 @@ class _ViewSwitch extends StatelessWidget {
           onTap: () => onChanged(value),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            width: 34,
-            height: 32,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               color: on ? p.primarySoft : Colors.transparent,
               borderRadius: BorderRadius.circular(9),
@@ -214,8 +214,8 @@ class _ViewSwitch extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Tooltip(message: tr('Calendar'), child: seg(Icons.grid_view_rounded, grid, true)),
-          Tooltip(message: tr('List'), child: seg(Icons.view_agenda_outlined, !grid, false)),
+          Semantics(label: tr('Calendar'), button: true, child: seg(Icons.grid_view_rounded, grid, true)),
+          Semantics(label: tr('List'), button: true, child: seg(Icons.view_agenda_outlined, !grid, false)),
         ],
       ),
     );
@@ -267,7 +267,11 @@ class _DayRow extends StatelessWidget {
               ],
             ),
           ),
-          StatusChip(status: info.status, dense: true),
+          // Long labels ("Pending review") shrink instead of overflowing.
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 110),
+            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: StatusChip(status: info.status, dense: true)),
+          ),
         ],
       ),
     );

@@ -134,11 +134,18 @@ class _MonthTabState extends State<_MonthTab> {
                           onChanged: (v) => setState(() => _overlay = v ?? false),
                         ),
                       ),
-                      GestureDetector(
-                        onTap: () => setState(() => _overlay = !_overlay),
-                        child: Text(tr('Show my attendance'), style: context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w700)),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () => setState(() => _overlay = !_overlay),
+                          child: Text(
+                            tr('Show my attendance'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
                       ),
-                      const Spacer(),
+                      const SizedBox(width: 8),
                       Text(
                         holidays.length == 1 ? '1 ${tr('holiday')}' : '${holidays.length} ${tr('holidays')}',
                         style: context.tt.bodySmall,

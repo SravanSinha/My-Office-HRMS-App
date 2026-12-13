@@ -397,7 +397,15 @@ class _LogoRefreshState extends State<LogoRefresh> with SingleTickerProviderStat
   static const double _trigger = 80;
   double _pull = 0;
   bool _busy = false;
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  // Created up front: a lazy controller would be built inside dispose()
+  // when the page closes before any pull, which throws.
+  late final AnimationController _spin;
+
+  @override
+  void initState() {
+    super.initState();
+    _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));
+  }
 
   @override
   void dispose() {

@@ -14,7 +14,7 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   final _form = GlobalKey<FormState>();
   final _username = TextEditingController();
   final _password = TextEditingController();
@@ -22,11 +22,16 @@ class _LoginPageState extends State<LoginPage> {
 
   bool _obscure = true;
   bool _loading = false;
+
+  /// The form card: scrolled fully into view when the keyboard opens.
+  final _cardKey = GlobalKey();
+  double _lastInset = 0;
   ApiResult<dynamic>? _error;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final msg = _auth.sessionMessage;
     if (msg != null) {
       _auth.sessionMessage = null;
@@ -37,7 +42,30 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   @override
+  void didChangeMetrics() {
+    // Runs while the keyboard animates. Once it has grown, bring the whole
+    // card (both fields and the Sign in button) above it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final inset = MediaQuery.viewInsetsOf(context).bottom;
+      final grew = inset > _lastInset;
+      _lastInset = inset;
+      final card = _cardKey.currentContext;
+      if (grew && inset > 0 && card != null) {
+        Scrollable.ensureVisible(
+          card,
+          alignment: 1.0,
+          alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _username.dispose();
     _password.dispose();
     super.dispose();
@@ -137,6 +165,7 @@ class _LoginPageState extends State<LoginPage> {
                       FadeSlideIn(
                         delay: const Duration(milliseconds: 150),
                         child: GlassCard(
+                          key: _cardKey,
                           padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
                           child: Form(
                             key: _form,

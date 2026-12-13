@@ -444,4 +444,6 @@ const Map<String, List<String>> _t = {
   'Clear filters': ['फ़िल्टर हटाएँ', 'फिल्टर काढा'],
   'Device not recorded': ['डिवाइस दर्ज नहीं', 'डिव्हाइस नोंदले नाही'],
   'Showing your 30 most recent events. If you see access you do not recognise, change your password and tell your administrator.': ['आपकी 30 सबसे हाल की घटनाएँ। कोई अनजान पहुँच दिखे तो पासवर्ड बदलें और प्रशासक को बताएँ।', 'तुमच्या 30 अलीकडील घटना. अनोळखी प्रवेश दिसल्यास पासवर्ड बदला आणि प्रशासकाला कळवा.'],
+  // ---- screens added in the remake
+  'used': ['उपयोग किया', 'वापरले'],
 };

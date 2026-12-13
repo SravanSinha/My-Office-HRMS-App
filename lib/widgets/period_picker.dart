@@ -172,7 +172,10 @@ class _PeriodBodyState extends State<_PeriodBody> {
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: on ? p.primary : p.hairline, width: on ? 1.5 : 1),
           ),
-          child: Column(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Column(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Text(
@@ -189,6 +192,7 @@ class _PeriodBodyState extends State<_PeriodBody> {
                 ),
               ),
             ],
+          ),
           ),
         ),
       ),
@@ -232,9 +236,13 @@ class _YearBar extends StatelessWidget {
             border: Border.all(color: on ? p.hairline : Colors.transparent),
             boxShadow: on ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 8, offset: const Offset(0, 2))] : null,
           ),
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
           child: Opacity(
             opacity: faded ? 0.45 : 1,
-            child: Column(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+              mainAxisSize: MainAxisSize.min,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
@@ -247,6 +255,7 @@ class _YearBar extends StatelessWidget {
                     style: context.tt.labelSmall!.copyWith(fontSize: 10, color: on ? p.primary : p.textMuted),
                   ),
               ],
+            ),
             ),
           ),
         ),
@@ -308,56 +317,72 @@ class MonthNavBar extends StatelessWidget {
           opacity: on ? 1 : 0.35,
           child: AppIconButton(
             icon: icon,
-            size: 40,
+            size: 36,
             onTap: on ? () => onChanged(DateTime(month.year, month.month + delta)) : null,
           ),
         );
-    return Row(
-      children: [
-        arrow(Icons.chevron_left_rounded, canBack, -1),
-        const SizedBox(width: 8),
-        Pressable(
-          onTap: () async {
-            final pick = await showPeriodPicker(
-              context,
-              initial: PeriodPick(month.year, month.month),
-              years: [for (var y = firstYear; y <= lastYear; y++) y],
-              enabled: (y, m) {
-                final k = y * 12 + m;
-                return (min == null || k >= _key(min!)) && (max == null || k <= _key(max!));
-              },
-            );
-            if (pick?.month != null) onChanged(DateTime(pick!.year, pick.month!));
+    final button = Pressable(
+      onTap: () async {
+        final pick = await showPeriodPicker(
+          context,
+          initial: PeriodPick(month.year, month.month),
+          years: [for (var y = firstYear; y <= lastYear; y++) y],
+          enabled: (y, m) {
+            final k = y * 12 + m;
+            return (min == null || k >= _key(min!)) && (max == null || k <= _key(max!));
           },
-          child: Container(
-            height: 40,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            decoration: BoxDecoration(
-              color: p.primarySoft,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: p.primary.withValues(alpha: 0.35)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.calendar_month_rounded, size: 17, color: p.primary),
-                const SizedBox(width: 6),
-                Text(
-                  shortMonthYear(month),
-                  maxLines: 1,
-                  softWrap: false,
-                  style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(width: 2),
-                Icon(Icons.expand_more_rounded, size: 18, color: p.primary),
-              ],
-            ),
+        );
+        if (pick?.month != null) onChanged(DateTime(pick!.year, pick.month!));
+      },
+      child: Container(
+        height: 36,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: p.primarySoft,
+          borderRadius: BorderRadius.circular(11),
+          border: Border.all(color: p.primary.withValues(alpha: 0.35)),
+        ),
+        // Shrinks (never wraps or overflows) on narrow phones and large text.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.calendar_month_rounded, size: 16, color: p.primary),
+              const SizedBox(width: 6),
+              Text(
+                shortMonthYear(month),
+                maxLines: 1,
+                softWrap: false,
+                style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(width: 2),
+              Icon(Icons.expand_more_rounded, size: 18, color: p.primary),
+            ],
           ),
         ),
-        const SizedBox(width: 8),
-        arrow(Icons.chevron_right_rounded, canNext, 1),
-        const Spacer(),
-        if (trailing != null) trailing!,
+      ),
+    );
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        // The month group gives way first, so the trailing tools always fit.
+        Flexible(
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              arrow(Icons.chevron_left_rounded, canBack, -1),
+              const SizedBox(width: 6),
+              Flexible(child: button),
+              const SizedBox(width: 6),
+              arrow(Icons.chevron_right_rounded, canNext, 1),
+            ],
+          ),
+        ),
+        if (trailing != null) ...[
+          const SizedBox(width: 8),
+          trailing!,
+        ],
       ],
     );
   }

@@ -46,7 +46,7 @@ Future<void> showAttendanceMonthSheet(BuildContext context, DashMonth m) {
             physics: const NeverScrollableScrollPhysics(),
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
-            childAspectRatio: 1.45,
+            childAspectRatio: 1.3,
             children: [
               _Stat(value: '${m.present}', label: 'Present', color: p.success),
               _Stat(value: '${m.halfDays}', label: 'Half days', color: p.warning),
@@ -107,17 +107,17 @@ class _Stat extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(color: p.ground, borderRadius: BorderRadius.circular(14), border: Border.all(color: p.hairline)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: context.tt.titleLarge!.copyWith(color: color, fontWeight: FontWeight.w800)),
-          ),
-          Text(tr(label), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
-        ],
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(value, style: context.tt.titleLarge!.copyWith(color: color, fontWeight: FontWeight.w800)),
+            Text(tr(label), maxLines: 1, style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
+          ],
+        ),
       ),
     );
   }
@@ -170,10 +170,16 @@ class _WorkedHoursChartState extends State<WorkedHoursChart> {
       children: [
         Row(
           children: [
-            Expanded(child: Text(widget.title.isEmpty ? tr('Worked hours') : tr(widget.title), style: context.tt.titleSmall)),
-            Text(
+            Text(widget.title.isEmpty ? tr('Worked hours') : tr(widget.title), style: context.tt.titleSmall),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+              textAlign: TextAlign.right,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               _sel == null ? '${tr('Avg')} ${_hours(avg)} ${tr('on worked days')}' : '${_fullLabel(_sel!)} · ${_hours(v[_sel!])}',
               style: context.tt.labelSmall!.copyWith(color: _sel == null ? p.textMuted : p.primary, fontWeight: FontWeight.w700),
+            ),
             ),
           ],
         ),
@@ -294,14 +300,13 @@ Future<void> showLeaveBalanceSheet(BuildContext context, List<DashLeaveBalance> 
           for (var i = 0; i < balances.length; i++) ...[
             Row(
               children: [
-                Expanded(child: Text(balances[i].leaveType, style: ctx.tt.titleSmall)),
-                Text.rich(
-                  TextSpan(children: [
-                    TextSpan(text: Fmt.days(balances[i].available).split(' ').first, style: const TextStyle(fontWeight: FontWeight.w800)),
-                    TextSpan(text: ' ${tr('of')} ${Fmt.days(balances[i].allocated).split(' ').first} ${tr('left')}'),
-                    if (balances[i].pending > 0) TextSpan(text: ' · ${Fmt.days(balances[i].pending).split(' ').first} ${tr('pending')}'),
-                  ]),
-                  style: ctx.tt.labelSmall!.copyWith(color: p.textSecondary),
+                Expanded(
+                  child: Text(balances[i].leaveType, maxLines: 1, overflow: TextOverflow.ellipsis, style: ctx.tt.titleSmall),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  '${Fmt.days(balances[i].available).split(' ').first} ${tr('left')}',
+                  style: ctx.tt.labelLarge!.copyWith(fontWeight: FontWeight.w800, color: colors[i % colors.length]),
                 ),
               ],
             ),
@@ -310,6 +315,15 @@ Future<void> showLeaveBalanceSheet(BuildContext context, List<DashLeaveBalance> 
               value: balances[i].allocated <= 0 ? 0 : (balances[i].available / balances[i].allocated).clamp(0.0, 1.0),
               color: colors[i % colors.length],
               height: 7,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              [
+                '${tr('of')} ${Fmt.days(balances[i].allocated)}',
+                '${Fmt.days(balances[i].used).split(' ').first} ${tr('used')}',
+                if (balances[i].pending > 0) '${Fmt.days(balances[i].pending).split(' ').first} ${tr('pending')}',
+              ].join(' · '),
+              style: ctx.tt.labelSmall!.copyWith(color: p.textMuted),
             ),
             const SizedBox(height: 14),
           ],

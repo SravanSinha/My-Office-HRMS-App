@@ -22,11 +22,21 @@ then run `flutter pub get`. No new packages and no native changes in this round.
 - Home, transparent header: the gap under the shift chip is now 14px.
 - Attendance day popup crashed (`Vertical viewport was given unbounded height`, the two assertion lines you saw) while the day's details loaded, so it never opened. Fixed. "Full details" from the popup now opens the details page.
 
+## Fixes after your second run (13 Dec, 8 AM)
+- Login: when the keyboard opens, the page scrolls so the whole sign-in card (both fields and the Sign in button) stays above it.
+- Home: the header no longer covers the top of the check-in card. Header and card now sit in one column, so the card always paints on top of the gradient.
+- Attendance records: the month bar (arrows, month, filter, grid/list switch) shrinks to fit instead of overflowing on the right (the "29 pixels" error).
+- Overflow sweep on narrow phones and large text: history list status chip, Home shift chip / "Tap for details" / leave mini cards, payroll CTC card, trend header, payslip month badge and "Payslips" row, the year and month cells in the picker, calendar day cells, "Show my attendance" row, attendance month sheet stats and chart header, leave balance rows.
+- Also fixed: the refresh logo threw an error when a page closed.
+
+## New tests
+test/overflow_test.dart, test/screens_overflow_test.dart and test/login_keyboard_test.dart render Home, Attendance (grid, list, corrections), Holidays, Payroll, Activity log and every sheet at 320, 360, 393 and 412dp wide with normal and 130% text, and fail on any overflow.
+
 ## New files
 lib/models/register_model.dart, lib/pages/home/home_sheets.dart,
 lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.dart
 (changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 37 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 104 passed. flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.
