@@ -366,7 +366,7 @@ class TaskCard extends StatelessWidget {
                         child: Text(
                           t.isUnassigned ? 'Unassigned' : (t.assigneeName ?? 'Assigned'),
                           style: context.tt.bodySmall!.copyWith(color: t.isUnassigned ? p.warning : null),
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: 2, overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],

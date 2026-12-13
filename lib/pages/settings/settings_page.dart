@@ -474,7 +474,7 @@ class _Row extends StatelessWidget {
             if (value != null)
               ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 140),
-                child: Text(value!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                child: Text(value!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
               ),
             if (trailing != null) trailing! else if (onTap != null) Icon(Icons.chevron_right_rounded, color: p.textMuted),
           ],

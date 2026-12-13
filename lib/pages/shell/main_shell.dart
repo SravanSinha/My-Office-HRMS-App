@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -197,7 +198,7 @@ class _BarItem extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 3),
-                Text(
+                FitText(
                   tr(tab.label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,

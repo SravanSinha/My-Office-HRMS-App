@@ -177,11 +177,11 @@ class _ApprovalCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.employeeName, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(item.employeeName, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text(
                       [item.employeeCode, if (item.submittedAt != null) 'Sent ${Fmt.dateTime(item.submittedAt)}'].where((e) => e.isNotEmpty).join(' · '),
                       style: context.tt.bodySmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -368,8 +368,8 @@ class _HistoryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    if (who.isNotEmpty) Text(who, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(title, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    if (who.isNotEmpty) Text(who, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),

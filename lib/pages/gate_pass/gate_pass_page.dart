@@ -236,11 +236,11 @@ class GatePassCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(showEmployee && who != null ? who : g.passTypeDisplay, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(showEmployee && who != null ? who : g.passTypeDisplay, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     Text(
                       [g.number, if (showEmployee) g.passTypeDisplay].where((e) => e.isNotEmpty).join(' · '),
                       style: context.tt.bodySmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

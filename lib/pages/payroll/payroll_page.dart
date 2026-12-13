@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/attachments.dart';
@@ -253,12 +254,12 @@ class _CtcCard extends StatelessWidget {
                       Row(
                         children: [
                           Flexible(
-                            child: Text(tr('Annual CTC'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                            child: FitText(tr('Annual CTC'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
                           ),
                           const SizedBox(width: 8),
                           const Spacer(),
                           Flexible(
-                            child: Text(tr('Salary structure'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                            child: FitText(tr('Salary structure'), maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
                           ),
                           const Icon(Icons.chevron_right_rounded, color: Colors.white, size: 18),
                         ],
@@ -294,7 +295,7 @@ class _CtcCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: context.tt.labelSmall!.copyWith(color: Colors.white.withValues(alpha: 0.75))),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+          FitText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
         ],
       );
 }
@@ -316,20 +317,9 @@ class _TrendCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Text(tr('Net pay trend'), style: context.tt.titleSmall),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '${tr('Average')} ${Fmt.money(avg.roundToDouble())}',
-                  textAlign: TextAlign.right,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.tt.bodySmall,
-                ),
-              ),
-            ],
+          SplitRow(
+            left: Text(tr('Net pay trend'), style: context.tt.titleSmall),
+            right: Text('${tr('Average')} ${Fmt.money(avg.roundToDouble())}', style: context.tt.bodySmall),
           ),
           const SizedBox(height: 12),
           SizedBox(

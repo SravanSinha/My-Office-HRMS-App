@@ -299,9 +299,9 @@ class _Header extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium!.copyWith(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                            Text(name, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium!.copyWith(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
                             if (line.isNotEmpty)
-                              Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                              Text(line, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
                             const SizedBox(height: 4),
                             Text('${tr('View profile')} ›', style: context.tt.labelMedium!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
                           ],
@@ -324,7 +324,7 @@ class _Header extends StatelessWidget {
                           const SizedBox(width: 8),
                           ConstrainedBox(
                             constraints: const BoxConstraints(maxWidth: 190),
-                            child: Text(orgName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium!.copyWith(color: const Color(0xFF0B1B33), fontWeight: FontWeight.w700)),
+                            child: Text(orgName!, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium!.copyWith(color: const Color(0xFF0B1B33), fontWeight: FontWeight.w700)),
                           ),
                           if (canSwitch) ...[const SizedBox(width: 6), const Icon(Icons.swap_horiz_rounded, size: 16, color: Color(0xFF0B1B33))],
                         ],
@@ -419,7 +419,7 @@ class _ItemState extends State<_Item> {
               Icon(widget.icon, size: 21, color: iconColor),
               const SizedBox(width: 14),
               Expanded(
-                child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: fg, fontWeight: widget.active ? FontWeight.w700 : FontWeight.w600)),
+                child: Text(widget.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: fg, fontWeight: widget.active ? FontWeight.w700 : FontWeight.w600)),
               ),
               if (widget.badge > 0)
                 Container(

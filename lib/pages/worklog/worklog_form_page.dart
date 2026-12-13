@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:io' show File;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -481,7 +482,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
                   Icon(_lat == null ? Icons.location_off_rounded : Icons.place_rounded, color: _lat == null ? p.textMuted : p.success),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
+                    child: FitText(
                       _lat == null ? 'No location added' : '${_lat!.toStringAsFixed(5)}, ${_lng!.toStringAsFixed(5)}',
                       style: context.tt.titleSmall,
                       maxLines: 1,

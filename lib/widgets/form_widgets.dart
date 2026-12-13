@@ -160,7 +160,7 @@ class MiniFact extends StatelessWidget {
       children: [
         Icon(icon, size: 15, color: c),
         const SizedBox(width: 5),
-        Flexible(child: Text(text, style: context.tt.bodySmall!.copyWith(color: c), maxLines: 1, overflow: TextOverflow.ellipsis)),
+        Flexible(child: Text(text, style: context.tt.bodySmall!.copyWith(color: c), maxLines: 2, overflow: TextOverflow.ellipsis)),
       ],
     );
   }

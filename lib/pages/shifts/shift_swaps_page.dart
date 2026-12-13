@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../widgets/approval_stepper.dart';
@@ -305,13 +306,13 @@ class _SwapCard extends StatelessWidget {
                     Text(
                       s.isReceived ? '${s.requester.name} asked you' : 'You asked ${s.peer.name}',
                       style: context.tt.titleSmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
                       [if (date != null) Fmt.weekdayShort(date), if (s.other.place.isNotEmpty) s.other.place].join(' · '),
                       style: context.tt.bodySmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -417,9 +418,9 @@ class _ShiftBox extends StatelessWidget {
         children: [
           Text(caption, style: context.tt.labelSmall),
           const SizedBox(height: 4),
-          Text(shift.name, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          Text(shift.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
           const SizedBox(height: 2),
-          Text(shift.timeRange, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+          FitText(shift.timeRange, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
           if (shift.crossesMidnight)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -743,11 +744,11 @@ class _PeerTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(peer.name, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(peer.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                 Text(
                   [peer.code, peer.designation, peer.department].where((e) => e.isNotEmpty).join(' · '),
                   style: context.tt.bodySmall,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 if (shift != null)
@@ -758,7 +759,7 @@ class _PeerTile extends StatelessWidget {
                         Icon(Icons.schedule_rounded, size: 14, color: p.accent),
                         const SizedBox(width: 4),
                         Flexible(
-                          child: Text('${shift.name}  ·  ${shift.timeRange}', style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          child: Text('${shift.name}  ·  ${shift.timeRange}', style: context.tt.labelMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
                         ),
                       ],
                     ),

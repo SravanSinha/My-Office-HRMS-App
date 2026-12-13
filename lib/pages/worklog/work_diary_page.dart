@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -924,7 +925,7 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(label, style: context.tt.labelSmall),
-                  Text(value, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  FitText(value, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),

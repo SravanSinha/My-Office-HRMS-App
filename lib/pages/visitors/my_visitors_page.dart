@@ -121,8 +121,8 @@ class _VisitCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(v.visitorName, style: context.tt.titleMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    if (v.company != null) Text(v.company!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(v.visitorName, style: context.tt.titleMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    if (v.company != null) Text(v.company!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),

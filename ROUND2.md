@@ -22,6 +22,12 @@ then run `flutter pub get`. No new packages and no native changes in this round.
 - Home, transparent header: the gap under the shift chip is now 14px.
 - Attendance day popup crashed (`Vertical viewport was given unbounded height`, the two assertion lines you saw) while the day's details loaded, so it never opened. Fixed. "Full details" from the popup now opens the details page.
 
+## Text no longer cut with "…" (13 Dec, 8:30 AM)
+- Names, titles and detail lines in lists, cards, the sidebar, the greeting and the org name now wrap to a second line instead of being cut.
+- Short items (status labels under numbers, amounts, the bottom bar labels, buttons, tab labels, page titles, the shift chip) shrink slightly to fit, never below 80% of their size. New widget: `FitText` in lib/widgets/fit_text.dart.
+- Two-sided headings ("This month / Tap for details", "Net pay trend / Average", the worked-hours chart heading) move the right part under the heading when they do not fit side by side. New widget: `SplitRow`.
+- "…" stays only as a last resort (text longer than 2 lines, or too long even at 80%), plus file names. The work diary keeps its one-line ruled look.
+
 ## Fixes after your second run (13 Dec, 8 AM)
 - Login: when the keyboard opens, the page scrolls so the whole sign-in card (both fields and the Sign in button) stays above it.
 - Home: the header no longer covers the top of the check-in card. Header and card now sit in one column, so the card always paints on top of the gradient.
@@ -38,5 +44,5 @@ lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.da
 (changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 104 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 109 passed. flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.

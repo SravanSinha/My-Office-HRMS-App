@@ -87,7 +87,7 @@ class _AssetCard extends StatelessWidget {
                     Text(
                       [if (a.category.isNotEmpty) a.category, if (brandModel.isNotEmpty) brandModel].join('  ·  '),
                       style: context.tt.bodySmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

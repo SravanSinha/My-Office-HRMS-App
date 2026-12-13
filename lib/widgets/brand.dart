@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -264,7 +265,7 @@ class CountUpText extends StatelessWidget {
       tween: Tween(begin: 0, end: value),
       duration: duration,
       curve: Curves.easeOutCubic,
-      builder: (context, v, _) => Text(format(v), style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+      builder: (context, v, _) => FitText(format(v), style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 }

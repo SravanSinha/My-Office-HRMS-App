@@ -180,7 +180,7 @@ class _ClaimCard extends StatelessWidget {
               if (r.expenseDate != null) Fmt.date(r.expenseDate),
             ].join(' · '),
             style: context.tt.bodySmall,
-            maxLines: 1,
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 10),
@@ -198,7 +198,7 @@ class _ClaimCard extends StatelessWidget {
                     const SizedBox(width: 4),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 180),
-                      child: Text(r.projectName!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(r.projectName!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     ),
                   ],
                 ),

@@ -1,4 +1,5 @@
 
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation.dart';
@@ -259,7 +260,7 @@ class _DayRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
                 if (info.workedOnDayOff)
                   Text(tr('Worked on a day off'), style: context.tt.bodySmall!.copyWith(color: p.accent))
                 else if (info.manual)
@@ -375,7 +376,7 @@ class _DaySheetState extends State<_DaySheet> {
             if (info != null) StatusChip(status: info.status) else StatusChip(status: 'NONE', label: tr('Nothing recorded'), kind: StatusKind.neutral),
             if (info?.leaveType != null) ...[
               const SizedBox(width: 8),
-              Flexible(child: Text(info!.leaveType!, style: context.tt.bodySmall, overflow: TextOverflow.ellipsis)),
+              Flexible(child: Text(info!.leaveType!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
             ],
             if (info?.manual ?? false) ...[
               const SizedBox(width: 8),
@@ -514,7 +515,7 @@ class _Fact extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: color ?? p.textPrimary, fontWeight: FontWeight.w800)),
+            FitText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: color ?? p.textPrimary, fontWeight: FontWeight.w800)),
             Text(label, style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
           ],
         ),

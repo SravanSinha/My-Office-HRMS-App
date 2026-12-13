@@ -191,8 +191,8 @@ class _SummaryTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800)),
-                Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelSmall),
+                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800)),
+                Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.labelSmall),
               ],
             ),
           ),

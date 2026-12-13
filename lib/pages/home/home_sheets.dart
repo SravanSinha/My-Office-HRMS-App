@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -168,20 +169,12 @@ class _WorkedHoursChartState extends State<WorkedHoursChart> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Text(widget.title.isEmpty ? tr('Worked hours') : tr(widget.title), style: context.tt.titleSmall),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-              textAlign: TextAlign.right,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              _sel == null ? '${tr('Avg')} ${_hours(avg)} ${tr('on worked days')}' : '${_fullLabel(_sel!)} · ${_hours(v[_sel!])}',
-              style: context.tt.labelSmall!.copyWith(color: _sel == null ? p.textMuted : p.primary, fontWeight: FontWeight.w700),
-            ),
-            ),
-          ],
+        SplitRow(
+          left: Text(widget.title.isEmpty ? tr('Worked hours') : tr(widget.title), style: context.tt.titleSmall),
+          right: Text(
+            _sel == null ? '${tr('Avg')} ${_hours(avg)} ${tr('on worked days')}' : '${_fullLabel(_sel!)} · ${_hours(v[_sel!])}',
+            style: context.tt.labelSmall!.copyWith(color: _sel == null ? p.textMuted : p.primary, fontWeight: FontWeight.w700),
+          ),
         ),
         const SizedBox(height: 10),
         SizedBox(
@@ -301,7 +294,7 @@ Future<void> showLeaveBalanceSheet(BuildContext context, List<DashLeaveBalance> 
             Row(
               children: [
                 Expanded(
-                  child: Text(balances[i].leaveType, maxLines: 1, overflow: TextOverflow.ellipsis, style: ctx.tt.titleSmall),
+                  child: Text(balances[i].leaveType, maxLines: 2, overflow: TextOverflow.ellipsis, style: ctx.tt.titleSmall),
                 ),
                 const SizedBox(width: 8),
                 Text(

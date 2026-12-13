@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:math' as math;
 
 import 'package:barcode_widget/barcode_widget.dart';
@@ -207,7 +208,7 @@ class _FrontSide extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(orgName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
+                  child: FitText(orgName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 14)),
                 ),
                 Text(tr('EMPLOYEE ID'), style: TextStyle(color: Colors.white.withValues(alpha: 0.85), fontWeight: FontWeight.w700, fontSize: 9.5, letterSpacing: 1.3)),
               ],
@@ -245,7 +246,7 @@ class _FrontSide extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(e.key.toUpperCase(), style: context.tt.labelSmall!.copyWith(letterSpacing: 0.8, color: p.textMuted, fontSize: 9.5)),
-                        Text(e.value, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(e.value, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w700), maxLines: 2, overflow: TextOverflow.ellipsis),
                       ],
                     ),
                   ),

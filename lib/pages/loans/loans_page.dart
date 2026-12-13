@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -157,7 +158,7 @@ class _Stat extends StatelessWidget {
       children: [
         FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: context.tt.titleMedium!.copyWith(color: color))),
         const SizedBox(height: 3),
-        Text(label, style: context.tt.labelSmall, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
+        FitText(label, style: context.tt.labelSmall, textAlign: TextAlign.center, maxLines: 1, overflow: TextOverflow.ellipsis),
       ],
     );
   }
@@ -200,7 +201,7 @@ class LoanCard extends StatelessWidget {
                     Text(
                       [l.loanTypeLabel, l.number].where((e) => e.isNotEmpty).join(' · '),
                       style: context.tt.bodySmall,
-                      maxLines: 1,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],

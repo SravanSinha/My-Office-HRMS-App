@@ -101,11 +101,11 @@ class _MyTeamPageState extends State<MyTeamPage> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(m.name, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text(m.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                                 Text(
                                   [m.designation, m.department].where((e) => e.isNotEmpty).join(' · '),
                                   style: context.tt.bodySmall,
-                                  maxLines: 1,
+                                  maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 if (!m.isDirect) Text('Reports through someone else', style: context.tt.labelSmall),

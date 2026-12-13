@@ -200,7 +200,7 @@ class _AnnouncementCard extends StatelessWidget {
                 ],
                 if (a.expiresAt != null)
                   Flexible(
-                    child: Text('Expires ${Fmt.date(a.expiresAt!.toLocal())}', style: context.tt.bodySmall, overflow: TextOverflow.ellipsis),
+                    child: Text('Expires ${Fmt.date(a.expiresAt!.toLocal())}', style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
               ],
             ),

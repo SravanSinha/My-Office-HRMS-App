@@ -139,7 +139,7 @@ class _MonthTabState extends State<_MonthTab> {
                           onTap: () => setState(() => _overlay = !_overlay),
                           child: Text(
                             tr('Show my attendance'),
-                            maxLines: 1,
+                            maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w700),
                           ),

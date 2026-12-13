@@ -179,7 +179,7 @@ class CompOffCard extends StatelessWidget {
                 child: Text(
                   showEmployee && r.employeeName.isNotEmpty ? r.employeeName : 'Worked on ${Fmt.date(r.workDate)}',
                   style: context.tt.titleMedium,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

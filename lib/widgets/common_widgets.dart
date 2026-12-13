@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -387,7 +388,7 @@ class GradientButton extends StatelessWidget {
                 Icon(icon, size: 19, color: fg),
               if (loading || icon != null || leading != null) const SizedBox(width: 8),
               Flexible(
-                child: Text(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: fontSize)),
+                child: FitText(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: fontSize)),
               ),
               if (trailingIcon != null) ...[const SizedBox(width: 8), Icon(trailingIcon, size: 19, color: fg)],
             ],
@@ -438,7 +439,7 @@ class SoftButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[Icon(icon, size: 18, color: danger ? p.danger : p.primary), const SizedBox(width: 8)],
-              Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg))),
+              Flexible(child: FitText(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg))),
             ],
           ),
         ),
@@ -630,7 +631,7 @@ class PickerField<T> extends StatelessWidget {
           prefixIcon: icon == null ? null : Icon(icon, size: 21),
           suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
         ),
-        child: Text(
+        child: FitText(
           selected?.label ?? '',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -1004,8 +1005,8 @@ class StatTile extends StatelessWidget {
                   child: Text(value, style: context.tt.headlineSmall),
                 ),
                 const SizedBox(height: 2),
-                Text(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
-                Text(caption ?? ' ', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                FitText(label, style: context.tt.labelMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
+                FitText(caption ?? ' ', style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ],
@@ -1665,7 +1666,7 @@ class SegmentTabs extends StatelessWidget {
                               color: i == index ? p.primary : p.textMuted,
                               fontWeight: FontWeight.w700,
                             ),
-                            child: Text(tr(labels[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
+                            child: FitText(tr(labels[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                         ),
                       ),
@@ -1795,7 +1796,7 @@ class AppHeader extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
+              FitText(
                 tr(title),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -1806,7 +1807,7 @@ class AppHeader extends StatelessWidget {
                 ),
               ),
               if (subtitle != null)
-                Text(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall!.copyWith(color: brand ? Colors.white.withValues(alpha: 0.82) : p.textMuted)),
+                FitText(subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall!.copyWith(color: brand ? Colors.white.withValues(alpha: 0.82) : p.textMuted)),
             ],
           ),
         ),

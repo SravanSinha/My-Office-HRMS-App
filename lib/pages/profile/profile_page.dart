@@ -475,11 +475,11 @@ class _DocTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(doc.title, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(doc.title, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   Text(
                     [if (doc.description != null) doc.description!, Fmt.date(doc.createdAt)].join(' · '),
                     style: context.tt.bodySmall,
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ],

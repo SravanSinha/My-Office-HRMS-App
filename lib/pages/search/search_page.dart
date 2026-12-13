@@ -181,7 +181,7 @@ class _MenuSearchPageState extends State<MenuSearchPage> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(tr(g.value[i].title), style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w700)),
-                                    Text(g.value[i].subtitle, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    Text(g.value[i].subtitle, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                                   ],
                                 ),
                               ),

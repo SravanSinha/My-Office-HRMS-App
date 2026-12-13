@@ -1,3 +1,4 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show FontFeature, ImageFilter;
@@ -235,7 +236,7 @@ class _HomeHeader extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(
                     first.isEmpty ? tr(Fmt.greeting()) : '${tr(Fmt.greeting())}, $first',
-                    maxLines: 1,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: context.tt.headlineSmall!.copyWith(color: fg, fontWeight: FontWeight.w800),
                   ),
@@ -253,7 +254,7 @@ class _HomeHeader extends StatelessWidget {
                         Icon(Icons.schedule_rounded, size: 14, color: brand ? Colors.white : p.primary),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(
+                          child: FitText(
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           shift == null
@@ -309,7 +310,7 @@ class _OrgLine extends StatelessWidget {
               Flexible(
                 child: Text(
                   org.name,
-                  maxLines: 1,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: context.tt.labelLarge!.copyWith(color: color, fontWeight: FontWeight.w700),
                 ),
@@ -564,7 +565,7 @@ class _PunchCardState extends State<_PunchCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(shiftName, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    Text(shiftName, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     if (shiftTime.isNotEmpty) Text(shiftTime, style: context.tt.bodySmall),
                     const SizedBox(height: 10),
                     _punchRow(Icons.login_rounded, tr('In'), t.checkIn, p.success),
@@ -572,7 +573,7 @@ class _PunchCardState extends State<_PunchCard> {
                     _punchRow(Icons.logout_rounded, tr('Out'), t.checkOut, p.orange),
                     if (hint != null) ...[
                       const SizedBox(height: 8),
-                      Text(hint, style: context.tt.labelSmall?.copyWith(color: ring), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(hint, style: context.tt.labelSmall?.copyWith(color: ring), maxLines: 2, overflow: TextOverflow.ellipsis),
                     ],
                     if (t.remote || t.lateMinutes > 0) ...[
                       const SizedBox(height: 8),
@@ -706,20 +707,9 @@ class _MonthRings extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 12),
-            child: Row(
-              children: [
-                Text(tr('This month'), style: context.tt.titleSmall),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    tr('Tap for details'),
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.tt.labelSmall!.copyWith(color: p.textMuted),
-                  ),
-                ),
-              ],
+            child: SplitRow(
+              left: Text(tr('This month'), style: context.tt.titleSmall),
+              right: Text(tr('Tap for details'), style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
             ),
           ),
           LayoutBuilder(builder: (context, box) {
@@ -770,7 +760,7 @@ class _TeamStrip extends StatelessWidget {
           child: Column(
             children: [
               Text('$v', style: context.tt.titleMedium!.copyWith(color: c, fontWeight: FontWeight.w800)),
-              Text(tr(label), style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              FitText(tr(label), style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
             ],
           ),
         );
@@ -894,7 +884,7 @@ class _MyWork extends StatelessWidget {
                 IconTile(icon: icon, color: color, size: 32),
                 const SizedBox(height: 10),
                 CountUpText(value: value.toDouble(), format: (v) => '${v.round()}', style: context.tt.titleLarge!.copyWith(fontWeight: FontWeight.w800)),
-                Text(tr(label), style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                FitText(tr(label), style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -935,8 +925,8 @@ class _MyWork extends StatelessWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(tasks[i].title, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600), maxLines: 1, overflow: TextOverflow.ellipsis),
-                                Text(tasks[i].project, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                Text(tasks[i].title, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
+                                Text(tasks[i].project, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                               ],
                             ),
                           ),
@@ -1147,8 +1137,8 @@ class _CelebrationSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.name, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  if (line.isNotEmpty) Text(line, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  Text(e.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (line.isNotEmpty) Text(line, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
