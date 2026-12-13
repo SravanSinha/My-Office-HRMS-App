@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import '../models/team_model.dart';
 import 'auth_service.dart';
 

@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One optional holiday of the year (`calendar/optional-holidays/available/`).
 class OptionalHoliday extends JsonModel {

@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// A loan / advance policy the employee may apply under.
 class LoanPolicy extends JsonModel {

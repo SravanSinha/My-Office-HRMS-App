@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import '../models/notification_model.dart';
 
 /// Notification endpoints (all JSON, all self-only).

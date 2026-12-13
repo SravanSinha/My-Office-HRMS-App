@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One monthly entry of a bonus balance (accrual, payout, forfeit, adjustment).
 class BonusEntry extends JsonModel {

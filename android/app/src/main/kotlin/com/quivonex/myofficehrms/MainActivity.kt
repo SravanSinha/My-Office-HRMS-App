@@ -1,5 +1,6 @@
 package com.quivonex.myofficehrms
 
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 
-class MainActivity : FlutterActivity()
+// FlutterFragmentActivity is needed for the Face / fingerprint app lock (local_auth).
+class MainActivity : FlutterFragmentActivity()

@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One sign-in related event of the signed-in user.
 class SignInEvent extends JsonModel {

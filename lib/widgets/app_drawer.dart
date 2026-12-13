@@ -1,0 +1,425 @@
+import 'package:flutter/material.dart';
+
+import '../core/navigation.dart';
+import '../core/theme/app_theme.dart';
+import '../pages/announcements/announcements_page.dart';
+import '../pages/assets/my_assets_page.dart';
+import '../pages/bonus/bonus_page.dart';
+import '../pages/exit/resignation_page.dart';
+import '../pages/gate_pass/gate_pass_page.dart';
+import '../pages/helpdesk/helpdesk_page.dart';
+import '../pages/holidays/holiday_calendar_page.dart';
+import '../pages/holidays/optional_holidays_page.dart';
+import '../pages/id_card/id_card_page.dart';
+import '../pages/loans/loans_page.dart';
+import '../pages/payroll/salary_structure_page.dart';
+import '../pages/profile/profile_page.dart';
+import '../pages/projects/projects_page.dart';
+import '../pages/reimbursements/reimbursements_page.dart';
+import '../pages/settings/activity_log_page.dart';
+import '../pages/settings/settings_page.dart';
+import '../pages/shifts/my_shifts_page.dart';
+import '../pages/shifts/shift_swaps_page.dart';
+import '../pages/tax/tax_page.dart';
+import '../pages/team/team_overview_page.dart';
+import '../pages/visitors/my_visitors_page.dart';
+import '../pages/worklog/work_diary_page.dart';
+import '../services/auth_service.dart';
+import '../services/team_service.dart';
+import 'common_widgets.dart';
+
+/// One sidebar destination. Also used by Search.
+class MenuEntry {
+  const MenuEntry({
+    required this.id,
+    required this.section,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.page,
+    this.tab,
+    this.managerOnly = false,
+    this.keywords = '',
+  });
+  final String id;
+  final String section;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+
+  /// Either a page opened from the menu, or a bottom tab.
+  final Widget Function()? page;
+  final int? tab;
+  final bool managerOnly;
+  final String keywords;
+
+  /// Opens the destination (closing the sidebar first if it is open).
+  void open(BuildContext context) {
+    if (tab != null) {
+      ShellController.instance.goTo(tab!);
+    } else if (id == 'approvals') {
+      ShellController.instance.openApprovals();
+    } else if (page != null) {
+      openFromMenu(context, page!());
+    }
+  }
+}
+
+/// Every sidebar destination, in order, grouped by section.
+const List<String> menuSections = [
+  'Time and attendance',
+  'Leave and holidays',
+  'Pay and benefits',
+  'Work',
+  'Support and workplace',
+  'My team',
+  'Account',
+];
+
+List<MenuEntry> menuEntries() => [
+      const MenuEntry(id: 'attendance', section: 'Time and attendance', icon: Icons.fingerprint_rounded, title: 'Attendance', subtitle: 'Punch, history, corrections', tab: NavTab.attendance, keywords: 'punch selfie correction missed'),
+      MenuEntry(id: 'shifts', section: 'Time and attendance', icon: Icons.schedule_rounded, title: 'My shifts', subtitle: 'Shift timings and grace periods', page: () => const MyShiftsPage(), keywords: 'roster timing'),
+      MenuEntry(id: 'shift_swaps', section: 'Time and attendance', icon: Icons.swap_horiz_rounded, title: 'Shift swaps', subtitle: 'Swap a shift with a colleague', page: () => const ShiftSwapsPage(), keywords: 'exchange'),
+      MenuEntry(id: 'gate_pass', section: 'Time and attendance', icon: Icons.door_front_door_outlined, title: 'Gate pass', subtitle: 'Step out during work hours', page: () => const GatePassPage(), keywords: 'outing exit pass'),
+      const MenuEntry(id: 'leave', section: 'Leave and holidays', icon: Icons.event_available_rounded, title: 'Leave', subtitle: 'Balances, apply, history, comp off', tab: NavTab.leave, keywords: 'holiday vacation sick casual comp off'),
+      MenuEntry(id: 'calendar', section: 'Leave and holidays', icon: Icons.calendar_month_rounded, title: 'Holiday calendar', subtitle: 'Working days, weekly offs, holidays', page: () => const CalendarPage(), keywords: 'festival weekly off'),
+      MenuEntry(id: 'optional_holidays', section: 'Leave and holidays', icon: Icons.celebration_outlined, title: 'Optional holidays', subtitle: 'Choose your festival days off', page: () => const OptionalHolidaysPage(), keywords: 'festival'),
+      const MenuEntry(id: 'payslips', section: 'Pay and benefits', icon: Icons.receipt_long_rounded, title: 'Payslips', subtitle: 'Monthly payslips and PDF', tab: NavTab.payroll, keywords: 'salary slip pay'),
+      MenuEntry(id: 'salary', section: 'Pay and benefits', icon: Icons.account_balance_rounded, title: 'Salary structure', subtitle: 'CTC and monthly gross', page: () => const SalaryStructurePage(), keywords: 'ctc gross package'),
+      MenuEntry(id: 'reimbursements', section: 'Pay and benefits', icon: Icons.request_quote_outlined, title: 'Reimbursements', subtitle: 'Claim money you paid', page: () => const ReimbursementsPage(), keywords: 'expense claim bill receipt'),
+      MenuEntry(id: 'loans', section: 'Pay and benefits', icon: Icons.savings_outlined, title: 'Loans and advances', subtitle: 'Request money, track recovery', page: () => const LoansPage(), keywords: 'advance emi'),
+      MenuEntry(id: 'bonus', section: 'Pay and benefits', icon: Icons.card_giftcard_rounded, title: 'Bonus', subtitle: 'Balance and payouts', page: () => const BonusPage(), keywords: 'incentive'),
+      MenuEntry(id: 'tax', section: 'Pay and benefits', icon: Icons.percent_rounded, title: 'Income tax', subtitle: 'Regime, declarations, TDS', page: () => const TaxPage(), keywords: 'tds form 16 declaration proof regime'),
+      MenuEntry(id: 'projects', section: 'Work', icon: Icons.folder_open_rounded, title: 'Projects and tasks', subtitle: 'My projects, tasks and chat', page: () => const ProjectsPage(), keywords: 'task chat'),
+      MenuEntry(id: 'worklog', section: 'Work', icon: Icons.menu_book_rounded, title: 'Work diary', subtitle: 'Log the work you did each day', page: () => const WorkDiaryPage(), keywords: 'worklog timesheet hours'),
+      MenuEntry(id: 'announcements', section: 'Work', icon: Icons.campaign_outlined, title: 'Announcements', subtitle: 'News from your organization', page: () => const AnnouncementsPage(), keywords: 'news notice'),
+      MenuEntry(id: 'helpdesk', section: 'Support and workplace', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track tickets', page: () => const HelpdeskPage(), keywords: 'ticket support issue'),
+      MenuEntry(id: 'assets', section: 'Support and workplace', icon: Icons.laptop_mac_rounded, title: 'My assets', subtitle: 'Equipment issued to you', page: () => const MyAssetsPage(), keywords: 'laptop device'),
+      MenuEntry(id: 'visitors', section: 'Support and workplace', icon: Icons.badge_outlined, title: 'My visitors', subtitle: 'Visitors you are hosting', page: () => const MyVisitorsPage(), keywords: 'guest'),
+      MenuEntry(id: 'id_card', section: 'Support and workplace', icon: Icons.qr_code_2_rounded, title: 'My ID card', subtitle: 'Digital employee badge', page: () => const EmployeeIdCardPage(), keywords: 'badge barcode identity'),
+      MenuEntry(id: 'my_team', section: 'My team', icon: Icons.groups_rounded, title: 'Team overview', subtitle: 'Today\'s status of your reportees', page: () => const MyTeamPage(), managerOnly: true, keywords: 'reportees'),
+      const MenuEntry(id: 'approvals', section: 'My team', icon: Icons.fact_check_outlined, title: 'Team approvals', subtitle: 'Requests waiting for you', managerOnly: true, keywords: 'approve reject requests'),
+      MenuEntry(id: 'profile', section: 'Account', icon: Icons.person_outline_rounded, title: 'My profile', subtitle: 'Personal, job and bank details', page: () => const ProfilePage(), keywords: 'documents bank'),
+      MenuEntry(id: 'settings', section: 'Account', icon: Icons.settings_outlined, title: 'Settings', subtitle: 'Theme, language, app lock', page: () => const SettingsPage(), keywords: 'theme language password lock'),
+      MenuEntry(id: 'activity', section: 'Account', icon: Icons.history_rounded, title: 'Activity log', subtitle: 'Sign-ins and changes', page: () => const SignInActivityPage(), keywords: 'audit login'),
+      MenuEntry(id: 'exit', section: 'Account', icon: Icons.logout_rounded, title: 'Resignation', subtitle: 'Submit and track your resignation', page: () => const ExitPage(), keywords: 'exit resign settlement'),
+    ];
+
+/// Sidebar: profile header, organization switch, grouped sections.
+class AppDrawer extends StatelessWidget {
+  const AppDrawer({super.key, this.activeId});
+
+  /// Highlights this entry (for pages opened from the sidebar).
+  final String? activeId;
+
+  void _go(BuildContext context, VoidCallback action) {
+    Navigator.of(context).pop();
+    action();
+  }
+
+  Future<void> _logout(BuildContext context) async {
+    Navigator.of(context).pop();
+    final ctx = appNavigatorKey.currentContext;
+    if (ctx == null) return;
+    final ok = await showConfirmDialog(
+      ctx,
+      title: '${tr('Sign out')}?',
+      message: 'You will need to sign in again to use the app.',
+      confirmLabel: tr('Sign out'),
+      destructive: true,
+    );
+    if (ok) await AuthService.instance.signOut();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final shell = ShellController.instance;
+    final topInset = MediaQuery.paddingOf(context).top;
+    return Drawer(
+      width: (MediaQuery.sizeOf(context).width * 0.84).clamp(270.0, 340.0).toDouble(),
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: const RoundedRectangleBorder(),
+      child: MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        child: ListenableBuilder(
+          listenable: Listenable.merge([AuthService.instance, shell.index, TeamService.instance]),
+          builder: (context, _) {
+            final auth = AuthService.instance;
+            final user = auth.user;
+            final org = auth.selectedOrganization;
+            final manager = TeamService.instance.isManager;
+            final entries = menuEntries().where((e) => manager || !e.managerOnly).toList();
+            final onPageFromMenu = activeId != null;
+            String? active = activeId;
+            if (!onPageFromMenu) {
+              const tabIds = {NavTab.attendance: 'attendance', NavTab.leave: 'leave', NavTab.payroll: 'payslips'};
+              active = shell.index.value == NavTab.home ? 'home' : tabIds[shell.index.value];
+            }
+            return Column(
+              children: [
+                _Header(
+                  topInset: topInset,
+                  name: user?.fullName ?? '',
+                  line: [user?.designationName, user?.employeeCode].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+                  photo: user?.photoUrl,
+                  orgName: org?.name,
+                  orgLogo: org?.logoUrl,
+                  canSwitch: auth.organizations.length > 1,
+                  onProfile: () => _go(context, () {
+                    final ctx = appNavigatorKey.currentContext;
+                    if (ctx != null) openFromMenu(ctx, const ProfilePage());
+                  }),
+                  onOrg: () => _go(context, () {
+                    final ctx = appNavigatorKey.currentContext;
+                    if (ctx == null) return;
+                    auth.organizations.length > 1 ? showOrganizationPicker(ctx) : showOrganizationDetails(ctx);
+                  }),
+                ),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.only(top: 8, bottom: 8),
+                    children: [
+                      _Item(
+                        icon: Icons.home_rounded,
+                        label: tr('Home'),
+                        active: active == 'home',
+                        onTap: () => _go(context, () => shell.goTo(NavTab.home)),
+                      ),
+                      for (final section in menuSections)
+                        if (entries.any((e) => e.section == section)) ...[
+                          _Group(tr(section)),
+                          for (final e in entries.where((e) => e.section == section))
+                            _Item(
+                              icon: e.icon,
+                              label: tr(e.title),
+                              active: active == e.id,
+                              badge: e.id == 'approvals' ? TeamService.instance.pending : 0,
+                              onTap: () => _go(context, () {
+                                final ctx = appNavigatorKey.currentContext;
+                                if (ctx != null) e.open(ctx);
+                              }),
+                            ),
+                        ],
+                      _Item(
+                        icon: Icons.power_settings_new_rounded,
+                        label: tr('Sign out'),
+                        danger: true,
+                        onTap: () => _logout(context),
+                      ),
+                    ],
+                  ),
+                ),
+                SafeArea(
+                  top: false,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(18, 10, 18, 12),
+                    decoration: BoxDecoration(border: Border(top: BorderSide(color: p.hairline))),
+                    child: Row(
+                      children: [
+                        Image.asset('assets/icons/icon_foreground.png', width: 22, height: 22, errorBuilder: (_, __, ___) => const SizedBox(width: 22)),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(tr('Powered by My Office HRMS'), style: context.tt.bodySmall)),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.topInset,
+    required this.name,
+    required this.line,
+    required this.photo,
+    required this.orgName,
+    required this.orgLogo,
+    required this.canSwitch,
+    required this.onProfile,
+    required this.onOrg,
+  });
+
+  final double topInset;
+  final String name;
+  final String line;
+  final String? photo;
+  final String? orgName;
+  final String? orgLogo;
+  final bool canSwitch;
+  final VoidCallback onProfile;
+  final VoidCallback onOrg;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(gradient: p.header),
+      clipBehavior: Clip.hardEdge,
+      child: Stack(
+        children: [
+          HeaderRibbon(color: Colors.white.withValues(alpha: 0.16), top: topInset, right: -70, width: 230),
+          Padding(
+            padding: EdgeInsets.fromLTRB(18, topInset + 22, 18, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GestureDetector(
+                  onTap: onProfile,
+                  behavior: HitTestBehavior.opaque,
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(2.5),
+                        decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+                        child: AppAvatar(name: name, imageUrl: photo, size: 52),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium!.copyWith(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800)),
+                            if (line.isNotEmpty)
+                              Text(line, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall!.copyWith(color: Colors.white.withValues(alpha: 0.85))),
+                            const SizedBox(height: 4),
+                            Text('${tr('View profile')} ›', style: context.tt.labelMedium!.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (orgName != null) ...[
+                  const SizedBox(height: 14),
+                  GestureDetector(
+                    onTap: onOrg,
+                    child: Container(
+                      padding: const EdgeInsets.fromLTRB(5, 5, 10, 5),
+                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          OrgLogo(name: orgName!, url: orgLogo, size: 22),
+                          const SizedBox(width: 8),
+                          ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 190),
+                            child: Text(orgName!, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelMedium!.copyWith(color: const Color(0xFF0B1B33), fontWeight: FontWeight.w700)),
+                          ),
+                          if (canSwitch) ...[const SizedBox(width: 6), const Icon(Icons.swap_horiz_rounded, size: 16, color: Color(0xFF0B1B33))],
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Organization logo from the API, or its initials on a neutral tile.
+class OrgLogo extends StatelessWidget {
+  const OrgLogo({super.key, required this.name, this.url, this.size = 40});
+  final String name;
+  final String? url;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final fallback = Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: const Color(0xFF0F3D3E), borderRadius: BorderRadius.circular(size * 0.27)),
+      child: Text(Fmt.initials(name), style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: size * 0.4)),
+    );
+    if (url == null) return fallback;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size * 0.27),
+      child: Image.network(url!, width: size, height: size, fit: BoxFit.contain, errorBuilder: (_, __, ___) => fallback),
+    );
+  }
+}
+
+class _Group extends StatelessWidget {
+  const _Group(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      child: Text(text, style: context.tt.labelSmall!.copyWith(color: context.pal.textMuted, fontSize: 11.5, fontWeight: FontWeight.w700)),
+    );
+  }
+}
+
+/// Sidebar row. The active row is a tinted full-width band with a slim
+/// left bar.
+class _Item extends StatefulWidget {
+  const _Item({required this.icon, required this.label, required this.onTap, this.active = false, this.badge = 0, this.danger = false});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+  final bool active;
+  final int badge;
+  final bool danger;
+
+  @override
+  State<_Item> createState() => _ItemState();
+}
+
+class _ItemState extends State<_Item> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final fg = widget.danger ? p.danger : (widget.active ? p.primary : p.textPrimary);
+    final iconColor = widget.danger ? p.danger : (widget.active ? p.primary : p.textMuted);
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      child: InkWell(
+        onTap: widget.onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+          decoration: BoxDecoration(
+            gradient: widget.active ? LinearGradient(colors: [p.primarySoft, p.primarySoft.withValues(alpha: 0)], stops: const [0.6, 1]) : null,
+            color: widget.active ? null : (_hover ? p.ground : null),
+            border: Border(left: BorderSide(color: widget.active ? p.primary : Colors.transparent, width: 3)),
+          ),
+          child: Row(
+            children: [
+              Icon(widget.icon, size: 21, color: iconColor),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(widget.label, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: fg, fontWeight: widget.active ? FontWeight.w700 : FontWeight.w600)),
+              ),
+              if (widget.badge > 0)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  decoration: BoxDecoration(color: p.accentSoft, borderRadius: BorderRadius.circular(8)),
+                  child: Text('${widget.badge}', style: TextStyle(color: p.accent, fontSize: 12, fontWeight: FontWeight.w800)),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

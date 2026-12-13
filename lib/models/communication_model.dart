@@ -1,5 +1,5 @@
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// A file attached to an announcement or chat message.
 class AttachmentFile extends JsonModel {

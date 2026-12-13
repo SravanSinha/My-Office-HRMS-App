@@ -1,0 +1,103 @@
+import 'package:flutter/material.dart';
+
+import '../../core/theme/app_theme.dart';
+import '../../services/auth_service.dart';
+import '../../widgets/common_widgets.dart';
+
+/// Settings > Security > Change password (`accounts/change-password/`).
+class ChangePasswordPage extends StatefulWidget {
+  const ChangePasswordPage({super.key});
+
+  @override
+  State<ChangePasswordPage> createState() => _ChangePasswordPageState();
+}
+
+class _ChangePasswordPageState extends State<ChangePasswordPage> {
+  final _form = GlobalKey<FormState>();
+  final _old = TextEditingController();
+  final _new = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  bool _show = false;
+
+  @override
+  void dispose() {
+    _old.dispose();
+    _new.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!(_form.currentState?.validate() ?? false)) return;
+    setState(() => _busy = true);
+    final r = await AuthService.instance.changePassword(
+      oldPassword: _old.text,
+      newPassword: _new.text,
+      confirmPassword: _confirm.text,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showAppSnack(context, r.ok ? tr('Password changed') : r.message, error: !r.ok);
+    if (r.ok) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final eye = IconButton(
+      icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: p.textMuted),
+      onPressed: () => setState(() => _show = !_show),
+    );
+    return PageScaffold(
+      title: 'Change password',
+      child: Form(
+        key: _form,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            GlassCard(
+              child: Column(
+                children: [
+                  AppTextField(
+                    controller: _old,
+                    label: tr('Current password'),
+                    icon: Icons.lock_outline_rounded,
+                    obscure: !_show,
+                    suffix: eye,
+                    validator: (v) => (v ?? '').isEmpty ? tr('Required') : null,
+                  ),
+                  const SizedBox(height: 14),
+                  AppTextField(
+                    controller: _new,
+                    label: tr('New password'),
+                    icon: Icons.password_rounded,
+                    obscure: !_show,
+                    validator: (v) {
+                      final s = v ?? '';
+                      if (s.length < 8) return tr('Use at least 8 characters');
+                      if (s == _old.text) return tr('Choose a different password');
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 14),
+                  AppTextField(
+                    controller: _confirm,
+                    label: tr('Confirm new password'),
+                    icon: Icons.password_rounded,
+                    obscure: !_show,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) => _submit(),
+                    validator: (v) => v != _new.text ? tr('Passwords do not match') : null,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            GradientButton(label: tr('Update password'), loading: _busy, onPressed: _busy ? null : _submit),
+          ],
+        ),
+      ),
+    );
+  }
+}

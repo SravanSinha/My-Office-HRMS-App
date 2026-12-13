@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import 'shift_swap_model.dart';
 
 /// One shift assignment. `is_current`, `is_future` and `is_past` are computed

@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One comp-off request (`leave/comp-off/*`).
 class CompOffRequest extends JsonModel {

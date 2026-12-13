@@ -1,5 +1,5 @@
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import '../models/attendance_model.dart';
 
 class AttendanceService {
@@ -69,12 +69,16 @@ class AttendanceService {
     return res.map((d) => AttendanceCorrection(Json.map(d)));
   }
 
+  /// My own correction requests. `scope: self` keeps a manager's team
+  /// requests out of this list (they are under Inbox > Approvals).
   Future<ApiResult<List<AttendanceCorrection>>> corrections({
     String? status,
     String? fromDate,
     String? toDate,
+    String scope = 'self',
   }) async {
     final res = await _api.post(ApiConfig.correctionList, body: {
+      'scope': scope,
       if (status != null) 'status': status,
       if (fromDate != null) 'from_date': fromDate,
       if (toDate != null) 'to_date': toDate,

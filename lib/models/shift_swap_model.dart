@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import 'shift_model.dart';
 
 /// A shift as it appears inside a swap (`start_time` / `end_time` are HH:MM).

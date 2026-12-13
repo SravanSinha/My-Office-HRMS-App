@@ -1,5 +1,5 @@
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// `{type, labels, series:[{name, data}]}` as sent by the dashboard API.
 class DashChart extends JsonModel {

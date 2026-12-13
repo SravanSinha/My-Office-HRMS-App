@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One entry of /calendar/employee/ `calendar`.
 class CalendarDay extends JsonModel {

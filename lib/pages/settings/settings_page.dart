@@ -1,0 +1,390 @@
+import 'package:flutter/material.dart';
+
+import '../../core/l10n/app_strings.dart';
+import '../../core/navigation.dart';
+import '../../core/permissions/permission_service.dart';
+import '../../core/security/app_lock_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../../services/auth_service.dart';
+import '../../widgets/app_drawer.dart' show OrgLogo;
+import '../../widgets/common_widgets.dart';
+import '../profile/profile_page.dart';
+import 'activity_log_page.dart';
+import 'appearance_page.dart';
+import 'change_password_page.dart';
+
+/// Shows the selected organization's details (and a switch option when the user has several).
+Future<void> showOrganizationDetails(BuildContext context) async {
+  final auth = AuthService.instance;
+  final o = auth.selectedOrganization;
+  if (o == null) return;
+  final multi = auth.organizations.length > 1;
+  final switchRequested = await showAppSheet<bool>(
+    context,
+    title: o.name,
+    subtitle: o.code.isNotEmpty ? o.code : null,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(child: AppAvatar(name: o.name, imageUrl: o.logoUrl, size: 72)),
+        const SizedBox(height: 16),
+        GlassCard(
+          child: Column(
+            children: [
+              InfoRow(label: 'Organization', value: o.name, icon: Icons.apartment_rounded),
+              InfoRow(label: 'Legal name', value: o.legalName.isEmpty ? null : o.legalName, icon: Icons.gavel_rounded),
+              InfoRow(label: 'Code', value: o.code.isEmpty ? null : o.code, icon: Icons.tag_rounded),
+              InfoRow(label: 'Business type', value: o.businessType.isEmpty ? null : o.businessType, icon: Icons.business_center_rounded),
+              InfoRow(label: 'Industry', value: o.industry.isEmpty ? null : o.industry, icon: Icons.category_rounded),
+              InfoRow(label: 'Email', value: o.email.isEmpty ? null : o.email, icon: Icons.mail_outline_rounded),
+              InfoRow(label: 'Phone', value: o.phone.isEmpty ? null : o.phone, icon: Icons.call_outlined),
+              InfoRow(label: 'Website', value: o.website.isEmpty ? null : o.website, icon: Icons.language_rounded),
+              InfoRow(label: 'Location', value: o.location.isEmpty ? null : o.location, icon: Icons.place_outlined),
+            ],
+          ),
+        ),
+        if (multi) ...[
+          const SizedBox(height: 14),
+          SoftButton(
+            label: 'Switch organization',
+            icon: Icons.swap_horiz_rounded,
+            onPressed: () => Navigator.of(ctx).pop(true),
+          ),
+        ],
+      ],
+    ),
+  );
+  if (switchRequested == true && context.mounted) await showOrganizationPicker(context);
+}
+
+/// Lets a multi-organization user choose the active organization.
+Future<void> showOrganizationPicker(BuildContext context) async {
+  final auth = AuthService.instance;
+  final picked = await showAppSheet<int>(
+    context,
+    title: 'Choose organization',
+    subtitle: 'Everything in the app follows the selected organization',
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final o in auth.organizations)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: GlassCard(
+              onTap: () => Navigator.of(ctx).pop(o.id),
+              borderColor: o.id == auth.selectedOrganization?.id ? ctx.pal.primary : null,
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  AppAvatar(name: o.name, imageUrl: o.logoUrl, size: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(o.name, style: ctx.tt.titleSmall),
+                        if (o.code.isNotEmpty) Text(o.code, style: ctx.tt.bodySmall),
+                      ],
+                    ),
+                  ),
+                  if (o.id == auth.selectedOrganization?.id) Icon(Icons.check_circle_rounded, color: ctx.pal.primary),
+                ],
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+  if (picked == null) return;
+  final org = auth.organizations.where((o) => o.id == picked).firstOrNull;
+  if (org != null && org.id != auth.selectedOrganization?.id) {
+    await auth.selectOrganization(org);
+    DataRefresh.instance.bump();
+  }
+}
+
+/// Opens the appearance page (kept for older callers).
+Future<void> showThemeChooser(BuildContext context) => pushPage(context, const AppearancePage());
+
+Future<void> _signOutEverywhere(BuildContext context) async {
+  final ok = await showConfirmDialog(
+    context,
+    title: tr('Sign out of all devices?'),
+    message: tr('Every phone and browser signed in to your account will need to sign in again.'),
+    confirmLabel: tr('Sign out everywhere'),
+    destructive: true,
+  );
+  if (!ok || !context.mounted) return;
+  final res = await AuthService.instance.signOutAllDevices();
+  if (!res.ok && context.mounted) showAppSnack(context, res.message, error: true);
+}
+
+/// Settings hub: Appearance, Security and General.
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return PageScaffold(
+      title: 'Settings',
+      child: ListenableBuilder(
+        listenable: Listenable.merge([ThemeManager.instance, LanguageManager.instance, AppLockService.instance, AuthService.instance]),
+        builder: (context, _) {
+          final tm = ThemeManager.instance;
+          final lock = AppLockService.instance;
+          final auth = AuthService.instance;
+          final user = auth.user;
+          final org = auth.selectedOrganization;
+          final modeLabel = switch (tm.mode) {
+            AppThemeMode.light => tr('Light'),
+            AppThemeMode.dark => tr('Dark'),
+            AppThemeMode.system => tr('System'),
+          };
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+            children: [
+              if (user != null)
+                FadeSlideIn(
+                  child: GlassCard(
+                    onTap: () => pushPage(context, const ProfilePage()),
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        AppAvatar(name: user.fullName, imageUrl: user.photoUrl, size: 52),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(user.fullName, style: context.tt.titleMedium),
+                              Text(
+                                [user.designationName, user.employeeCode].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
+                                style: context.tt.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                      ],
+                    ),
+                  ),
+                ),
+              _Heading(tr('Appearance')),
+              _Group(children: [
+                _Row(
+                  icon: Icons.palette_outlined,
+                  title: tr('Theme and colours'),
+                  value: '${tm.current.name} · $modeLabel',
+                  onTap: () => pushPage(context, const AppearancePage()),
+                  leading: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(gradient: LinearGradient(colors: tm.current.gradient), borderRadius: BorderRadius.circular(7)),
+                  ),
+                ),
+                _Row(
+                  icon: Icons.translate_rounded,
+                  title: tr('Language'),
+                  value: LanguageManager.instance.current.nativeName,
+                  onTap: () => showLanguagePicker(context),
+                ),
+                _Row(
+                  icon: Icons.format_size_rounded,
+                  title: tr('Text size'),
+                  value: tm.textScale < 0.95 ? tr('Small') : (tm.textScale > 1.05 ? tr('Large') : tr('Default')),
+                  onTap: () => pushPage(context, const AppearancePage()),
+                ),
+              ]),
+              _Heading(tr('Security')),
+              _Group(children: [
+                if (lock.supported)
+                  _Row(
+                    icon: lock.kind == BiometricKind.face ? Icons.face_retouching_natural_rounded : Icons.fingerprint_rounded,
+                    title: tr('App lock'),
+                    subtitle: '${tr('Unlock with')} ${lock.label}',
+                    trailing: Switch(
+                      value: lock.enabled,
+                      onChanged: (v) async {
+                        final ok = await lock.setEnabled(v);
+                        if (!ok && context.mounted && v) showAppSnack(context, tr('Could not turn on app lock'), error: true);
+                      },
+                    ),
+                  ),
+                _Row(icon: Icons.password_rounded, title: tr('Change password'), onTap: () => pushPage(context, const ChangePasswordPage())),
+                _Row(icon: Icons.history_rounded, title: tr('Activity log'), subtitle: tr('Sign-ins and changes'), onTap: () => pushPage(context, const SignInActivityPage())),
+                _Row(icon: Icons.devices_other_rounded, title: tr('Sign out of all devices'), danger: true, onTap: () => _signOutEverywhere(context)),
+              ]),
+              _Heading(tr('General')),
+              _Group(children: [
+                _Row(
+                  icon: Icons.notifications_none_rounded,
+                  title: tr('Notifications'),
+                  subtitle: tr('Allow alerts on this phone'),
+                  onTap: () async {
+                    final ok = await PermissionService.instance.ensure(context, AppPermission.notifications);
+                    if (ok && context.mounted) showAppSnack(context, tr('Notifications are on'));
+                  },
+                ),
+                if (org != null)
+                  _Row(
+                    icon: Icons.apartment_rounded,
+                    title: tr('Organization'),
+                    value: org.name,
+                    leading: OrgLogo(name: org.name, url: org.logoUrl, size: 24),
+                    onTap: () => showOrganizationDetails(context),
+                  ),
+                _Row(icon: Icons.help_outline_rounded, title: tr('Help and about'), onTap: () => _showAbout(context)),
+              ]),
+              const SizedBox(height: 18),
+              SoftButton(
+                label: tr('Sign out'),
+                icon: Icons.logout_rounded,
+                danger: true,
+                onPressed: () async {
+                  final ok = await showConfirmDialog(context, title: tr('Sign out?'), message: tr('You will need your password to sign in again.'), confirmLabel: tr('Sign out'), destructive: true);
+                  if (ok) await AuthService.instance.signOut();
+                },
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAbout(BuildContext context) async {
+    await showAppSheet<void>(
+      context,
+      title: tr('Help and about'),
+      builder: (ctx) => Column(
+        children: [
+          Image.asset('assets/icons/icon_foreground.png', width: 72, height: 72),
+          const SizedBox(height: 8),
+          Text('My Office HRMS', style: ctx.tt.titleMedium),
+          Text(tr('Employee self-service'), style: ctx.tt.bodySmall),
+          const SizedBox(height: 16),
+          Text(tr('For help with your account, raise a ticket in Helpdesk or contact your HR team.'), textAlign: TextAlign.center, style: ctx.tt.bodyMedium),
+        ],
+      ),
+    );
+  }
+}
+
+/// Bottom sheet to pick English, Hindi or Marathi. Applies at once.
+Future<void> showLanguagePicker(BuildContext context) {
+  return showAppSheet<void>(
+    context,
+    title: tr('Language'),
+    builder: (ctx) => ListenableBuilder(
+      listenable: LanguageManager.instance,
+      builder: (ctx, _) => Column(
+        children: [
+          for (final l in AppLanguage.all)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: GlassCard(
+                onTap: () => LanguageManager.instance.select(l.code),
+                borderColor: LanguageManager.instance.code == l.code ? ctx.pal.primary : null,
+                color: LanguageManager.instance.code == l.code ? ctx.pal.primarySoft : null,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.nativeName, style: ctx.tt.titleSmall),
+                          Text(l.name, style: ctx.tt.bodySmall),
+                        ],
+                      ),
+                    ),
+                    if (LanguageManager.instance.code == l.code) Icon(Icons.check_circle_rounded, color: ctx.pal.primary),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+        child: Text(text.toUpperCase(), style: context.tt.labelSmall!.copyWith(letterSpacing: 1.1, fontWeight: FontWeight.w800, color: context.pal.textMuted)),
+      );
+}
+
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) Divider(height: 1, indent: 56, color: p.hairline),
+            children[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.icon, required this.title, this.subtitle, this.value, this.onTap, this.trailing, this.leading, this.danger = false});
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final String? value;
+  final VoidCallback? onTap;
+  final Widget? trailing;
+  final Widget? leading;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final color = danger ? p.danger : p.primary;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: Row(
+          children: [
+            IconTile(icon: icon, color: color, size: 32),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600, color: danger ? p.danger : p.textPrimary)),
+                  if (subtitle != null) Text(subtitle!, style: context.tt.bodySmall),
+                ],
+              ),
+            ),
+            if (leading != null) ...[leading!, const SizedBox(width: 8)],
+            if (value != null)
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 140),
+                child: Text(value!, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            if (trailing != null) trailing! else if (onTap != null) Icon(Icons.chevron_right_rounded, color: p.textMuted),
+          ],
+        ),
+      ),
+    );
+  }
+}

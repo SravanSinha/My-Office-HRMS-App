@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// Work diary limits from `worklog/categories/options/` (`rules`).
 class WorkRules extends JsonModel {

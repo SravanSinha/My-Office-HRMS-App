@@ -1,5 +1,5 @@
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// The 13 expense types from the API document (value, label).
 const List<(String, String)> kExpenseTypes = [

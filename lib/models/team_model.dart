@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart' show IconData;
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// `reporting_manager` block of `accounts/my-profile/`.
 class ReportingManagerInfo extends JsonModel {

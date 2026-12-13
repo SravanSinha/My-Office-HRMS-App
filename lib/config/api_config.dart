@@ -30,6 +30,9 @@ class ApiConfig {
   /// Ends every session of the signed-in user (needs a valid access token).
   static const String logoutAll = 'accounts/logout-all/';
 
+  /// Change password while signed in (Settings > Security).
+  static const String changePassword = 'accounts/change-password/';
+
   // ---------------------------------------------------------------- dashboard
   static const String dashboard = 'reports/dashboard/';
 

@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One row of the notification inbox (the bell).
 class AppNotification extends JsonModel {

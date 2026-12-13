@@ -2,12 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:quick_actions/quick_actions.dart';
 
-import '../common/navigation.dart';
-import '../pages/announcements.dart';
-import '../pages/notifications.dart';
-import '../pages/projects.dart';
-import '../pages/reimbursements.dart';
-import '../pages/shifts.dart';
+import '../core/navigation.dart';
+import '../pages/announcements/announcements_page.dart';
+import '../pages/inbox/notifications_page.dart';
+import '../pages/projects/projects_page.dart';
+import '../pages/reimbursements/reimbursements_page.dart';
+import '../pages/shifts/my_shifts_page.dart';
 import 'auth_service.dart';
 
 /// Long-press shortcuts on the app icon (Android App Shortcuts, iOS Home

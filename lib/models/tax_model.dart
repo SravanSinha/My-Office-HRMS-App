@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// Open / closed state of one of the three windows.
 class TaxWindow extends JsonModel {

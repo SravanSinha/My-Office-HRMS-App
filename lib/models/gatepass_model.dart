@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// One gate pass (every gate pass endpoint returns this object).
 class GatePass extends JsonModel {

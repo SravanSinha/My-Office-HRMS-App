@@ -1,48 +1,98 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
-import 'common/common_widgets.dart';
-import 'common/navigation.dart';
-import 'common/theme_manager.dart';
-import 'pages/login.dart';
-import 'pages/notifications.dart';
+import 'core/l10n/app_strings.dart';
+import 'core/navigation.dart';
+import 'core/security/app_lock_service.dart';
+import 'core/theme/app_theme.dart';
+import 'pages/auth/app_lock_page.dart';
+import 'pages/auth/login_page.dart';
+import 'pages/inbox/notifications_page.dart';
+import 'pages/search/search_page.dart';
+import 'pages/shell/main_shell.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'services/push_service.dart';
 import 'services/shortcut_service.dart';
 import 'services/team_service.dart';
+import 'widgets/app_drawer.dart';
+import 'widgets/common_widgets.dart';
 
-/// Root application: theme, messenger, and login / shell switching.
+/// Root application: theme, language, text size, app lock and the
+/// login / shell switch.
 class OfficeApp extends StatelessWidget {
   const OfficeApp({super.key});
+
+  static void registerChrome() {
+    PageScaffold.drawer = () => const AppDrawer();
+    PageScaffold.searchPage = () => const MenuSearchPage();
+    PageScaffold.bell = (onBrand) => NotificationBell(onBrand: onBrand);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    registerChrome();
+    return ListenableBuilder(
+      listenable: Listenable.merge([ThemeManager.instance, LanguageManager.instance]),
+      builder: (context, _) {
+        final tm = ThemeManager.instance;
+        final dark = tm.brightness == Brightness.dark;
+        return MaterialApp(
+          title: 'My Office HRMS',
+          debugShowCheckedModeBanner: false,
+          navigatorKey: appNavigatorKey,
+          scaffoldMessengerKey: appMessengerKey,
+          theme: tm.themeData,
+          locale: LanguageManager.instance.locale,
+          supportedLocales: const [Locale('en'), Locale('hi'), Locale('mr')],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          themeAnimationDuration: const Duration(milliseconds: 320),
+          themeAnimationCurve: Curves.easeInOutCubic,
+          builder: (context, child) {
+            final mq = MediaQuery.of(context);
+            final base = mq.textScaler.scale(1).clamp(0.85, 1.3);
+            return MediaQuery(
+              data: mq.copyWith(textScaler: TextScaler.linear(base * tm.textScale)),
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: SystemUiOverlayStyle(
+                  statusBarColor: Colors.transparent,
+                  statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+                  statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+                  systemNavigationBarColor: Colors.transparent,
+                  systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+                ),
+                child: _LockGate(child: child ?? const SizedBox.shrink()),
+              ),
+            );
+          },
+          home: const _Root(),
+        );
+      },
+    );
+  }
+}
+
+/// Puts the lock screen over everything while the app is locked.
+class _LockGate extends StatelessWidget {
+  const _LockGate({required this.child});
+  final Widget child;
 
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: ThemeManager.instance,
+      listenable: Listenable.merge([AppLockService.instance, AuthService.instance]),
       builder: (context, _) {
-        final theme = ThemeManager.instance.themeData;
-        final dark = ThemeManager.instance.current.palette.isDark;
-        return MaterialApp(
-          title: 'Office Management',
-          debugShowCheckedModeBanner: false,
-          navigatorKey: appNavigatorKey,
-          scaffoldMessengerKey: appMessengerKey,
-          theme: theme,
-          themeAnimationDuration: const Duration(milliseconds: 380),
-          themeAnimationCurve: Curves.easeInOutCubic,
-          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-            value: SystemUiOverlayStyle(
-              statusBarColor: Colors.transparent,
-              // Every screen opens with a coloured gradient header.
-              statusBarIconBrightness: Brightness.light,
-              statusBarBrightness: Brightness.dark,
-              systemNavigationBarColor: Colors.transparent,
-              systemNavigationBarIconBrightness: dark ? Brightness.light : Brightness.dark,
-            ),
-            child: child ?? const SizedBox.shrink(),
-          ),
-          home: const _Root(),
+        final show = AppLockService.instance.locked && AuthService.instance.status == AuthStatus.signedIn;
+        return Stack(
+          children: [
+            child,
+            if (show) const Positioned.fill(child: AppLockPage()),
+          ],
         );
       },
     );
@@ -97,6 +147,7 @@ class _RootState extends State<_Root> {
   void _onAuth() {
     if (_last == AuthStatus.signedIn && _auth.status == AuthStatus.signedOut) {
       appNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+      AppLockService.instance.clearLock();
     }
     if (_last != AuthStatus.signedIn && _auth.status == AuthStatus.signedIn) {
       _startNotifications();

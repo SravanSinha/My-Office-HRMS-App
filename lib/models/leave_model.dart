@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 class LeaveType extends JsonModel {
   const LeaveType(super.raw);

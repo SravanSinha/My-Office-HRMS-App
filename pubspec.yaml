@@ -1,5 +1,5 @@
 name: my_office_hrms
-description: My Office HRMS - employee mobile app for Android and iOS.
+description: My Office HRMS - employee self-service app for Android and iOS.
 publish_to: "none"
 version: 1.0.0+1
 
@@ -8,6 +8,8 @@ environment:
 
 dependencies:
   flutter:
+    sdk: flutter
+  flutter_localizations:
     sdk: flutter
   dio: ^5.7.0
   shared_preferences: ^2.3.2
@@ -24,6 +26,12 @@ dependencies:
   flutter_map: ^7.0.2
   latlong2: ^0.9.1
   barcode_widget: ^2.0.4
+  google_fonts: ^6.2.1
+  local_auth: ^2.3.0
+  permission_handler: ^11.3.1
+  screen_brightness: ^2.1.7
+  pdf: ^3.11.3
+  printing: ^5.14.3
 
 dev_dependencies:
   flutter_test:

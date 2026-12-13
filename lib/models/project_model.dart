@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import 'communication_model.dart';
 
 /// A row of /projects/my-projects/. Note: `id` is the ALLOCATION id.

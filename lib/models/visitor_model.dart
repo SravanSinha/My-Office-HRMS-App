@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// A visit where I am the host (visitors/visit/my-visitors/).
 /// ID proof, photo and front-desk notes are never sent to employees.

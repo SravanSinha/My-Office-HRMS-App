@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 /// An asset currently issued to me (assets/asset/my-assets/).
 /// Cost and internal notes are never sent by the backend.

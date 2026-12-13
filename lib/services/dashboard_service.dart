@@ -1,5 +1,5 @@
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import '../models/dashboard_model.dart';
 
 /// One call fills the whole home screen. The server decides which widgets the

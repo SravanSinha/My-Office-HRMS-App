@@ -6,7 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 import '../models/organization_model.dart';
 import '../models/user_model.dart';
 import 'employee_service.dart';
@@ -112,6 +112,19 @@ class AuthService extends ChangeNotifier {
 
   /// Ends every session of this user (lost phone). Unlike [signOut] this only
   /// signs out here when the server accepted it, so the message is shown.
+  /// Changes the password of the signed-in user.
+  Future<ApiResult<dynamic>> changePassword({
+    required String oldPassword,
+    required String newPassword,
+    required String confirmPassword,
+  }) {
+    return _api.post(ApiConfig.changePassword, body: {
+      'old_password': oldPassword,
+      'new_password': newPassword,
+      'confirm_password': confirmPassword,
+    });
+  }
+
   Future<ApiResult<dynamic>> signOutAllDevices() async {
     final res = await _api.post(ApiConfig.logoutAll);
     if (res.ok) await logout();

@@ -1,0 +1,88 @@
+import 'package:flutter/material.dart';
+
+import '../widgets/common_widgets.dart' show TopLevelScope;
+
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
+/// Pushes a full-screen page using the platform transition.
+Future<T?> pushPage<T>(BuildContext context, Widget page) {
+  return Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => page));
+}
+
+/// Opens a page from the sidebar: it shows the menu icon and its own sidebar
+/// instead of a back arrow. Replaces any page opened from the sidebar before.
+Future<void> openFromMenu(BuildContext context, Widget page) async {
+  final nav = appNavigatorKey.currentState ?? Navigator.of(context);
+  nav.popUntil((r) => r.isFirst);
+  await nav.push<void>(MaterialPageRoute<void>(builder: (_) => TopLevelScope(child: page)));
+}
+
+/// Pages call [bump] after a successful write so the dashboard reloads.
+class DataRefresh extends ChangeNotifier {
+  DataRefresh._();
+  static final DataRefresh instance = DataRefresh._();
+
+  int version = 0;
+
+  void bump() {
+    version++;
+    notifyListeners();
+  }
+}
+
+/// Bottom navigation destinations.
+class NavTab {
+  const NavTab(this.label, this.icon, this.activeIcon);
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
+
+  static const int home = 0;
+  static const int attendance = 1;
+  static const int leave = 2;
+  static const int payroll = 3;
+  static const int inbox = 4;
+
+  static const List<NavTab> all = [
+    NavTab('Home', Icons.home_outlined, Icons.home_rounded),
+    NavTab('Attendance', Icons.fingerprint_rounded, Icons.fingerprint_rounded),
+    NavTab('Leave', Icons.event_available_outlined, Icons.event_available_rounded),
+    NavTab('Payroll', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+    NavTab('Inbox', Icons.inbox_outlined, Icons.inbox_rounded),
+  ];
+}
+
+/// Switches the selected tab from anywhere.
+class ShellController {
+  ShellController._();
+  static final ShellController instance = ShellController._();
+
+  final ValueNotifier<int> index = ValueNotifier<int>(0);
+
+  /// Which Inbox segment to show: 0 notifications, 1 approvals.
+  final ValueNotifier<int> inboxSegment = ValueNotifier<int>(0);
+
+  /// Bumped by "Apply leave" shortcuts: the Leave tab opens its apply sheet.
+  final ValueNotifier<int> leaveApply = ValueNotifier<int>(0);
+
+  /// Switches to the Leave tab and opens "Apply for leave".
+  void applyLeave() {
+    goTo(NavTab.leave);
+    leaveApply.value++;
+  }
+
+  /// Key of the shell's Scaffold, which owns the sidebar.
+  final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
+
+  void openDrawer() => scaffoldKey.currentState?.openDrawer();
+
+  void goTo(int tab) {
+    appNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+    index.value = tab;
+  }
+
+  void openApprovals() {
+    inboxSegment.value = 1;
+    goTo(NavTab.inbox);
+  }
+}

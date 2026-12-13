@@ -1,4 +1,4 @@
-import '../config/api_service.dart';
+import '../core/network/api_service.dart';
 
 class ExitChecklistItem extends JsonModel {
   const ExitChecklistItem(super.raw);
