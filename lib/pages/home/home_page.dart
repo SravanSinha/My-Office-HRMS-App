@@ -24,6 +24,7 @@ import '../reimbursements/reimbursements_page.dart';
 import '../search/search_page.dart';
 import '../settings/settings_page.dart' show showOrganizationDetails;
 import '../../widgets/app_drawer.dart' show OrgLogo;
+import 'attention_cards.dart';
 import 'home_sheets.dart';
 import '../team/team_overview_page.dart';
 
@@ -155,7 +156,9 @@ class _HomePageState extends State<HomePage> {
     }
     final team = TeamService.instance;
     final sections = <Widget>[
+      if (TempPasswordBanner.shouldShow) const TempPasswordBanner(),
       if (d.today != null) _PunchCard(today: d.today!),
+      const NeedsAttention(),
       if (d.month != null || d.balances.isNotEmpty || d.work != null) _MonthRings(data: d),
       if (team.isManager && (d.team != null || d.approvals != null)) _TeamStrip(team: d.team, approvals: d.approvals),
       const _QuickActions(),
@@ -172,7 +175,10 @@ class _HomePageState extends State<HomePage> {
           for (var i = 0; i < sections.length; i++)
             FadeSlideIn(
               delay: Duration(milliseconds: 60 * math.min(i, 6)),
-              child: Padding(padding: const EdgeInsets.only(bottom: 14), child: sections[i]),
+              // These two pad themselves: they draw nothing when not needed.
+              child: sections[i] is NeedsAttention || sections[i] is TempPasswordBanner
+                  ? sections[i]
+                  : Padding(padding: const EdgeInsets.only(bottom: 14), child: sections[i]),
             ),
         ],
       ),

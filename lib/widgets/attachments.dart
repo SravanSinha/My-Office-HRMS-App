@@ -137,6 +137,7 @@ class RemoteAttachment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
+    if (url == null || url!.isEmpty) return RemovedFileChip(title: title);
     final chip = Pressable(
       onTap: () => openRemoteFile(context, url),
       child: Container(
@@ -173,6 +174,44 @@ class RemoteAttachment extends StatelessWidget {
           loadingBuilder: (c, child, prog) =>
               prog == null ? child : const SizedBox(width: 220, height: 150, child: SkeletonBox(height: 150)),
         ),
+      ),
+    );
+  }
+}
+
+/// A file the server no longer keeps (storage policy cleared it).
+class RemovedFileChip extends StatelessWidget {
+  const RemovedFileChip({super.key, this.title});
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Container(
+      constraints: const BoxConstraints(maxWidth: 260),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: p.textMuted.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: p.glassBorder),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.cloud_off_rounded, size: 17, color: p.textMuted),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (title != null && title!.isNotEmpty)
+                  Text(title!, style: context.tt.labelMedium!.copyWith(color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                Text(tr('File removed (storage policy)'), style: context.tt.bodySmall!.copyWith(fontSize: 11), maxLines: 2),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

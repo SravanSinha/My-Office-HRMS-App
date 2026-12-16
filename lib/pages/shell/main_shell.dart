@@ -13,6 +13,7 @@ import '../home/home_page.dart';
 import '../inbox/inbox_page.dart';
 import '../leave/leave_page.dart';
 import '../payroll/payroll_page.dart';
+import '../profile/profile_extras_pages.dart';
 
 /// Signed-in shell: sidebar, tab pages and the bottom bar.
 class AppShell extends StatefulWidget {
@@ -32,6 +33,11 @@ class _AppShellState extends State<AppShell> {
     _shell.index.value = 0;
     _shell.index.addListener(_onTab);
     PageScaffold.menuHandler = _shell.openDrawer;
+    // One-time photo for face attendance, when the account has none yet.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = appNavigatorKey.currentContext;
+      if (mounted && ctx != null) maybeAskForPhoto(ctx);
+    });
   }
 
   @override

@@ -44,6 +44,16 @@ class EmployeeProfile extends JsonModel {
   String? get department => str('department');
   DateTime? get joiningDate => date('joining_date');
   String get employmentStatus => text('employment_status');
+
+  // ---- batch 45 / 46 ----
+  String? get oldStaffNumber => str('old_staff_number');
+
+  /// FULL_TIME | PART_TIME | CONTRACT | INTERN | CONSULTANT
+  String? get employmentType => str('employment_type');
+  DateTime? get employmentEndDate => date('employment_end_date');
+
+  /// No face photo yet and the one-time upload is unused.
+  bool get canSetOwnPhoto => flag('can_set_own_photo');
   DateTime? get resignationDate => date('resignation_date');
 
   /// NOT_APPLICABLE | ON_PROBATION | CONFIRMED

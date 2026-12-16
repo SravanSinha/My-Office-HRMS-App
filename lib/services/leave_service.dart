@@ -10,7 +10,7 @@ class LeaveService {
 
   Future<ApiResult<List<LeaveType>>> types() async {
     final res = await _api.post(ApiConfig.leaveTypes);
-    return res.map((d) => Json.list(d).map((e) => LeaveType(Json.map(e))).toList());
+    return res.map((d) => Json.list(d).map((e) => LeaveType(Json.map(e))).where((t) => t.appliesToMe).toList());
   }
 
   Future<ApiResult<List<LeaveBalance>>> balances({int? leaveYear, int? leaveTypeId}) async {

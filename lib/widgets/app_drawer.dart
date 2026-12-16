@@ -2,6 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../core/navigation.dart';
 import '../core/theme/app_theme.dart';
+import '../pages/growth/hiring_pages.dart';
+import '../pages/growth/kudos_page.dart';
+import '../pages/growth/performance_page.dart';
+import '../pages/growth/surveys_page.dart';
+import '../pages/profile/profile_extras_pages.dart';
+import '../services/growth_service.dart';
 import '../pages/announcements/announcements_page.dart';
 import '../pages/assets/my_assets_page.dart';
 import '../pages/bonus/bonus_page.dart';
@@ -62,6 +68,9 @@ class MenuEntry {
         'shift_swaps': 'shifts',
         'salary': 'payslips',
         'activity': 'settings',
+        'my_documents': 'profile',
+        'my_history': 'profile',
+        'corrections': 'profile',
       }[id];
 
   /// Opens the destination (closing the sidebar first if it is open).
@@ -83,6 +92,7 @@ const List<String> menuSections = [
   'Pay and benefits',
   'Work',
   'Workplace',
+  'Growth',
   'My team',
   'Account',
 ];
@@ -104,6 +114,11 @@ List<MenuEntry> menuEntries() => [
       MenuEntry(id: 'projects', section: 'Work', icon: Icons.folder_open_rounded, title: 'Projects and tasks', subtitle: 'My projects, tasks and chat', page: () => const ProjectsPage(), keywords: 'task chat'),
       MenuEntry(id: 'worklog', section: 'Work', icon: Icons.menu_book_rounded, title: 'Work diary', subtitle: 'Log the work you did each day', page: () => const WorkDiaryPage(), keywords: 'worklog timesheet hours'),
       MenuEntry(id: 'announcements', section: 'Work', icon: Icons.campaign_outlined, title: 'Announcements', subtitle: 'News from your organization', page: () => const AnnouncementsPage(), keywords: 'news notice'),
+      MenuEntry(id: 'performance', section: 'Growth', icon: Icons.track_changes_rounded, title: 'Performance', subtitle: 'Goals and reviews', page: () => const PerformancePage(), keywords: 'review appraisal goals rating kra'),
+      MenuEntry(id: 'kudos', section: 'Growth', icon: Icons.emoji_events_outlined, title: 'Kudos', subtitle: 'Thank your colleagues', page: () => const KudosPage(), keywords: 'recognition thanks badge appreciation'),
+      MenuEntry(id: 'surveys', section: 'Growth', icon: Icons.how_to_vote_outlined, title: 'Polls and surveys', subtitle: 'Have your say', page: () => const SurveysPage(), keywords: 'poll survey vote feedback'),
+      MenuEntry(id: 'referrals', section: 'Growth', icon: Icons.handshake_outlined, title: 'Refer a friend', subtitle: 'People you referred', page: () => const ReferralsPage(), keywords: 'referral reward hire'),
+      MenuEntry(id: 'interviews', section: 'Growth', icon: Icons.record_voice_over_outlined, title: 'My interviews', subtitle: 'Scorecards for candidates', page: () => const MyInterviewsPage(), keywords: 'interview candidate scorecard'),
       MenuEntry(id: 'helpdesk', section: 'Workplace', icon: Icons.support_agent_rounded, title: 'Helpdesk', subtitle: 'Raise and track tickets', page: () => const HelpdeskPage(), keywords: 'ticket support issue'),
       MenuEntry(id: 'assets', section: 'Workplace', icon: Icons.laptop_mac_rounded, title: 'My assets', subtitle: 'Equipment issued to you', page: () => const MyAssetsPage(), keywords: 'laptop device'),
       MenuEntry(id: 'visitors', section: 'Workplace', icon: Icons.badge_outlined, title: 'My visitors', subtitle: 'Visitors you are hosting', page: () => const MyVisitorsPage(), keywords: 'guest'),
@@ -111,6 +126,9 @@ List<MenuEntry> menuEntries() => [
       MenuEntry(id: 'my_team', section: 'My team', icon: Icons.groups_rounded, title: 'Team overview', subtitle: 'Today\'s status of your reportees', page: () => const MyTeamPage(), managerOnly: true, keywords: 'reportees'),
       const MenuEntry(id: 'approvals', section: 'My team', icon: Icons.fact_check_outlined, title: 'Approvals', subtitle: 'Requests waiting for you', managerOnly: true, keywords: 'approve reject requests'),
       MenuEntry(id: 'profile', section: 'Account', icon: Icons.person_outline_rounded, title: 'My profile', subtitle: 'Personal, job and bank details', page: () => const ProfilePage(), keywords: 'documents bank'),
+      MenuEntry(id: 'my_documents', section: 'Account', icon: Icons.folder_copy_outlined, title: 'My documents', subtitle: 'Letters, policies, certificates', page: () => const MyDocumentsPage(), keywords: 'letter policy certificate acknowledge', inSidebar: false),
+      MenuEntry(id: 'my_history', section: 'Account', icon: Icons.timeline_rounded, title: 'My history', subtitle: 'Joining, promotions, transfers', page: () => const MyHistoryPage(), keywords: 'promotion transfer timeline', inSidebar: false),
+      MenuEntry(id: 'corrections', section: 'Account', icon: Icons.edit_note_rounded, title: 'Request a correction', subtitle: 'Fix your name, contact or bank details', page: () => const MyCorrectionsPage(), keywords: 'change name email mobile bank wrong correction', inSidebar: false),
       MenuEntry(id: 'settings', section: 'Account', icon: Icons.settings_outlined, title: 'Settings', subtitle: 'Theme, language, app lock', page: () => const SettingsPage(), keywords: 'theme language password lock'),
       MenuEntry(id: 'activity', section: 'Account', icon: Icons.history_rounded, title: 'Activity log', subtitle: 'Sign-ins and changes', page: () => const SignInActivityPage(), keywords: 'audit login', inSidebar: false),
       MenuEntry(id: 'exit', section: 'Account', icon: Icons.logout_rounded, title: 'Resignation', subtitle: 'Submit and track your resignation', page: () => const ExitPage(), keywords: 'exit resign settlement'),
@@ -156,13 +174,16 @@ class AppDrawer extends StatelessWidget {
         context: context,
         removeTop: true,
         child: ListenableBuilder(
-          listenable: Listenable.merge([AuthService.instance, shell.index, TeamService.instance]),
+          listenable: Listenable.merge([AuthService.instance, shell.index, TeamService.instance, GrowthState.instance]),
           builder: (context, _) {
             final auth = AuthService.instance;
             final user = auth.user;
             final org = auth.selectedOrganization;
             final manager = TeamService.instance.isManager;
-            final entries = menuEntries().where((e) => e.inSidebar && (manager || !e.managerOnly)).toList();
+            final growth = GrowthState.instance;
+            final entries = menuEntries()
+                .where((e) => e.inSidebar && (manager || !e.managerOnly) && (e.id != 'interviews' || growth.hasInterviews))
+                .toList();
             final onPageFromMenu = activeId != null;
             String? active = activeId;
             if (!onPageFromMenu) {
@@ -207,7 +228,14 @@ class AppDrawer extends StatelessWidget {
                               icon: e.icon,
                               label: tr(e.title),
                               active: active == e.id,
-                              badge: e.id == 'approvals' ? TeamService.instance.pending : 0,
+                              badge: switch (e.id) {
+                                'approvals' => TeamService.instance.pending,
+                                'interviews' => growth.interviewsDue,
+                                'surveys' => growth.openSurveys,
+                                'profile' => growth.documentsToAck,
+                                'performance' => growth.selfReviewDue == null ? 0 : 1,
+                                _ => 0,
+                              },
                               onTap: () => _go(context, () {
                                 final ctx = appNavigatorKey.currentContext;
                                 if (ctx != null) e.open(ctx);

@@ -561,7 +561,8 @@ class _PayslipBody extends StatelessWidget {
         ]),
         if (earnings.isNotEmpty)
           _card(context, 'Earnings', [
-            for (final l in earnings) _amountRow(context, l.name, l.amount, color: p.success, note: l.explanation),
+            for (final l in earnings)
+              l.isOffDayPay ? _OffDayPayRow(line: l) : _amountRow(context, l.name, l.amount, color: p.success, note: l.explanation),
           ]),
         if (deductions.isNotEmpty)
           _card(context, 'Deductions', [
@@ -663,6 +664,107 @@ class _DownloadButtonState extends State<_DownloadButton> {
       icon: Icons.download_rounded,
       loading: _busy,
       onPressed: _download,
+    );
+  }
+}
+
+/// Pay for working on weekly offs / holidays: tinted, opens the days.
+class _OffDayPayRow extends StatelessWidget {
+  const _OffDayPayRow({required this.line});
+  final PayslipLine line;
+
+  void _open(BuildContext context) {
+    final p = context.pal;
+    showAppSheet<void>(
+      context,
+      title: line.name,
+      subtitle: 'Days you worked on an off day',
+      builder: (ctx) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (final d in line.offDays)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(color: p.success.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(12)),
+                    child: Text(d.day == null ? '-' : '${d.day!.day}', style: ctx.tt.titleSmall!.copyWith(color: p.success)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(d.day == null ? d.dayType : '${Fmt.weekdayShort(d.day!)}, ${Fmt.date(d.day)}', style: ctx.tt.bodyMedium),
+                        Text(
+                          '${d.dayType} · ${Fmt.days(d.days)} day${d.days == 1 ? '' : 's'} × ${_x(d.multiplier)}',
+                          style: ctx.tt.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(Fmt.money(d.amount), style: ctx.tt.titleSmall!.copyWith(color: p.success)),
+                ],
+              ),
+            ),
+          if (line.explanation != null) ...[
+            const SizedBox(height: 8),
+            Text(line.explanation!, style: ctx.tt.bodySmall),
+          ],
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: Text(tr('Total'), style: ctx.tt.titleSmall)),
+              Text(Fmt.money(line.amount), style: ctx.tt.titleMedium!.copyWith(color: p.success)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _x(double m) => '${m % 1 == 0 ? m.toStringAsFixed(0) : m.toStringAsFixed(2)}x';
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final n = line.offDays.length;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Pressable(
+        onTap: () => _open(context),
+        child: Container(
+          key: const ValueKey('off-day-pay'),
+          padding: const EdgeInsets.fromLTRB(10, 8, 8, 8),
+          decoration: BoxDecoration(
+            color: p.success.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.success.withValues(alpha: 0.25)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.event_available_rounded, size: 18, color: p.success),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(line.name, style: context.tt.bodyMedium),
+                    if (n > 0) Text('$n ${n == 1 ? 'day' : 'days'} · ${tr('Tap to see')}', style: context.tt.bodySmall),
+                  ],
+                ),
+              ),
+              Text(Fmt.money(line.amount), style: context.tt.bodyMedium!.copyWith(color: p.success, fontWeight: FontWeight.w700)),
+              Icon(Icons.chevron_right_rounded, size: 18, color: p.textMuted),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

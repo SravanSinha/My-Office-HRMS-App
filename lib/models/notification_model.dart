@@ -22,7 +22,10 @@ class AppNotification extends JsonModel {
   DateTime? get createdAt => date('created_at');
 
   /// Tapping navigates only when the notification points somewhere.
-  bool get hasTarget => referenceType != null;
+  bool get hasTarget => referenceType != null && !_noPage.contains(referenceType);
+
+  /// Reference types with no employee screen: tapping shows the message.
+  static const _noPage = {'organization', 'organization_status_request', 'user', 'import_job', 'platform_ticket', 'approval_request'};
 
   AppNotification asRead() => AppNotification({...raw, 'is_read': true, 'read_at': DateTime.now().toUtc().toIso8601String()});
 }

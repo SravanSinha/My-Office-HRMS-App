@@ -11,6 +11,10 @@ import '../../models/user_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/employee_service.dart';
 import '../id_card/id_card_page.dart';
+import '../../models/growth_model.dart';
+import '../../services/growth_service.dart';
+import '../../widgets/rating_widgets.dart';
+import 'profile_extras_pages.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -68,8 +72,8 @@ class _AccountTabState extends State<_AccountTab> {
   Future<void> _edit(UserModel user) async {
     final msg = await showAppSheet<String>(
       context,
-      title: 'Edit profile',
-      subtitle: 'Username and role cannot be changed here',
+      title: 'Change photo',
+      subtitle: 'For name, email or mobile use Request a correction',
       builder: (_) => _EditProfileSheet(user: user),
     );
     if (msg != null && mounted) {
@@ -109,7 +113,7 @@ class _AccountTabState extends State<_AccountTab> {
                       ],
                     ),
                     const SizedBox(height: 18),
-                    SoftButton(label: 'Edit profile', icon: Icons.edit_rounded, onPressed: () => _edit(u)),
+                    SoftButton(label: 'Change photo', icon: Icons.photo_camera_rounded, onPressed: () => _edit(u)),
                     if (u.hasEmployee) ...[
                       const SizedBox(height: 10),
                       SoftButton(
@@ -122,6 +126,10 @@ class _AccountTabState extends State<_AccountTab> {
                 ),
               ),
             ),
+            if (u.hasEmployee) ...[
+              const SizedBox(height: 12),
+              const ProfileLinksCard(),
+            ],
             const SizedBox(height: 12),
             GlassCard(
               child: Column(
@@ -136,6 +144,11 @@ class _AccountTabState extends State<_AccountTab> {
                     valueColor: u.isActive ? p.success : p.danger,
                   ),
                   if (u.joinedAt != null) InfoRow(label: 'Member since', value: Fmt.date(u.joinedAt), icon: Icons.event_available_rounded),
+                  if (u.hasEmployee)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(tr('To change these, use Request a correction.'), style: context.tt.bodySmall),
+                    ),
                 ],
               ),
             ),
@@ -171,20 +184,10 @@ class _EditProfileSheet extends StatefulWidget {
 }
 
 class _EditProfileSheetState extends State<_EditProfileSheet> {
-  late final _first = TextEditingController(text: widget.user.firstName);
-  late final _last = TextEditingController(text: widget.user.lastName);
-
   String? _photo;
   bool _busy = false;
   ApiResult<dynamic>? _result;
   String? _localError;
-
-  @override
-  void dispose() {
-    _first.dispose();
-    _last.dispose();
-    super.dispose();
-  }
 
   Future<void> _pick(ImageSource source) async {
     try {
@@ -196,12 +199,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   }
 
   Future<void> _save() async {
-    final u = widget.user;
-    String? changed(String now, String before) => now.trim() == before ? null : now.trim();
-    final first = changed(_first.text, u.firstName);
-    final last = changed(_last.text, u.lastName);
-    if (first == null && last == null && _photo == null) {
-      setState(() => _localError = 'Change something first.');
+    if (_photo == null) {
+      setState(() => _localError = tr('Pick a photo first.'));
       return;
     }
     setState(() {
@@ -209,11 +208,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
       _localError = null;
       _result = null;
     });
-    final r = await AuthService.instance.updateProfile(
-      firstName: first,
-      lastName: last,
-      photoPath: _photo,
-    );
+    final r = await AuthService.instance.updateProfile(photoPath: _photo);
     if (!mounted) return;
     if (r.ok) {
       Navigator.of(context).pop(r.message);
@@ -252,14 +247,6 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             padding: const EdgeInsets.only(top: 8),
             child: Text('New photo selected', style: context.tt.bodySmall!.copyWith(color: context.pal.success)),
           ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(child: AppTextField(controller: _first, label: 'First name', textCapitalization: TextCapitalization.words)),
-            const SizedBox(width: 12),
-            Expanded(child: AppTextField(controller: _last, label: 'Last name', textCapitalization: TextCapitalization.words)),
-          ],
-        ),
         if (_result != null) ...[
           const SizedBox(height: 14),
           ApiBanner.result(_result!),
@@ -319,12 +306,20 @@ class _EmployeeTab extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(e.fullName, style: context.tt.titleLarge),
-                          Text(e.employeeCode, style: context.tt.bodySmall),
+                          Text(
+                            [e.employeeCode, if (e.oldStaffNumber != null) '${tr('Old staff no.')} ${e.oldStaffNumber}'].join(' · '),
+                            style: context.tt.bodySmall,
+                          ),
                           const SizedBox(height: 6),
                           Wrap(
                             spacing: 8,
+                            runSpacing: 6,
                             children: [
                               StatusChip(status: e.employmentStatus, dense: true),
+                              if (e.employmentType != null)
+                                StatusChip(status: e.employmentType!, label: Fmt.humanize(e.employmentType!), kind: StatusKind.accent, dense: true),
+                              if (e.employmentEndDate != null)
+                                StatusChip(status: 'ENDS', label: '${tr('Ends')} ${Fmt.date(e.employmentEndDate)}', kind: StatusKind.warning, dense: true),
                               if (e.onProbation) StatusChip(status: 'PROBATION', label: 'On probation', kind: StatusKind.warning, dense: true),
                               if (e.isConfirmed) StatusChip(status: 'CONFIRMED', label: 'Confirmed', kind: StatusKind.success, dense: true),
                               if (e.organizationName.isNotEmpty)
@@ -390,15 +385,10 @@ class _EmployeeTab extends StatelessWidget {
               _MaskedRow(label: 'Account number', value: e.bankAccountNumber, icon: Icons.credit_card_rounded),
               _MaskedRow(label: 'UPI ID', value: e.upiId, icon: Icons.qr_code_rounded, upi: true),
             ]),
-            section('Documents', [
-              if (docs.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Text('No documents uploaded.', style: context.tt.bodyMedium),
-                )
-              else
+            if (docs.isNotEmpty)
+              section('Uploaded documents', [
                 for (final d in docs) _DocTile(doc: d),
-            ]),
+              ]),
             if (auth.organizations.length > 1)
               section('Organizations', [
                 for (final o in auth.organizations)
@@ -477,7 +467,9 @@ class _DocTile extends StatelessWidget {
                 children: [
                   Text(doc.title, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   Text(
-                    [if (doc.description != null) doc.description!, Fmt.date(doc.createdAt)].join(' · '),
+                    url == null
+                        ? tr('File removed (storage policy)')
+                        : [if (doc.description != null) doc.description!, Fmt.date(doc.createdAt)].join(' · '),
                     style: context.tt.bodySmall,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
@@ -485,9 +477,90 @@ class _DocTile extends StatelessWidget {
                 ],
               ),
             ),
-            if (url != null) Icon(Icons.open_in_new_rounded, size: 18, color: p.textMuted),
+            if (url != null) Icon(Icons.open_in_new_rounded, size: 18, color: p.textMuted) else Icon(Icons.cloud_off_rounded, size: 18, color: p.textMuted),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// My documents, My history, Request a correction, My requests.
+class ProfileLinksCard extends StatefulWidget {
+  const ProfileLinksCard({super.key});
+
+  @override
+  State<ProfileLinksCard> createState() => _ProfileLinksCardState();
+}
+
+class _ProfileLinksCardState extends State<ProfileLinksCard> {
+  int _toAck = 0;
+  int _pending = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _counts();
+  }
+
+  Future<void> _counts() async {
+    final svc = ProfileExtrasService.instance;
+    final r = await Future.wait([svc.documents(), svc.myRequests()]);
+    if (!mounted) return;
+    final docs = r[0].data as MyDocuments?;
+    final reqs = r[1].data as List<ChangeRequest>?;
+    setState(() {
+      _toAck = docs?.toAcknowledge ?? 0;
+      _pending = reqs?.where((x) => x.isPending).length ?? 0;
+    });
+  }
+
+  Future<void> _go(Widget page) async {
+    final msg = await pushPage<String>(context, page);
+    if (!mounted) return;
+    if (msg != null) showAppSnack(context, msg);
+    _counts();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+      child: Column(
+        children: [
+          LinkRow(
+            key: const ValueKey('link-documents'),
+            icon: Icons.folder_copy_rounded,
+            color: p.info,
+            title: 'My documents',
+            subtitle: _toAck > 0 ? '$_toAck ${tr('to acknowledge')}' : tr('Letters, policies, certificates'),
+            badge: _toAck > 0 ? '$_toAck' : null,
+            onTap: () => _go(const MyDocumentsPage()),
+          ),
+          LinkRow(
+            icon: Icons.timeline_rounded,
+            color: p.violet,
+            title: 'My history',
+            subtitle: tr('Joining, promotions, transfers'),
+            onTap: () => _go(const MyHistoryPage()),
+          ),
+          LinkRow(
+            key: const ValueKey('link-correction'),
+            icon: Icons.edit_note_rounded,
+            color: p.accent,
+            title: 'Request a correction',
+            subtitle: tr('Name, contact, bank and more'),
+            onTap: () => _go(const CorrectionRequestPage()),
+          ),
+          LinkRow(
+            icon: Icons.fact_check_rounded,
+            color: p.success,
+            title: 'My requests',
+            subtitle: _pending > 0 ? '$_pending ${tr('pending')}' : tr('Corrections sent to HR'),
+            onTap: () => _go(const MyCorrectionsPage()),
+          ),
+        ],
       ),
     );
   }

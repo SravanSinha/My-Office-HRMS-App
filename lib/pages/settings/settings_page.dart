@@ -7,6 +7,8 @@ import '../../core/security/app_lock_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/organization_model.dart';
 import '../../services/auth_service.dart';
+import '../../services/push_service.dart';
+import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 import '../../widgets/app_drawer.dart' show OrgLogo;
 import '../../widgets/common_widgets.dart';
 import '../profile/profile_page.dart';
@@ -209,15 +211,74 @@ Future<void> _signOutEverywhere(BuildContext context) async {
     message: tr('Every phone and browser signed in to your account will need to sign in again.'),
     confirmLabel: tr('Sign out everywhere'),
     destructive: true,
+    icon: Icons.devices_other_rounded,
   );
   if (!ok || !context.mounted) return;
   final res = await AuthService.instance.signOutAllDevices();
   if (!res.ok && context.mounted) showAppSnack(context, res.message, error: true);
 }
 
-/// Settings hub: Appearance, Security and General.
-class SettingsPage extends StatelessWidget {
+/// Settings hub: who you are and where you work at the top, then
+/// Notifications, Appearance, Security and Account.
+class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
+
+  @override
+  State<SettingsPage> createState() => _SettingsPageState();
+}
+
+class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver {
+  /// Whether this phone lets the app show notifications (null while checking).
+  bool? _push;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _checkPush();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back from the phone's settings: show the real state.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkPush();
+  }
+
+  Future<void> _checkPush() async {
+    bool on;
+    try {
+      on = await PermissionService.instance.isGranted(AppPermission.notifications);
+    } catch (_) {
+      on = false; // no permission plugin (tests, unsupported platform)
+    }
+    if (mounted) setState(() => _push = on);
+  }
+
+  Future<void> _setPush(bool on) async {
+    if (on) {
+      final ok = await PermissionService.instance.ensure(context, AppPermission.notifications);
+      if (ok) await PushService.instance.onSignedIn(); // registers this phone for pushes
+      await _checkPush();
+      if (ok && mounted) showAppSnack(context, tr('Notifications are on'));
+      return;
+    }
+    // An app cannot take back its own permission: the phone's settings can.
+    final go = await showConfirmDialog(
+      context,
+      title: tr('Turn off notifications?'),
+      message: tr('Phone settings will open so you can switch them off. Everything still shows in the Inbox.'),
+      confirmLabel: tr('Open settings'),
+      warning: true,
+      icon: Icons.notifications_off_outlined,
+    );
+    if (go) await openAppSettings();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -232,40 +293,95 @@ class SettingsPage extends StatelessWidget {
           final auth = AuthService.instance;
           final user = auth.user;
           final org = auth.selectedOrganization;
+          final multiOrg = auth.organizations.length > 1;
           final modeLabel = switch (tm.mode) {
             AppThemeMode.light => tr('Light'),
             AppThemeMode.dark => tr('Dark'),
             AppThemeMode.system => tr('System'),
           };
+          final sizeLabel = tm.textScale < 0.95 ? tr('Small') : (tm.textScale > 1.05 ? tr('Large') : tr('Default'));
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
             children: [
-              if (user != null)
+              // ---- you, and the organization right under you
+              if (user != null || org != null)
                 FadeSlideIn(
                   child: GlassCard(
-                    onTap: () => pushPage(context, const ProfilePage()),
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
+                    padding: EdgeInsets.zero,
+                    child: Column(
                       children: [
-                        AppAvatar(name: user.fullName, imageUrl: user.photoUrl, size: 52),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(user.fullName, style: context.tt.titleMedium),
-                              Text(
-                                [user.designationName, user.employeeCode].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
-                                style: context.tt.bodySmall,
+                        if (user != null)
+                          InkWell(
+                            onTap: () => pushPage(context, const ProfilePage()),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Row(
+                                children: [
+                                  AppAvatar(name: user.fullName, imageUrl: user.photoUrl, size: 52),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(user.fullName, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleMedium),
+                                        Text(
+                                          [user.designationName, user.employeeCode].whereType<String>().where((e) => e.isNotEmpty).join(' · '),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: context.tt.bodySmall,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(tr('View profile'), style: context.tt.labelMedium!.copyWith(color: p.primary, fontWeight: FontWeight.w700)),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                                ],
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                        Icon(Icons.chevron_right_rounded, color: p.textMuted),
+                        if (user != null && org != null) Divider(height: 1, indent: 14, endIndent: 14, color: p.hairline),
+                        if (org != null)
+                          InkWell(
+                            onTap: () => showOrganizationDetails(context),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              child: Row(
+                                children: [
+                                  OrgLogo(name: org.name, url: org.logoUrl, size: 36),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(org.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                                        Text(
+                                          multiOrg ? tr('Details and switch organization') : tr('Organization details'),
+                                          style: context.tt.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  Icon(multiOrg ? Icons.unfold_more_rounded : Icons.chevron_right_rounded, color: p.textMuted),
+                                ],
+                              ),
+                            ),
+                          ),
                       ],
                     ),
                   ),
                 ),
+              _Heading(tr('Notifications')),
+              _Group(children: [
+                _Row(
+                  icon: _push == false ? Icons.notifications_off_outlined : Icons.notifications_active_outlined,
+                  title: tr('Push notifications'),
+                  subtitle: _push == null
+                      ? tr('Checking…')
+                      : (_push! ? tr('On for this phone') : tr('Off: you will only see them in the Inbox')),
+                  trailing: Switch(value: _push ?? false, onChanged: _push == null ? null : _setPush),
+                ),
+              ]),
               _Heading(tr('Appearance')),
               _Group(children: [
                 _Row(
@@ -288,8 +404,8 @@ class SettingsPage extends StatelessWidget {
                 _Row(
                   icon: Icons.format_size_rounded,
                   title: tr('Text size'),
-                  value: tm.textScale < 0.95 ? tr('Small') : (tm.textScale > 1.05 ? tr('Large') : tr('Default')),
-                  onTap: () => pushPage(context, const AppearancePage()),
+                  value: sizeLabel,
+                  onTap: () => _showTextSize(context),
                 ),
               ]),
               _Heading(tr('Security')),
@@ -309,28 +425,11 @@ class SettingsPage extends StatelessWidget {
                   ),
                 _Row(icon: Icons.password_rounded, title: tr('Change password'), onTap: () => pushPage(context, const ChangePasswordPage())),
                 _Row(icon: Icons.history_rounded, title: tr('Activity log'), subtitle: tr('Sign-ins and changes'), onTap: () => pushPage(context, const SignInActivityPage())),
-                _Row(icon: Icons.devices_other_rounded, title: tr('Sign out of all devices'), danger: true, onTap: () => _signOutEverywhere(context)),
               ]),
-              _Heading(tr('General')),
+              _Heading(tr('Account')),
               _Group(children: [
-                _Row(
-                  icon: Icons.notifications_none_rounded,
-                  title: tr('Notifications'),
-                  subtitle: tr('Allow alerts on this phone'),
-                  onTap: () async {
-                    final ok = await PermissionService.instance.ensure(context, AppPermission.notifications);
-                    if (ok && context.mounted) showAppSnack(context, tr('Notifications are on'));
-                  },
-                ),
-                if (org != null)
-                  _Row(
-                    icon: Icons.apartment_rounded,
-                    title: tr('Organization'),
-                    value: org.name,
-                    leading: OrgLogo(name: org.name, url: org.logoUrl, size: 24),
-                    onTap: () => showOrganizationDetails(context),
-                  ),
                 _Row(icon: Icons.help_outline_rounded, title: tr('Help and about'), onTap: () => _showAbout(context)),
+                _Row(icon: Icons.devices_other_rounded, title: tr('Sign out of all devices'), subtitle: tr('If you lost a phone'), danger: true, onTap: () => _signOutEverywhere(context)),
               ]),
               const SizedBox(height: 18),
               SoftButton(
@@ -338,7 +437,7 @@ class SettingsPage extends StatelessWidget {
                 icon: Icons.logout_rounded,
                 danger: true,
                 onPressed: () async {
-                  final ok = await showConfirmDialog(context, title: tr('Sign out?'), message: tr('You will need your password to sign in again.'), confirmLabel: tr('Sign out'), destructive: true);
+                  final ok = await showConfirmDialog(context, title: tr('Sign out?'), message: tr('You will need your password to sign in again.'), confirmLabel: tr('Sign out'), destructive: true, icon: Icons.logout_rounded);
                   if (ok) await AuthService.instance.signOut();
                 },
               ),
@@ -348,23 +447,62 @@ class SettingsPage extends StatelessWidget {
       ),
     );
   }
+}
 
-  Future<void> _showAbout(BuildContext context) async {
-    await showAppSheet<void>(
-      context,
-      title: tr('Help and about'),
-      builder: (ctx) => Column(
-        children: [
-          Image.asset('assets/icons/icon_foreground.png', width: 72, height: 72),
-          const SizedBox(height: 8),
-          Text('My Office HRMS', style: ctx.tt.titleMedium),
-          Text(tr('Employee self-service'), style: ctx.tt.bodySmall),
-          const SizedBox(height: 16),
-          Text(tr('For help with your account, raise a ticket in Helpdesk or contact your HR team.'), textAlign: TextAlign.center, style: ctx.tt.bodyMedium),
-        ],
-      ),
-    );
-  }
+/// Small / Default / Large, applied at once.
+Future<void> _showTextSize(BuildContext context) {
+  const sizes = [(0.9, 'Small'), (1.0, 'Default'), (1.15, 'Large')];
+  return showAppSheet<void>(
+    context,
+    title: tr('Text size'),
+    builder: (ctx) => ListenableBuilder(
+      listenable: ThemeManager.instance,
+      builder: (ctx, _) {
+        final tm = ThemeManager.instance;
+        final cur = tm.textScale < 0.95 ? 0.9 : (tm.textScale > 1.05 ? 1.15 : 1.0);
+        return Column(
+          children: [
+            for (final s in sizes)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: GlassCard(
+                  onTap: () => tm.setTextScale(s.$1),
+                  borderColor: cur == s.$1 ? ctx.pal.primary : null,
+                  color: cur == s.$1 ? ctx.pal.primarySoft : null,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  child: Row(
+                    children: [
+                      Text('Aa', style: ctx.tt.titleMedium!.copyWith(fontSize: 16 * s.$1, fontWeight: FontWeight.w800)),
+                      const SizedBox(width: 14),
+                      Expanded(child: Text(tr(s.$2), style: ctx.tt.titleSmall)),
+                      if (cur == s.$1) Icon(Icons.check_circle_rounded, color: ctx.pal.primary),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+Future<void> _showAbout(BuildContext context) async {
+
+  await showAppSheet<void>(
+    context,
+    title: tr('Help and about'),
+    builder: (ctx) => Column(
+      children: [
+        Image.asset('assets/icons/icon_foreground.png', width: 72, height: 72),
+        const SizedBox(height: 8),
+        Text('My Office HRMS', style: ctx.tt.titleMedium),
+        Text(tr('Employee self-service'), style: ctx.tt.bodySmall),
+        const SizedBox(height: 16),
+        Text(tr('For help with your account, raise a ticket in Helpdesk or contact your HR team.'), textAlign: TextAlign.center, style: ctx.tt.bodyMedium),
+      ],
+    ),
+  );
 }
 
 /// Bottom sheet to pick English, Hindi or Marathi. Applies at once.

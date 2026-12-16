@@ -132,7 +132,7 @@ class _RootState extends State<_Root> {
     Future<void>.delayed(const Duration(milliseconds: 500), () {
       final nid = t.notificationId;
       if (nid != null) NotificationService.instance.markRead([nid]).then((_) => NotificationCenter.instance.refresh());
-      openNotificationTarget(type: t.type, id: t.id);
+      openNotificationTarget(type: t.type, id: t.id, event: t.event);
     });
   }
 

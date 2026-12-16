@@ -3,7 +3,8 @@ class ApiConfig {
   ApiConfig._();
 
   /// Replace with your real backend URL.
-  static const String baseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+  // static const String baseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
+  static const String baseUrl = 'https://myofficehrms.com/';
 
   /// Base URL used to turn stored file paths (S3 keys) into full URLs.
   /// Replace with your real media/S3/CDN URL.
@@ -210,4 +211,50 @@ class ApiConfig {
     final base = mediaBaseUrl.endsWith('/') ? mediaBaseUrl : '$mediaBaseUrl/';
     return base + (p.startsWith('/') ? p.substring(1) : p);
   }
+
+  // ------------------------------------------------- profile extras (batch 45, 46)
+  static const String myPhotoSet = 'employees/my-photo/set/';
+  // Location master (state -> district -> taluka, pincode)
+  static const String locStates = 'location_master/states/list/';
+  static const String locDistricts = 'location_master/districts/list/';
+  static const String locTalukas = 'location_master/talukas/list/';
+  static const String pincodeLookup = 'location_master/pincode/lookup/';
+  static const String pincodeSearch = 'location_master/pincode/search/';
+  // Batch 52: anyone in my company (kudos picker), departments
+  static const String colleagues = 'employees/colleagues/';
+  static const String departmentList = 'employees/department/list/';
+  static const String changeFields = 'employees/change-requests/fields/';
+  static const String changeCreate = 'employees/change-requests/create/';
+  static const String changeMy = 'employees/change-requests/my/';
+  static const String changeCancel = 'employees/change-requests/cancel/';
+  static const String myDocuments = 'employees/my-documents/';
+  static const String myDocumentAck = 'employees/my-documents/acknowledge/';
+  static const String myHistory = 'employees/my-history/';
+
+  // ------------------------------------------------------ performance (batch 47)
+  static const String perfMyReviews = 'performance/my/reviews/';
+  static const String perfReviewDetail = 'performance/reviews/detail/';
+  static const String perfGoalSave = 'performance/goals/save/';
+  static const String perfGoalDelete = 'performance/goals/delete/';
+  static const String perfSelfReview = 'performance/reviews/self/';
+  static const String perfTeamReviews = 'performance/reviews/team/';
+  static const String perfManagerReview = 'performance/reviews/manager/';
+  static const String taskRate = 'projects/task/rate/';
+
+  // ------------------------------------------------------- engagement (batch 49)
+  static const String surveysMy = 'engagement/my/surveys/';
+  static const String surveyDetail = 'engagement/surveys/detail/';
+  static const String surveySubmit = 'engagement/surveys/submit/';
+  static const String kudosBadges = 'engagement/recognition/badges/';
+  static const String kudosGive = 'engagement/recognition/give/';
+  static const String kudosFeed = 'engagement/recognition/feed/';
+  static const String kudosLike = 'engagement/recognition/like/';
+  static const String kudosMy = 'engagement/recognition/my/';
+  static const String kudosLeaderboard = 'engagement/recognition/leaderboard/';
+
+  // ------------------------------------------------- hiring help (batch 46)
+  static const String interviewsMy = 'recruitment/interviews/my/';
+  static const String interviewCriteria = 'recruitment/interview-criteria/list/';
+  static const String interviewScorecard = 'recruitment/interviews/scorecard/';
+  static const String referralsMy = 'recruitment/referrals/my/';
 }

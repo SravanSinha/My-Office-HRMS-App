@@ -10,6 +10,9 @@ class LeaveType extends JsonModel {
   double get annualAllocation => dbl('annual_allocation');
   bool get isPaid => flag('is_paid', true);
 
+  /// False when the type is limited to another gender / employment type.
+  bool get appliesToMe => flag('applies_to_me', true);
+
   /// Unused days can move to next year (up to [maxCarryForwardDays]).
   bool get carryForward => flag('carry_forward_enabled');
   double? get maxCarryForwardDays => dblOrNull('max_carry_forward_days');

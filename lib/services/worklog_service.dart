@@ -18,16 +18,30 @@ class WorklogService {
     return res.map((d) => Json.list(d).map((e) => WorkProject(Json.map(e))).toList());
   }
 
-  /// Entries between [from] and [to] (`YYYY-MM-DD`), newest day first. One
-  /// page of up to 100 is plenty for a week.
-  Future<ApiResult<List<WorkEntry>>> list({required String from, required String to}) async {
-    final res = await _api.post(ApiConfig.worklogList, body: {
-      'from_date': from,
-      'to_date': to,
-      'page': 1,
-      'page_size': 100,
-    });
-    return res.map((d) => Json.list(d).map((e) => WorkEntry(Json.map(e))).toList());
+  /// Entries between [from] and [to] (`YYYY-MM-DD`), newest day first.
+  /// Reads every page (100 a page, up to 6 pages), so a month is complete.
+  /// [status] is DRAFT, SUBMITTED, APPROVED or RETURNED; [offDayOnly] keeps
+  /// work done on weekly offs, holidays and absent days.
+  Future<ApiResult<List<WorkEntry>>> list({required String from, required String to, String? status, bool offDayOnly = false}) async {
+    final all = <WorkEntry>[];
+    ApiResult<List<WorkEntry>>? first;
+    for (var page = 1; page <= 6; page++) {
+      final res = await _api.post(ApiConfig.worklogList, body: {
+        'from_date': from,
+        'to_date': to,
+        if (status != null) 'status': status,
+        if (offDayOnly) 'off_day_only': true,
+        'page': page,
+        'page_size': 100,
+      });
+      final r = res.map((d) => Json.list(d).map((e) => WorkEntry(Json.map(e))).toList());
+      first ??= r;
+      if (!r.ok) return r;
+      all.addAll(r.data ?? const []);
+      final pages = Json.intOf(Json.map(res.envelope['pagination'])['total_pages']) ?? 1;
+      if (page >= pages) break;
+    }
+    return ApiResult<List<WorkEntry>>(ok: true, statusCode: first!.statusCode, message: first.message, data: all, envelope: first.envelope);
   }
 
   Future<ApiResult<WorkEntryDetail>> detail(int entryId) async {

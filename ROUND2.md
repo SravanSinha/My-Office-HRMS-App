@@ -3,6 +3,14 @@
 Copy `lib/` and `test/` over your project's folders (replace them completely),
 then run `flutter pub get`. No new packages and no native changes in this round.
 
+## Correction page, location pickers, kudos search, poll bars (17 Dec)
+- **Request a correction, redone**: fields in groups (Personal, Contact, Address, Emergency contact, Bank and IDs). Tap Change to edit in place; Undo to drop it. Fields already with HR are locked. A bottom bar counts your changes; Review shows old -> new, the reason and the proof box (needed only when a changed field needs proof), then Send to HR.
+- **Change address** (`lib/pages/profile/address_editor.dart`): pincode search from 3 digits (pincode/search/). Tapping the pincode box again shows the list again. The list shows only locality names (pincode beside each until all 6 digits are typed), scrolls in its own box, and closes after a pick. A pick fills pincode, state, district and taluka and puts the locality in House, street, area (replacing what was there). Then a Location card: State -> District -> Taluka, each locked until the one above is picked. Compact searchable sheets: State shows all states, District only that state's districts, Taluka only that district's talukas. "Use what you typed" when nothing matches. Changing the state clears district and taluka. Only the parts that really changed are sent, as text.
+- **Kudos "Give to"**: searches the whole company with employees/colleagues/ (batch 52): 2+ letters, 0.3 s pause, department chips, 20 at a time with Show more. It opens on your own department; no more team / project / feed calls just to fill the list.
+- **Poll result bars (and every progress bar)** now fill. The bar had zero height.
+- **Undo after deleting a notification** now goes away after 4 seconds everywhere. On the web (and with a screen reader) Flutter kept snack bars that have a button open until tapped.
+- New: lib/models/location_model.dart, lib/services/location_service.dart, lib/pages/profile/address_editor.dart, test/progress_test.dart.
+
 ## What changed
 - **Home**: the org logo and name sit above the greeting (tap = organization sheet; arrow only when you have more than one org). No date at the top. Shorter brand header; same gap to the punch card in brand and transparent headers. Face-scan icon on check in / check out.
 - **Home rings are tappable**: Attendance / Late days / Overtime open the month sheet (all my_month numbers + worked-hours bar chart with an 8 h line, tap a bar for that day). Leave left opens balances + recent applications + Apply leave. Tasks due opens the due list.
@@ -16,11 +24,48 @@ then run `flutter pub get`. No new packages and no native changes in this round.
 - **Activity log**: summary tiles, day groups, filter by type and date range (works on the 30 most recent events the backend returns).
 - **Payslips**: month button opens the shared picker (years show slip counts; months without a slip are faded).
 
+## Growth, profile extras and backend batches 44 to 51 (16 Dec)
+Everything from the "Batches 44 to 51" preview, in the app's existing style. No new packages.
+- **Sidebar "Growth"**: Performance, Kudos, Polls and surveys, Refer a friend, and My interviews (only shown when you have interviews). Badges for open polls, scorecards due, a self review due, and documents to acknowledge (on My profile). Search finds all of them plus My documents, My history and Request a correction.
+- **Home**: a closable "You're using a temporary password" tip (from `password_is_temporary`), and a "Needs your attention" card: documents to acknowledge, self review open, a new poll, scorecards to fill. Swipe a row away to hide it; done items disappear.
+- **Profile**: old staff number under the code, job type and end date as badges, and four links: My documents (type label, red when expired, Open / Acknowledge, "File removed" when the storage policy deleted it), My history (timeline with letters), Request a correction (shows the current value, "Proof needed", pending fields locked, reason, proof file; sent as JSON, or multipart with `changes` as JSON text when a proof is attached), My requests (old → new, Cancel while pending). "Edit profile" is now "Change photo" (names go through a correction).
+- **One-time photo**: after sign-in, if `can_set_own_photo`, a page asks for a front-camera photo for face attendance (Save shows the server's message as is, e.g. "exactly one face"). "Later" closes it.
+- **Performance**: My review | Team (managers). Cycle card says what happens next; goals with weight and progress (add / edit / delete while allowed, weights total shown); self review with big stars, a progress slider per goal and comments; managers get the same form with Achievement. Your own score is never shown; the final rating shows when HR finalises.
+- **Task rating**: on a Done task, project heads (not the assignee) get a star card with a comment (`projects/task/rate/`). Everyone sees the stars and an On time / Late tag on the task and in task lists.
+- **Kudos**: Feed / Mine / Top, likes, and Give kudos (colleague, badge grid from the server, message, public switch, "2 of 5 left this month").
+- **Polls and surveys**: Open / Closed lists; one card per question (single, multiple, yes/no, 1-5 stars, text); results as bars and averages only when HR allows.
+- **My interviews**: To score / All, scorecard with HR's criteria (stars), recommendation, optional result and feedback. **Refer a friend**: programme card and each person with their reward status.
+- **Small changes**: off-day work pay is a green line on the payslip that opens the days and rates; new notifications open the right page (punch reminders → Attendance, kudos, surveys, reviews, documents, corrections, job changes, referral rewards, interviews) and have their own icons; a suspended or closed company signs you out with the server's message (any 403 carrying `organization_status`) and the login page shows a red company card; the login hint says "Username or email"; leave types that don't apply to you are hidden; any attachment whose file was removed shows "File removed (storage policy)".
+- **Backend note**: there is no colleague search for employees, so the Give kudos picker lists people from your projects, your team (managers) and the kudos feed. An employee-side search endpoint (name / code, active employees, id + name + code + department + photo) would let anyone pick anyone.
+- New files: lib/models/growth_model.dart, lib/services/growth_service.dart, lib/pages/growth/ (performance, kudos, surveys, hiring), lib/pages/profile/profile_extras_pages.dart, lib/pages/home/attention_cards.dart, lib/widgets/rating_widgets.dart, test/growth_test.dart (19 tests: every new screen at 320dp with 130% text and 393dp, plus the request bodies).
+- Hindi and Marathi added for the new screens.
+
 ## Fixes after your first run (13 Dec, 7:30 AM)
 - Check-in icon is now the face-scan line icon from the preview (corner brackets + face), drawn in code: `ScanFaceIcon` in lib/widgets/brand.dart. Used on Home's punch card and button and the big Attendance punch button.
 - Home, brand header: the punch card now floats up into the gradient (the colour runs behind its top 30px), like the preview, instead of sitting on a white sheet at the header's corner.
 - Home, transparent header: the gap under the shift chip is now 14px.
 - Attendance day popup crashed (`Vertical viewport was given unbounded height`, the two assertion lines you saw) while the day's details loaded, so it never opened. Fixed. "Full details" from the popup now opens the details page.
+
+## Bell popup, Inbox, salary structure, confirmations, task status, work diary (16 Dec, 9 AM)
+- Bell is back on every page, Home included. Tapping it opens a small popup with the 5 newest notifications, "Mark all read" and "See Inbox". Tapping one opens the same screen as before (leave, payslip, task, announcement...). One with no screen of its own opens a sheet with the full message.
+- Inbox now has Announcements next to Notifications (and Approvals for managers). On narrow phones the labels shorten to Alerts / News / Approvals.
+- Salary structure kept simple: CTC card with one info line (structure, start date, company's yearly share), Components with a pie chart and monthly + yearly amounts, Deductions at their full monthly amount, and a See payslips link. It now makes 2 calls instead of 3 (the payslip list already has the lines). Simple payslip mode ("Gross Salary" only) now shows correctly; the pie hides when there is only one earning; Deductions hides when there are none; new joiners see a note until their first payslip.
+- Every confirmation is now a compact card with a round icon (bin for delete, amber for warnings), short text and a coloured confirm button.
+- Task status track is smaller (40 high), labels only, with hover and press feedback.
+- Work diary: the Week/Month switch and calendar are gone. It is one page (week strip + notebook). "Go to date" moved out of the header: a small calendar button sits right beside the week label. The filter sheet now also has Period (this month, last month, last 3 months, or custom dates). While a filter is on, a bar shows the dates, the active filters, the total, and Edit / Clear.
+
+## Task status slider (16 Dec)
+- Task detail now shows a 4-stage track: To do, In progress, In review, Done. Tap a stage or slide the highlight to it.
+- Only the stages your role allows are active; the rest are faded. A short hint under it says what to do next.
+- File: lib/pages/projects/projects_page.dart (`_StatusTrack`). Test: "Task status slides to an allowed stage only".
+
+## Notifications, app lock, settings, work diary, salary (16 Dec)
+- Notifications: swipe left deletes with an Undo snack bar (4 s; the server is asked only after it closes). Swipe right marks an unread one read and keeps it. "Delete read" and deleting a selection ask first; only read ones go with "Delete read".
+- Bell: removed from the 5 bottom-bar tabs (Inbox is right there); still shown on pages opened from the sidebar.
+- App lock: the app is covered while in the background (nothing shows in recent apps or for a moment on return). "Use password instead" keeps the lock screen until the sign-in screen replaces it (no Home flash). The fingerprint / face prompt is asked again on every return while locked, once the app is really in front. Lock screen has its own status bar style and scrolls on small screens.
+- Settings: organization sits right under the profile (details, and switching when you have more than one). Notifications is a real switch showing the phone's permission (turning off opens the phone's app settings). Groups: Notifications, Appearance, Security, Account. Text size opens a quick Small / Default / Large picker.
+- Work diary: Week / Month switch, month calendar coloured by status with hours per day, "Go to date", filter by status and off days (matching entries listed by day). Reads every page so a whole month is complete.
+- Salary structure: built from the latest payslip without month-only lines (loss of pay, late, overtime, off-day pay, arrears, TDS, one-time additions / deductions).
 
 ## Date locks on attendance forms (13 Dec, 12 PM)
 The backend does not limit corrections or missed days, so the app does. Rules live in lib/pages/attendance/widgets/attendance_rules.dart (`AttendanceRules.correctionWindowDays = 30`, one place to change).
@@ -53,5 +98,5 @@ lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.da
 (changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 124 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 163 passed. flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.

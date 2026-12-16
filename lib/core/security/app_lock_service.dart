@@ -29,8 +29,24 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
   DateTime? _pausedAt;
   bool _authenticating = false;
 
+  /// Locked while in the background so the app's content never shows in the
+  /// recent-apps screen or for a moment on return. Cleared on return when
+  /// the app was away for less than [relockAfter].
+  bool _cover = false;
+
+  /// Bumped each time the lock screen should show the phone's prompt
+  /// (cold start and every return while locked).
+  final ValueNotifier<int> promptRequests = ValueNotifier<int>(0);
+
+  /// True while signing out from the lock screen: keeps the lock screen up
+  /// until the sign-in screen has replaced the app.
+  bool _signingOut = false;
+
   bool get enabled => _enabled;
-  bool get locked => _enabled && _locked;
+  bool get locked => _enabled && (_locked || _cover || _signingOut);
+
+  /// The lock screen is only a cover right now (the app is in the background).
+  bool get coverOnly => _cover && !_locked;
   bool get supported => _supported;
   BiometricKind get kind => _kind;
 
@@ -118,10 +134,27 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
     return ok;
   }
 
-  /// Used by "Use password instead" after signing in again, and on sign-out.
+  /// Used on sign-out: the next sign-in starts unlocked.
   void clearLock() {
     _locked = false;
+    _cover = false;
+    _signingOut = false;
     notifyListeners();
+  }
+
+  /// "Use password instead": keep the lock screen up while signing out, so
+  /// Home never shows in between.
+  Future<void> signOutFromLock(Future<void> Function() signOut) async {
+    _signingOut = true;
+    notifyListeners();
+    try {
+      await signOut();
+    } finally {
+      _signingOut = false;
+      _locked = false;
+      _cover = false;
+      notifyListeners();
+    }
   }
 
   @override
@@ -129,13 +162,19 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
     if (!_enabled || _authenticating) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _pausedAt ??= DateTime.now();
+      if (!_cover) {
+        _cover = true;
+        notifyListeners();
+      }
     } else if (state == AppLifecycleState.resumed) {
       final at = _pausedAt;
       _pausedAt = null;
-      if (at != null && DateTime.now().difference(at) >= relockAfter) {
-        _locked = true;
-        notifyListeners();
-      }
+      final away = at == null ? Duration.zero : DateTime.now().difference(at);
+      if (away >= relockAfter) _locked = true;
+      _cover = false;
+      notifyListeners();
+      // Ask for the fingerprint / face again every time the app comes back locked.
+      if (_locked) promptRequests.value++;
     }
   }
 }

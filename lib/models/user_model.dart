@@ -50,4 +50,9 @@ class UserModel extends JsonModel {
   /// Manager block; empty (not a manager) until my-profile has been loaded.
   ReportingManagerInfo get reportingManager => ReportingManagerInfo(obj('reporting_manager'));
   bool get isReportingManager => reportingManager.isManager;
+
+  // ---- batch 51 ----
+
+  /// The password was set by HR (or a reset) and should be changed.
+  bool get passwordIsTemporary => flag('password_is_temporary');
 }

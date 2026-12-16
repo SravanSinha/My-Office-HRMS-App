@@ -179,7 +179,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                   const SizedBox(height: 18),
                                   AppTextField(
                                     controller: _username,
-                                    label: tr('Email or username'),
+                                    label: tr('Username or email'),
                                     icon: Icons.person_outline_rounded,
                                     keyboardType: TextInputType.emailAddress,
                                     autofillHints: const [AutofillHints.username, AutofillHints.email],
@@ -206,7 +206,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                     curve: Curves.easeOutCubic,
                                     child: _error == null
                                         ? const SizedBox(width: double.infinity)
-                                        : Padding(padding: const EdgeInsets.only(top: 16), child: ApiBanner.result(_error!)),
+                                        : Padding(
+                                            padding: const EdgeInsets.only(top: 16),
+                                            child: ApiService.isOrganizationBlocked(_error!.rawData)
+                                                ? _CompanyStatusCard(result: _error!)
+                                                : ApiBanner.result(_error!),
+                                          ),
                                   ),
                                   Align(
                                     alignment: Alignment.centerRight,
@@ -563,5 +568,61 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
           ],
         );
     }
+  }
+}
+
+/// Login refused because the company is suspended or closed.
+class _CompanyStatusCard extends StatelessWidget {
+  const _CompanyStatusCard({required this.result});
+  final ApiResult<dynamic> result;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final st = Json.map(Json.map(result.rawData)['organization_status']);
+    final status = (Json.str(st['status']) ?? '').toUpperCase();
+    final closed = status == 'CLOSED';
+    final name = Json.str(st['name']);
+    final reason = Json.str(st['reason']);
+    final message = Json.str(st['message']) ?? result.message;
+    return Container(
+      key: const ValueKey('company-status'),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: p.danger.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: p.danger.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(color: p.danger.withValues(alpha: 0.14), shape: BoxShape.circle),
+            child: Icon(closed ? Icons.domain_disabled_rounded : Icons.pause_circle_outline_rounded, color: p.danger, size: 20),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  closed ? tr('Company account closed') : tr('Company account suspended'),
+                  style: context.tt.titleSmall!.copyWith(color: p.danger),
+                ),
+                if (name != null) Text(name, style: context.tt.bodySmall),
+                const SizedBox(height: 6),
+                Text(message, style: context.tt.bodyMedium),
+                if (reason != null && reason != message) ...[
+                  const SizedBox(height: 4),
+                  Text('${tr('Reason')}: $reason', style: context.tt.bodySmall),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

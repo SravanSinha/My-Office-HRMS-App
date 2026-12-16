@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../growth/hiring_pages.dart';
+import '../growth/kudos_page.dart';
+import '../growth/performance_page.dart';
+import '../growth/surveys_page.dart';
+import '../profile/profile_extras_pages.dart';
+import '../profile/profile_page.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/fit_text.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/notification_model.dart';
@@ -31,7 +38,7 @@ import '../worklog/work_diary_page.dart';
 /// Opens the screen a notification (or a tapped push) points to.
 /// [type] / [id] are `reference_type` / `reference_id`. Informational
 /// notifications (no reference) do nothing.
-Future<void> openNotificationTarget({String? type, int? id}) async {
+Future<void> openNotificationTarget({String? type, int? id, String? event}) async {
   final nav = appNavigatorKey.currentState;
   if (nav == null || type == null) return;
 
@@ -106,6 +113,36 @@ Future<void> openNotificationTarget({String? type, int? id}) async {
       } else {
         await push(const WorkDiaryPage());
       }
+    // ---- batches 44-51 ----
+    case 'attendance_record' || 'attendance':
+      tab(NavTab.attendance);
+    case 'survey':
+      await push(id == null ? const SurveysPage() : SurveyDetailPage(surveyId: id));
+    case 'recognition':
+      await push(const KudosPage(initialTab: 1));
+    case 'performance_review':
+      final ev = (event ?? '').toUpperCase();
+      final mine = ev != 'SELF_REVIEW_SUBMITTED';
+      await push(id == null ? const PerformancePage() : ReviewDetailPage(reviewId: id, own: mine));
+    case 'review_cycle':
+      await push(const PerformancePage());
+    case 'profile_change_request':
+      await push(const MyCorrectionsPage());
+    case 'employee_document':
+      await push(const MyDocumentsPage());
+    case 'referral_reward':
+      await push(const ReferralsPage());
+    case 'applicant':
+      await push(const MyInterviewsPage());
+    case 'employee':
+      switch ((event ?? '').toUpperCase()) {
+        case 'EMPLOYEE_PHOTO_RESET':
+          await push(const OneTimePhotoPage());
+        case 'JOB_CHANGE' || 'PROBATION_CONFIRMED' || 'PROBATION_EXTENDED' || 'EMPLOYMENT_ENDING':
+          await push(const MyHistoryPage());
+        default:
+          await push(const ProfilePage());
+      }
     default:
     // employee_shift_assignment, employee_shift_assignment_bulk and
     // employee_shift_assignment_pattern all open "My shifts".
@@ -117,7 +154,8 @@ Future<void> openNotificationTarget({String? type, int? id}) async {
 // Bell
 // =============================================================================
 
-/// Bell icon with the unread badge. Opens the Inbox tab.
+/// Bell icon with the unread badge. Opens a small popup with the newest
+/// notifications and a link to the Inbox tab.
 class NotificationBell extends StatelessWidget {
   const NotificationBell({super.key, this.onBrand = true});
   final bool onBrand;
@@ -133,12 +171,7 @@ class NotificationBell extends StatelessWidget {
           icon: n > 0 ? Icons.notifications_active_rounded : Icons.notifications_none_rounded,
           tooltip: tr('Notifications'),
           badge: n,
-          onTap: () {
-            final nav = appNavigatorKey.currentState;
-            nav?.popUntil((r) => r.isFirst);
-            ShellController.instance.inboxSegment.value = 0;
-            ShellController.instance.goTo(NavTab.inbox);
-          },
+          onTap: () => showNotificationPopup(context),
         );
       },
     );
@@ -269,7 +302,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
         showAppSnack(context, r.message, error: true);
       }
     }
-    if (n.hasTarget) await openNotificationTarget(type: n.referenceType, id: n.referenceId);
+    if (n.hasTarget) {
+      await openNotificationTarget(type: n.referenceType, id: n.referenceId, event: n.eventCode);
+      return;
+    }
+    if (!mounted) return;
+    final deleted = await showNotificationMessage(context, n.asRead());
+    if (deleted && mounted) setState(() => _items = [for (final x in _items) if (x.id != n.id) x]);
   }
 
   Future<void> _markAll() async {
@@ -313,9 +352,18 @@ class _NotificationsPageState extends State<NotificationsPage> {
     final ids = [for (final n in all) if (n.isRead) n.id];
     setState(() => _deletingRead = false);
     if (ids.isEmpty) {
-      showAppSnack(context, 'There are no read notifications to delete.');
+      showAppSnack(context, tr('There are no read notifications to delete.'));
       return;
     }
+    final unread = all.length - ids.length;
+    final ok = await showConfirmDialog(
+      context,
+      title: ids.length == 1 ? tr('Delete 1 read notification?') : '${tr('Delete')} ${ids.length} ${tr('read notifications?')}',
+      message: unread > 0 ? tr("Unread ones stay. You can't undo this.") : tr("You can't undo this."),
+      confirmLabel: tr('Delete'),
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
     setState(() => _deletingRead = true);
     final r = await _service.delete(ids);
     if (!mounted) return;
@@ -328,16 +376,45 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
   }
 
-  /// Returns true when the server deleted it.
-  Future<bool> _delete(AppNotification n) async {
-    final r = await _service.delete([n.id]);
-    if (!mounted) return false;
-    showAppSnack(context, r.message, error: !r.ok);
-    if (r.ok) {
-      setState(() => _items = _items.where((x) => x.id != n.id).toList());
-      if (!n.isRead) _center.set(_center.unread - 1);
+  /// Swiped away: hide it at once, offer Undo for a few seconds, and only
+  /// then ask the server to delete it.
+  Future<void> _swipeDelete(AppNotification n) async {
+    final index = _items.indexWhere((x) => x.id == n.id);
+    if (index < 0) return;
+    setState(() => _items = [..._items]..removeAt(index));
+    if (!n.isRead) _center.set(_center.unread - 1);
+    final undone = await showUndoSnack(context, tr('Notification deleted'));
+    if (!mounted) return;
+    if (undone) {
+      setState(() {
+        final list = [..._items];
+        list.insert(index.clamp(0, list.length), n);
+        _items = list;
+      });
+      if (!n.isRead) _center.set(_center.unread + 1);
+      return;
     }
-    return r.ok;
+    final r = await _service.delete([n.id]);
+    if (!mounted) return;
+    if (!r.ok) {
+      showAppSnack(context, r.message, error: true);
+      _load(silent: true); // put it back in line with the server
+    }
+  }
+
+  /// Swiped the other way: mark it read (it stays in the list).
+  Future<void> _swipeRead(AppNotification n) async {
+    if (n.isRead) return;
+    setState(() => _items = [for (final x in _items) x.id == n.id ? x.asRead() : x]);
+    _center.set(_center.unread - 1);
+    final r = await _service.markRead([n.id]);
+    if (!mounted) return;
+    if (!r.ok) {
+      showAppSnack(context, r.message, error: true);
+      _load(silent: true);
+    } else if (_filter.unreadOnly) {
+      setState(() => _items = _items.where((x) => x.id != n.id).toList());
+    }
   }
 
   // ----------------------------------------------------------- selection
@@ -384,6 +461,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
   Future<void> _deleteSelected() async {
     final ids = _selected.toList();
     if (ids.isEmpty) return;
+    final unread = _items.where((n) => _selected.contains(n.id) && !n.isRead).length;
+    final ok = await showConfirmDialog(
+      context,
+      title: ids.length == 1 ? tr('Delete this notification?') : '${tr('Delete')} ${ids.length} ${tr('notifications?')}',
+      message: unread > 0 ? '$unread ${tr('of them are unread.')} ${tr("You can't undo this.")}' : tr("You can't undo this."),
+      confirmLabel: tr('Delete'),
+      destructive: true,
+    );
+    if (!ok || !mounted) return;
     final r = await _service.delete(ids);
     if (!mounted) return;
     showAppSnack(context, r.message, error: !r.ok);
@@ -530,16 +616,29 @@ class _NotificationsPageState extends State<NotificationsPage> {
             padding: const EdgeInsets.only(bottom: 10),
             child: Dismissible(
               key: ValueKey('notif_${n.id}'),
-              direction: _selecting ? DismissDirection.none : DismissDirection.endToStart,
-              confirmDismiss: (_) => _delete(n),
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 22),
-                decoration: BoxDecoration(
-                  color: context.pal.danger.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(AppRadius.lg),
-                ),
-                child: Icon(Icons.delete_outline_rounded, color: context.pal.danger),
+              // Left: delete (with Undo). Right: mark as read, only while unread.
+              direction: _selecting
+                  ? DismissDirection.none
+                  : (n.isRead ? DismissDirection.endToStart : DismissDirection.horizontal),
+              confirmDismiss: (dir) async {
+                if (dir == DismissDirection.startToEnd) {
+                  _swipeRead(n);
+                  return false;
+                }
+                return true;
+              },
+              onDismissed: (_) => _swipeDelete(n),
+              background: _SwipeBg(
+                left: true,
+                color: context.pal.primary,
+                icon: Icons.mark_email_read_outlined,
+                label: tr('Mark read'),
+              ),
+              secondaryBackground: _SwipeBg(
+                left: false,
+                color: context.pal.danger,
+                icon: Icons.delete_outline_rounded,
+                label: tr('Delete'),
               ),
               child: _NotificationTile(
                 n: n,
@@ -557,6 +656,36 @@ class _NotificationsPageState extends State<NotificationsPage> {
 }
 
 // -----------------------------------------------------------------------------
+
+/// What shows behind a notification while it is swiped.
+class _SwipeBg extends StatelessWidget {
+  const _SwipeBg({required this.left, required this.color, required this.icon, required this.label});
+  final bool left;
+  final Color color;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final children = [
+      Icon(icon, color: color),
+      const SizedBox(width: 8),
+      Text(label, style: context.tt.labelLarge!.copyWith(color: color, fontWeight: FontWeight.w700)),
+    ];
+    return Container(
+      alignment: left ? Alignment.centerLeft : Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 22),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: left ? children : children.reversed.toList(),
+      ),
+    );
+  }
+}
 
 (IconData, Color) _styleOf(AppNotification n, AppPalette p) {
   final rejected = n.title.toLowerCase().contains('rejected');
@@ -662,6 +791,59 @@ class _NotificationsPageState extends State<NotificationsPage> {
     case 'PASSWORD_CHANGED':
     case 'PASSWORD_RESET_SUCCESSFUL':
       return (Icons.security_rounded, p.danger);
+    case 'PUNCH_IN_REMINDER':
+    case 'PUNCH_OUT_REMINDER':
+      return (Icons.alarm_rounded, p.warning);
+    case 'SURVEY_PUBLISHED':
+      return (Icons.how_to_vote_rounded, p.violet);
+    case 'RECOGNITION_RECEIVED':
+      return (Icons.emoji_events_rounded, p.warning);
+    case 'PERFORMANCE_CYCLE_STARTED':
+    case 'SELF_REVIEW_SUBMITTED':
+    case 'MANAGER_REVIEW_SUBMITTED':
+    case 'REVIEW_SENT_BACK':
+      return (Icons.track_changes_rounded, p.primary);
+    case 'REVIEW_FINALIZED':
+      return (Icons.workspace_premium_rounded, p.success);
+    case 'TASK_RATED':
+      return (Icons.star_rounded, p.warning);
+    case 'DOCUMENT_ACK_REQUIRED':
+      return (Icons.assignment_late_rounded, p.warning);
+    case 'DOCUMENT_EXPIRING':
+      return (Icons.event_busy_rounded, p.danger);
+    case 'CERTIFICATE_ISSUED':
+      return (Icons.workspace_premium_rounded, p.info);
+    case 'PROFILE_CHANGE_APPROVED':
+      return (Icons.how_to_reg_rounded, p.success);
+    case 'PROFILE_CHANGE_REJECTED':
+      return (Icons.person_off_rounded, p.danger);
+    case 'PROFILE_CHANGE_REQUESTED':
+      return (Icons.edit_note_rounded, p.accent);
+    case 'JOB_CHANGE':
+    case 'PROBATION_CONFIRMED':
+      return (Icons.trending_up_rounded, p.violet);
+    case 'PROBATION_EXTENDED':
+    case 'EMPLOYMENT_ENDING':
+      return (Icons.hourglass_bottom_rounded, p.warning);
+    case 'REFERRAL_REWARD_DUE':
+    case 'REFERRAL_REWARD_APPROVED':
+      return (Icons.handshake_rounded, p.success);
+    case 'REFERRAL_REWARD_REJECTED':
+      return (Icons.handshake_outlined, p.danger);
+    case 'SCORECARD_SUBMITTED':
+    case 'INTERVIEW_SCHEDULED':
+      return (Icons.record_voice_over_rounded, p.info);
+    case 'ORGANIZATION_REACTIVATED':
+      return (Icons.verified_rounded, p.success);
+    case 'ORGANIZATION_STATUS_CHANGED':
+      return (Icons.domain_disabled_rounded, p.danger);
+    case 'TEMP_PASSWORD_REMINDER':
+      return (Icons.key_rounded, p.warning);
+    case 'EMPLOYEE_CODE_CHANGED':
+      return (Icons.badge_rounded, p.info);
+    case 'EMPLOYEE_PHOTO_RESET':
+    case 'EMPLOYEE_PHOTO_SET':
+      return (Icons.face_rounded, p.accent);
     case 'ANNOUNCEMENT_PUBLISHED':
       return n.title.toLowerCase().contains('pinned') ? (Icons.push_pin_rounded, p.accent) : (Icons.campaign_rounded, p.primary);
     default:
@@ -775,4 +957,336 @@ class _NotificationTile extends StatelessWidget {
       ),
     );
   }
+}
+
+// =============================================================================
+// Bell popup and full-message sheet
+// =============================================================================
+
+/// Switches to the Inbox tab on its Notifications segment.
+void openInbox() {
+  ShellController.instance.inboxSegment.value = 0;
+  ShellController.instance.goTo(NavTab.inbox);
+}
+
+/// The quick popup under the bell: the 5 newest notifications, "Mark all
+/// read" and "See Inbox". Tapping one opens the same screen the Inbox does.
+Future<void> showNotificationPopup(BuildContext context) {
+  return showGeneralDialog<void>(
+    context: context,
+    barrierDismissible: true,
+    barrierLabel: 'Dismiss',
+    barrierColor: Colors.black.withValues(alpha: 0.28),
+    transitionDuration: const Duration(milliseconds: 200),
+    pageBuilder: (ctx, _, __) => const _BellPopup(),
+    transitionBuilder: (ctx, anim, _, child) {
+      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeIn);
+      return FadeTransition(
+        opacity: anim,
+        child: ScaleTransition(
+          alignment: Alignment.topRight,
+          scale: Tween<double>(begin: 0.92, end: 1).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+class _BellPopup extends StatefulWidget {
+  const _BellPopup();
+
+  @override
+  State<_BellPopup> createState() => _BellPopupState();
+}
+
+class _BellPopupState extends State<_BellPopup> {
+  final _service = NotificationService.instance;
+  List<AppNotification>? _items;
+  String? _error;
+  bool _marking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final r = await _service.list(limit: 5);
+    if (!mounted) return;
+    setState(() {
+      if (r.ok && r.data != null) {
+        _items = r.data!.notifications.take(5).toList();
+        _error = null;
+        NotificationCenter.instance.set(r.data!.unreadCount);
+      } else {
+        _error = r.message;
+      }
+    });
+  }
+
+  Future<void> _markAll() async {
+    setState(() => _marking = true);
+    final r = await _service.markAllRead();
+    if (!mounted) return;
+    setState(() {
+      _marking = false;
+      if (r.ok) {
+        _items = [for (final x in _items ?? const <AppNotification>[]) x.isRead ? x : x.asRead()];
+        NotificationCenter.instance.set(0);
+      }
+    });
+    if (!r.ok) showAppSnack(context, r.message, error: true);
+  }
+
+  Future<void> _open(AppNotification n) async {
+    final nav = Navigator.of(context);
+    nav.pop();
+    if (!n.isRead) {
+      final center = NotificationCenter.instance;
+      center.set(center.unread - 1);
+      _service.markRead([n.id]).then((r) {
+        if (!r.ok) center.refresh();
+      });
+    }
+    if (n.hasTarget) {
+      await openNotificationTarget(type: n.referenceType, id: n.referenceId, event: n.eventCode);
+      return;
+    }
+    if (nav.mounted) await showNotificationMessage(nav.context, n.asRead());
+  }
+
+  void _seeInbox() {
+    Navigator.of(context).pop();
+    openInbox();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final mq = MediaQuery.of(context);
+    final items = _items;
+    final unread = items?.where((n) => !n.isRead).length ?? 0;
+    return Stack(
+      children: [
+        Positioned(
+          top: mq.padding.top + 62,
+          right: 10,
+          left: 10,
+          child: Align(
+            alignment: Alignment.topRight,
+            child: Material(
+              color: Colors.transparent,
+              child: Container(
+                key: const ValueKey('bell-popup'),
+                constraints: BoxConstraints(maxWidth: 380, maxHeight: mq.size.height - mq.padding.top - 90),
+                decoration: BoxDecoration(
+                  color: p.sheet,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: p.hairline),
+                  boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 30, offset: const Offset(0, 14))],
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: FitText(
+                              unread > 0 ? '${tr('Notifications')} · $unread ${tr('new')}' : tr('Notifications'),
+                              style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800),
+                            ),
+                          ),
+                          if (unread > 0)
+                            TextButton(
+                              onPressed: _marking ? null : _markAll,
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 8),
+                                textStyle: context.tt.labelMedium!.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              child: Text(tr('Mark all read')),
+                            ),
+                        ],
+                      ),
+                    ),
+                    Flexible(
+                      child: items == null && _error == null
+                          ? const Padding(
+                              padding: EdgeInsets.all(28),
+                              child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4))),
+                            )
+                          : _error != null
+                              ? Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                                  child: Text(_error!, textAlign: TextAlign.center, style: context.tt.bodySmall),
+                                )
+                              : items!.isEmpty
+                                  ? Padding(
+                                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+                                      child: Column(
+                                        children: [
+                                          Icon(Icons.notifications_none_rounded, size: 34, color: p.textMuted),
+                                          const SizedBox(height: 6),
+                                          Text(tr('You are all caught up.'), style: context.tt.bodySmall),
+                                        ],
+                                      ),
+                                    )
+                                  : ListView(
+                                      shrinkWrap: true,
+                                      padding: EdgeInsets.zero,
+                                      children: [for (final n in items) _PopupRow(n: n, onTap: () => _open(n))],
+                                    ),
+                    ),
+                    Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        key: const ValueKey('see-inbox'),
+                        onTap: _seeInbox,
+                        child: Container(
+                          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.hairline))),
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(tr('See Inbox'), style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w800)),
+                              const SizedBox(width: 4),
+                              Icon(Icons.arrow_forward_rounded, size: 17, color: p.primary),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PopupRow extends StatelessWidget {
+  const _PopupRow({required this.n, required this.onTap});
+  final AppNotification n;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final (icon, color) = _styleOf(n, p);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        decoration: BoxDecoration(
+          border: Border(top: BorderSide(color: p.hairline)),
+          gradient: n.isRead
+              ? null
+              : LinearGradient(colors: [p.primary.withValues(alpha: 0.08), p.primary.withValues(alpha: 0)], stops: const [0, 0.8]),
+        ),
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(11)),
+              child: Icon(icon, size: 18, color: color),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    n.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.bodyMedium!.copyWith(fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800),
+                  ),
+                  if (n.body.isNotEmpty)
+                    Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(_ago(n.createdAt), style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
+                if (!n.isRead) ...[
+                  const SizedBox(height: 6),
+                  Container(width: 8, height: 8, decoration: BoxDecoration(color: p.primary, shape: BoxShape.circle)),
+                ],
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full message of a notification that has no screen of its own. Returns
+/// true when the person deleted it.
+Future<bool> showNotificationMessage(BuildContext context, AppNotification n) async {
+  final deleted = await showAppSheet<bool>(
+    context,
+    title: n.title,
+    subtitle: _ago(n.createdAt),
+    builder: (ctx) {
+      final p = ctx.pal;
+      final (icon, color) = _styleOf(n, p);
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(13)),
+                child: Icon(icon, size: 21, color: color),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: SelectableText(n.body.isEmpty ? n.title : n.body, style: ctx.tt.bodyMedium!.copyWith(height: 1.5))),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: SoftButton(
+                  label: tr('Delete'),
+                  danger: true,
+                  onPressed: () async {
+                    final r = await NotificationService.instance.delete([n.id]);
+                    if (!ctx.mounted) return;
+                    if (r.ok) {
+                      Navigator.of(ctx).pop(true);
+                    } else {
+                      showAppSnack(ctx, r.message, error: true);
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(child: GradientButton(label: tr('Done'), height: 46, onPressed: () => Navigator.of(ctx).pop(false))),
+            ],
+          ),
+        ],
+      );
+    },
+  );
+  return deleted ?? false;
 }

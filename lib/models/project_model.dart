@@ -96,6 +96,13 @@ class TaskModel extends JsonModel {
   String? get assigneeDepartment => Json.str(assignee['department']);
   bool get isUnassigned => assignee.isEmpty;
 
+  // ---- task rating (batch 47) ----
+  int? get rating => intOrNull('rating');
+  bool? get onTime => raw['on_time'] == null ? null : flag('on_time');
+  String? get ratingComment => str('rating_comment');
+  DateTime? get ratedAt => date('rated_at');
+  String? get ratedByName => str('rated_by_name');
+
   bool get isOverdue {
     final d = dueDate;
     if (d == null || status == 'DONE') return false;

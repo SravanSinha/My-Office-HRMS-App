@@ -1,8 +1,12 @@
+import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/attachments.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/rating_widgets.dart';
+import '../../services/growth_service.dart';
+import '../../services/employee_service.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
@@ -391,6 +395,14 @@ class TaskCard extends StatelessWidget {
                         ],
                       ),
                     StatusChip(status: t.status, dense: true),
+                    if (t.status == 'DONE' && t.onTime != null)
+                      StatusChip(
+                        status: t.onTime! ? 'ON_TIME' : 'LATE',
+                        label: t.onTime! ? 'On time' : 'Late',
+                        kind: t.onTime! ? StatusKind.success : StatusKind.orange,
+                        dense: true,
+                      ),
+                    if (t.rating != null) StarRating(value: t.rating!, size: 14),
                   ],
                 ),
               ],
@@ -558,6 +570,12 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                         StatusChip(status: t.status),
                         if (t.priority.isNotEmpty) StatusChip(status: t.priority, label: '${Fmt.humanize(t.priority)} priority'),
                         if (b.isHead) const StatusChip(status: 'HEAD', label: 'Project head', kind: StatusKind.accent),
+                        if (t.status == 'DONE' && t.onTime != null)
+                          StatusChip(
+                            status: t.onTime! ? 'ON_TIME' : 'LATE',
+                            label: t.onTime! ? 'On time' : 'Late',
+                            kind: t.onTime! ? StatusKind.success : StatusKind.orange,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -600,27 +618,204 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                   ],
                 ),
               ],
-              if (actions.isNotEmpty) ...[
-                const SectionHeader(title: 'Update status'),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    for (final a in actions)
-                      SizedBox(
-                        width: (MediaQuery.sizeOf(context).width - 42).clamp(0, 640) / 2,
-                        child: (a.$2 == 'DONE' || (a.$2 == 'IN_PROGRESS' && t.status == 'TODO'))
-                            ? GradientButton(label: a.$1, icon: a.$3, height: 48, loading: _busy, onPressed: _busy ? null : () => _update(t, a.$2))
-                            : SoftButton(label: a.$1, icon: a.$3, onPressed: _busy ? null : () => _update(t, a.$2)),
-                      ),
-                  ],
+              ...[
+                const SectionHeader(title: 'Status'),
+                _StatusTrack(
+                  current: t.status,
+                  allowed: {for (final a in actions) a.$2},
+                  busy: _busy,
+                  onPick: (s) => _update(t, s),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  b.isHead
+                      ? tr('Tap or slide to any stage.')
+                      : switch (t.status) {
+                          'TODO' => tr('Slide to In progress when you start.'),
+                          'IN_PROGRESS' => tr('Slide to In review when you finish, or back to To do to pause.'),
+                          'IN_REVIEW' => tr('Waiting for the project head to review it.'),
+                          _ => tr('This task is done.'),
+                        },
+                  style: context.tt.bodySmall,
+                ),
+              ],
+              if (t.status == 'DONE') ...[
+                if (b.isHead && t.assigneeId != EmployeeService.instance.profile?.id && !t.isUnassigned)
+                  _RateTaskCard(task: t, onSaved: () => setState(() => _epoch++))
+                else if (t.rating != null)
+                  _TaskRatingView(task: t),
               ],
             ],
           );
         },
       ),
     );
+  }
+}
+
+/// The four task stages as one sliding control. The highlight slides to the
+/// stage you tap (or drag to); stages you may not move to are faded.
+class _StatusTrack extends StatefulWidget {
+  const _StatusTrack({required this.current, required this.allowed, required this.busy, required this.onPick});
+  final String current;
+  final Set<String> allowed;
+  final bool busy;
+  final Future<void> Function(String status) onPick;
+
+  static const steps = [
+    ('TODO', 'To do'),
+    ('IN_PROGRESS', 'In progress'),
+    ('IN_REVIEW', 'In review'),
+    ('DONE', 'Done'),
+  ];
+
+  @override
+  State<_StatusTrack> createState() => _StatusTrackState();
+}
+
+class _StatusTrackState extends State<_StatusTrack> {
+  /// Where the highlight is shown while a change is being saved.
+  int? _pending;
+  double? _dragX;
+
+  int get _index => _StatusTrack.steps.indexWhere((s) => s.$1 == widget.current).clamp(0, 3);
+
+  int? _hover;
+  int? _press;
+
+  Color _color(AppPalette p, String s) => switch (s) {
+        'IN_PROGRESS' => p.primary,
+        'IN_REVIEW' => p.violet,
+        'DONE' => p.success,
+        _ => p.textSecondary,
+      };
+
+  Future<void> _pick(int i) async {
+    final s = _StatusTrack.steps[i].$1;
+    if (widget.busy || i == _index || !widget.allowed.contains(s)) {
+      setState(() => _dragX = null);
+      return;
+    }
+    setState(() {
+      _pending = i;
+      _dragX = null;
+    });
+    await widget.onPick(s);
+    if (mounted) setState(() => _pending = null);
+  }
+
+  @override
+  void didUpdateWidget(covariant _StatusTrack old) {
+    super.didUpdateWidget(old);
+    if (old.current != widget.current) _pending = null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return LayoutBuilder(builder: (context, box) {
+      const pad = 3.0;
+      final cell = (box.maxWidth - pad * 2) / 4;
+      final shown = _pending ?? _index;
+      final left = _dragX != null ? (_dragX! - cell / 2).clamp(0.0, cell * 3) : cell * shown;
+      final color = _color(p, _StatusTrack.steps[shown].$1);
+      return GestureDetector(
+        onHorizontalDragUpdate: widget.busy ? null : (d) => setState(() => _dragX = (d.localPosition.dx - pad).clamp(0.0, cell * 4)),
+        onHorizontalDragEnd: widget.busy ? null : (_) => _pick(((_dragX ?? cell * shown) / cell).floor().clamp(0, 3)),
+        child: Container(
+          key: const ValueKey('status-track'),
+          height: 40,
+          padding: const EdgeInsets.all(pad),
+          decoration: BoxDecoration(
+            color: p.textMuted.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Stack(
+            children: [
+              AnimatedPositioned(
+                duration: _dragX != null ? Duration.zero : const Duration(milliseconds: 260),
+                curve: Curves.easeOutBack,
+                left: left,
+                top: 0,
+                bottom: 0,
+                width: cell,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 240),
+                  decoration: BoxDecoration(
+                    color: color,
+                    borderRadius: BorderRadius.circular(10),
+                    boxShadow: [BoxShadow(color: color.withValues(alpha: 0.32), blurRadius: 10, offset: const Offset(0, 3))],
+                  ),
+                ),
+              ),
+              Row(
+                children: [
+                  for (var i = 0; i < 4; i++)
+                    Expanded(
+                      child: Builder(builder: (context) {
+                        final s = _StatusTrack.steps[i];
+                        final on = i == shown;
+                        final can = !widget.busy && (on || widget.allowed.contains(s.$1));
+                        final hover = can && !on && _hover == i;
+                        final c = on
+                            ? Colors.white
+                            : hover
+                                ? _color(p, s.$1)
+                                : (can ? p.textSecondary : p.textMuted.withValues(alpha: 0.45));
+                        return Semantics(
+                          button: true,
+                          selected: on,
+                          enabled: can,
+                          label: s.$2,
+                          child: MouseRegion(
+                            cursor: can && !on ? SystemMouseCursors.click : SystemMouseCursors.basic,
+                            onEnter: (_) => setState(() => _hover = i),
+                            onExit: (_) => setState(() => _hover = null),
+                            child: GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTapDown: can && !on ? (_) => setState(() => _press = i) : null,
+                              onTapCancel: () => setState(() => _press = null),
+                              onTap: () {
+                                setState(() => _press = null);
+                                _pick(i);
+                              },
+                              child: AnimatedScale(
+                                duration: const Duration(milliseconds: 110),
+                                scale: _press == i ? 0.94 : 1,
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 150),
+                                  alignment: Alignment.center,
+                                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                                  decoration: BoxDecoration(
+                                    color: hover ? _color(p, s.$1).withValues(alpha: 0.10) : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: on && _pending != null && widget.busy
+                                      ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                      : FitText(
+                                          tr(s.$2),
+                                          textAlign: TextAlign.center,
+                                          style: context.tt.labelSmall!.copyWith(
+                                            fontSize: 11,
+                                            letterSpacing: -0.1,
+                                            color: c,
+                                            fontWeight: on ? FontWeight.w800 : FontWeight.w600,
+                                          ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+    });
   }
 }
 
@@ -872,6 +1067,104 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Read-only rating shown to the assignee and the team.
+class _TaskRatingView extends StatelessWidget {
+  const _TaskRatingView({required this.task});
+  final TaskModel task;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = task;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: GlassCard(
+        key: const ValueKey('task-rating'),
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr('Rating'), style: context.tt.titleSmall),
+            const SizedBox(height: 6),
+            StarRating(value: t.rating!, size: 24),
+            if (t.ratingComment != null && t.ratingComment!.isNotEmpty)
+              Padding(padding: const EdgeInsets.only(top: 6), child: Text(t.ratingComment!, style: context.tt.bodyMedium)),
+            if (t.ratedAt != null || t.ratedByName != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  [if (t.ratedByName != null) '${tr('by')} ${t.ratedByName}', if (t.ratedAt != null) Fmt.date(t.ratedAt)].join(' · '),
+                  style: context.tt.bodySmall,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Project heads rate a finished task (1-5 stars and a comment).
+class _RateTaskCard extends StatefulWidget {
+  const _RateTaskCard({required this.task, required this.onSaved});
+  final TaskModel task;
+  final VoidCallback onSaved;
+
+  @override
+  State<_RateTaskCard> createState() => _RateTaskCardState();
+}
+
+class _RateTaskCardState extends State<_RateTaskCard> {
+  late int _stars = widget.task.rating ?? 0;
+  late final _comment = TextEditingController(text: widget.task.ratingComment ?? '');
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_stars == 0) {
+      showAppSnack(context, tr('Pick a rating from 1 to 5 stars.'), error: true);
+      return;
+    }
+    setState(() => _busy = true);
+    final r = await PerformanceService.instance.rateTask(widget.task.id, rating: _stars, comment: _comment.text);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showAppSnack(context, r.message, error: !r.ok);
+    if (r.ok) widget.onSaved();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final rated = widget.task.rating != null;
+    return Padding(
+      padding: const EdgeInsets.only(top: 16),
+      child: GlassCard(
+        key: const ValueKey('rate-task'),
+        padding: const EdgeInsets.all(16),
+        gradient: LinearGradient(colors: [p.warning.withValues(alpha: 0.10), p.surface.withValues(alpha: 0)]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(rated ? tr('Your rating') : tr('Rate this task'), style: context.tt.titleSmall),
+            Text(tr('Only project heads see this. The assignee gets notified.'), style: context.tt.bodySmall),
+            const SizedBox(height: 10),
+            Center(child: FittedBox(child: StarRating(value: _stars, size: 36, onChanged: (v) => setState(() => _stars = v)))),
+            const SizedBox(height: 10),
+            AppTextField(controller: _comment, label: 'Comment (optional)', maxLines: 2, textCapitalization: TextCapitalization.sentences),
+            const SizedBox(height: 12),
+            GradientButton(label: rated ? 'Update rating' : 'Save rating', icon: Icons.star_rounded, height: 44, loading: _busy, onPressed: _save),
+          ],
+        ),
       ),
     );
   }

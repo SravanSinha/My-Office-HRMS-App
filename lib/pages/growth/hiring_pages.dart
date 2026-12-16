@@ -1,0 +1,425 @@
+import 'package:flutter/material.dart';
+
+import '../../core/navigation.dart';
+import '../../core/network/api_service.dart';
+import '../../core/theme/app_theme.dart';
+import '../../models/growth_model.dart';
+import '../../services/growth_service.dart';
+import '../../widgets/common_widgets.dart';
+import '../../widgets/rating_widgets.dart';
+
+const _recommendations = <(String, String)>[
+  ('STRONG_NO', 'Strong no'),
+  ('NO', 'No'),
+  ('MAYBE', 'Maybe'),
+  ('YES', 'Yes'),
+  ('STRONG_YES', 'Strong yes'),
+];
+
+String _recLabel(String? code) => _recommendations.firstWhere((e) => e.$1 == code, orElse: () => (code ?? '', Fmt.humanize(code ?? ''))).$2;
+
+/// Growth > My interviews (for people who interview candidates).
+class MyInterviewsPage extends StatefulWidget {
+  const MyInterviewsPage({super.key});
+
+  @override
+  State<MyInterviewsPage> createState() => _MyInterviewsPageState();
+}
+
+class _MyInterviewsPageState extends State<MyInterviewsPage> {
+  int _tab = 0;
+  int _epoch = 0;
+
+  Future<void> _open(MyInterview i) async {
+    if (i.submittedAt != null) {
+      _showDone(i);
+      return;
+    }
+    final msg = await pushPage<String>(context, ScorecardPage(interview: i));
+    if (msg != null && mounted) {
+      showAppSnack(context, msg);
+      setState(() => _epoch++);
+    }
+  }
+
+  void _showDone(MyInterview i) {
+    showAppSheet<void>(
+      context,
+      title: i.applicantName,
+      subtitle: '${i.round} · ${tr('scorecard sent')} ${Fmt.date(i.submittedAt)}',
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final s in i.scores)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Expanded(child: Text(Json.str(s['criterion']) ?? Json.str(s['name']) ?? '', style: ctx.tt.bodyMedium)),
+                  StarRating(value: Json.intOf(s['rating']) ?? 0, size: 16),
+                ],
+              ),
+            ),
+          if (i.recommendation != null) InfoRow(label: 'Recommendation', value: _recLabel(i.recommendation), icon: Icons.thumb_up_alt_outlined),
+          if (i.feedback != null && i.feedback!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(i.feedback!, style: ctx.tt.bodyMedium)),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PageScaffold(
+      title: 'My interviews',
+      subtitle: 'Candidates you interview',
+      bottom: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: SegmentTabs(labels: const ['To score', 'All'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
+      ),
+      child: ApiLoader<List<MyInterview>>(
+        reloadKey: '$_tab-$_epoch',
+        loader: () => HiringService.instance.interviews(pendingOnly: _tab == 0),
+        builder: (context, rows, refresh) {
+          if (rows.isEmpty) {
+            return EmptyState(
+              icon: Icons.record_voice_over_outlined,
+              title: _tab == 0 ? 'No scorecards due' : 'No interviews yet',
+              message: 'Interviews HR assigns to you will show here.',
+            );
+          }
+          final p = context.pal;
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            children: [
+              for (final i in rows)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GlassCard(
+                    onTap: () => _open(i),
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        AppAvatar(name: i.applicantName, size: 42),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(i.applicantName, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(
+                                [if (i.position != null) i.position!, i.round].join(' · '),
+                                style: context.tt.bodySmall,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              if (i.scheduledAt != null)
+                                Text(
+                                  [Fmt.dateTime(i.scheduledAt), if (i.mode != null) Fmt.humanize(i.mode!)].join(' · '),
+                                  style: context.tt.bodySmall!.copyWith(color: p.primary),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        i.submittedAt != null
+                            ? const StatusChip(status: 'DONE', label: 'Scored', kind: StatusKind.success, dense: true)
+                            : const StatusChip(status: 'DUE', label: 'Score', kind: StatusKind.warning, dense: true),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ScorecardPage extends StatefulWidget {
+  const ScorecardPage({super.key, required this.interview});
+  final MyInterview interview;
+
+  @override
+  State<ScorecardPage> createState() => _ScorecardPageState();
+}
+
+class _ScorecardPageState extends State<ScorecardPage> {
+  final Map<String, int> _stars = {};
+  String? _rec;
+  String? _result;
+  final _feedback = TextEditingController();
+  bool _busy = false;
+  ApiResult<dynamic>? _res;
+  String? _local;
+
+  @override
+  void dispose() {
+    _feedback.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit(List<Criterion> criteria) async {
+    final missing = criteria.where((c) => (_stars[c.name] ?? 0) == 0).toList();
+    if (missing.isNotEmpty) {
+      setState(() => _local = '${tr('Rate')}: ${missing.first.name}');
+      return;
+    }
+    if (_rec == null) {
+      setState(() => _local = tr('Pick a recommendation.'));
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _local = null;
+      _res = null;
+    });
+    final r = await HiringService.instance.scorecard(
+      widget.interview.id,
+      scores: [for (final c in criteria) {'criterion': c.name, 'rating': _stars[c.name]}],
+      recommendation: _rec!,
+      result: _result,
+      feedback: _feedback.text,
+    );
+    if (!mounted) return;
+    if (r.ok) {
+      Navigator.of(context).pop(r.message);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _res = r;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final i = widget.interview;
+    return PageScaffold(
+      title: 'Scorecard',
+      child: ApiLoader<List<Criterion>>(
+        loader: HiringService.instance.criteria,
+        builder: (context, criteria, refresh) {
+          final p = context.pal;
+          final list = criteria.isEmpty ? const [Criterion({'id': 0, 'name': 'Overall'})] : criteria;
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            children: [
+              GlassCard(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    AppAvatar(name: i.applicantName, size: 44),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(i.applicantName, style: context.tt.titleMedium),
+                          Text(
+                            [if (i.position != null) i.position!, i.round, if (i.scheduledAt != null) Fmt.dateTime(i.scheduledAt)].join(' · '),
+                            style: context.tt.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SectionHeader(title: 'Scores'),
+              GlassCard(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                child: Column(
+                  children: [
+                    for (final c in list)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(c.name, style: context.tt.titleSmall),
+                                  if (c.description != null && c.description!.isNotEmpty)
+                                    Text(c.description!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            StarRating(value: _stars[c.name] ?? 0, size: 24, onChanged: (v) => setState(() => _stars[c.name] = v)),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SectionHeader(title: 'Recommendation'),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (code, label) in _recommendations)
+                    ChoiceChip(
+                      key: ValueKey('rec-$code'),
+                      label: Text(tr(label)),
+                      selected: _rec == code,
+                      onSelected: (_) => setState(() => _rec = code),
+                      selectedColor: (code.contains('NO') ? p.danger : code == 'MAYBE' ? p.warning : p.success).withValues(alpha: 0.18),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              PickerField<String>(
+                label: 'Result (optional)',
+                value: _result,
+                onChanged: (v) => setState(() => _result = v),
+                options: const [
+                  PickerOption(value: 'PASSED', label: 'Passed'),
+                  PickerOption(value: 'FAILED', label: 'Not selected'),
+                  PickerOption(value: 'ON_HOLD', label: 'On hold'),
+                  PickerOption(value: 'NO_SHOW', label: 'No show'),
+                ],
+              ),
+              const SizedBox(height: 12),
+              AppTextField(controller: _feedback, label: 'Feedback', maxLines: 4, minLines: 2, textCapitalization: TextCapitalization.sentences),
+              if (_res != null) ...[
+                const SizedBox(height: 12),
+                ApiBanner.result(_res!),
+              ] else if (_local != null) ...[
+                const SizedBox(height: 12),
+                ApiBanner(message: _local!),
+              ],
+              const SizedBox(height: 16),
+              GradientButton(key: const ValueKey('submit-scorecard'), label: 'Submit scorecard', icon: Icons.send_rounded, loading: _busy, onPressed: () => _submit(list)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+// =============================================================================
+// Refer a friend
+// =============================================================================
+
+class ReferralsPage extends StatelessWidget {
+  const ReferralsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return PageScaffold(
+      title: 'Refer a friend',
+      subtitle: 'People you referred',
+      child: ApiLoader<ReferralProgram>(
+        loader: HiringService.instance.referrals,
+        builder: (context, prog, refresh) {
+          final p = context.pal;
+          return ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+            children: [
+              GlassCard(
+                padding: const EdgeInsets.all(18),
+                gradient: LinearGradient(
+                  colors: [p.success.withValues(alpha: 0.16), p.primary.withValues(alpha: 0.08)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                child: Row(
+                  children: [
+                    const TintIcon(icon: Icons.handshake_rounded, color: Colors.green, size: 48, emoji: '🤝'),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            !prog.enabled
+                                ? tr('Referral rewards are off')
+                                : prog.amount > 0
+                                    ? '${tr('Earn')} ${Fmt.money(prog.amount)} ${tr('per hire')}'
+                                    : tr('Refer people you trust'),
+                            style: context.tt.titleMedium,
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            !prog.enabled
+                                ? tr('Your company has not turned on referral rewards.')
+                                : prog.afterDays > 0
+                                    ? '${tr('Paid with salary')} ${prog.afterDays} ${tr('days after they join.')}'
+                                    : tr('Tell HR about them; they add the candidate with your name.'),
+                            style: context.tt.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SectionHeader(title: 'People you referred'),
+              if (prog.referrals.isEmpty)
+                GlassCard(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(tr('No referrals yet. Share open roles with friends and ask HR to add you as the referrer.'), style: context.tt.bodyMedium),
+                )
+              else
+                for (final r in prog.referrals)
+                  Padding(padding: const EdgeInsets.only(bottom: 10), child: _ReferralCard(referral: r)),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReferralCard extends StatelessWidget {
+  const _ReferralCard({required this.referral});
+  final Referral referral;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final r = referral;
+    final (String label, StatusKind kind) = r.hasReward
+        ? switch (r.rewardStatus) {
+            'PAID' => (tr('Reward paid'), StatusKind.success),
+            'APPROVED' => (tr('Reward approved'), StatusKind.success),
+            'CANCELLED' || 'REJECTED' => (r.rewardLabel, StatusKind.neutral),
+            _ => (r.eligibleOn == null ? r.rewardLabel : '${tr('Due')} ${Fmt.dayMonth(r.eligibleOn)}', StatusKind.warning),
+          }
+        : (Fmt.humanize(r.stage.isEmpty ? r.status : r.stage), StatusKind.info);
+    final sub = [
+      if (r.appliedOn != null) '${tr('Applied')} ${Fmt.dayMonth(r.appliedOn)}',
+      if (r.hasReward && r.rewardAmount != null) Fmt.money(r.rewardAmount!),
+      if (r.hasReward && r.eligibleOn != null && r.eligibleOn!.isAfter(DateTime.now()))
+        '${r.eligibleOn!.difference(DateTime.now()).inDays} ${tr('days to go')}',
+    ].join(' · ');
+    return GlassCard(
+      padding: const EdgeInsets.all(14),
+      child: Row(
+        children: [
+          AppAvatar(name: r.name, size: 40),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(r.name, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                if (sub.isNotEmpty) Text(sub, style: context.tt.bodySmall!.copyWith(color: p.textSecondary), maxLines: 2),
+                const SizedBox(height: 6),
+                StatusChip(status: r.rewardStatus, label: label, kind: kind, dense: true),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

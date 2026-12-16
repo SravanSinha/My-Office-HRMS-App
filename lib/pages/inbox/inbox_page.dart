@@ -6,10 +6,13 @@ import '../../services/notification_service.dart';
 import '../../services/team_service.dart';
 import '../../widgets/common_widgets.dart';
 import '../team/team_approvals_page.dart';
+import '../../widgets/fit_text.dart';
+import '../announcements/announcements_page.dart';
 import 'notifications_page.dart';
 
-/// Inbox tab: notifications for everyone, plus an Approvals segment for
-/// reporting managers (people with reportees).
+/// Inbox tab: Notifications and Announcements for everyone, plus an
+/// Approvals segment for reporting managers (people with reportees).
+/// Segment values: 0 notifications, 1 approvals, 2 announcements.
 class InboxPage extends StatelessWidget {
   const InboxPage({super.key});
 
@@ -20,13 +23,16 @@ class InboxPage extends StatelessWidget {
       listenable: Listenable.merge([TeamService.instance, shell.inboxSegment]),
       builder: (context, _) {
         final manager = TeamService.instance.isManager;
-        final seg = manager ? shell.inboxSegment.value : 0;
-        final bar = manager ? const _InboxSegments() : null;
+        var seg = shell.inboxSegment.value;
+        if (seg == 1 && !manager) seg = 0;
+        const bar = _InboxSegments();
         return AnimatedSwitcher(
           duration: const Duration(milliseconds: 220),
-          child: seg == 1
-              ? TeamApprovalsPage(key: const ValueKey('approvals'), isTab: true, headerBottom: bar)
-              : NotificationsPage(key: const ValueKey('notifications'), isTab: true, headerBottom: bar),
+          child: switch (seg) {
+            1 => const TeamApprovalsPage(key: ValueKey('approvals'), isTab: true, headerBottom: bar),
+            2 => const AnnouncementsPage(key: ValueKey('announcements'), isTab: true, headerBottom: bar),
+            _ => const NotificationsPage(key: ValueKey('notifications'), isTab: true, headerBottom: bar),
+          },
         );
       },
     );
@@ -44,9 +50,13 @@ class _InboxSegments extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([shell.inboxSegment, NotificationCenter.instance, TeamService.instance]),
       builder: (context, _) {
+        final manager = TeamService.instance.isManager;
+        final current = shell.inboxSegment.value == 1 && !manager ? 0 : shell.inboxSegment.value;
+        // (value, full label, short label for narrow phones, badge)
         final labels = [
-          (tr('Notifications'), NotificationCenter.instance.unread),
-          (tr('Approvals'), TeamService.instance.pending),
+          (0, tr('Notifications'), tr('Alerts'), NotificationCenter.instance.unread),
+          (2, tr('Announcements'), tr('News'), 0),
+          if (manager) (1, tr('Approvals'), tr('Approvals'), TeamService.instance.pending),
         ];
         return Padding(
           padding: const EdgeInsets.only(top: 14),
@@ -58,50 +68,56 @@ class _InboxSegments extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: brand ? Colors.white.withValues(alpha: 0.22) : p.hairline),
             ),
-            child: Row(
-              children: [
-                for (var i = 0; i < labels.length; i++)
-                  Expanded(
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => shell.inboxSegment.value = i,
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: shell.inboxSegment.value == i ? (brand ? Colors.white : p.primarySoft) : Colors.transparent,
-                          borderRadius: BorderRadius.circular(9),
-                          border: shell.inboxSegment.value == i && !brand ? Border.all(color: p.primary.withValues(alpha: 0.35)) : null,
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Text(
-                              labels[i].$1,
-                              style: context.tt.labelLarge!.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: shell.inboxSegment.value == i
-                                    ? p.primary
-                                    : (brand ? Colors.white : p.textSecondary),
-                              ),
+            child: LayoutBuilder(
+              builder: (context, box) {
+                final short = box.maxWidth / labels.length < 118;
+                return Row(
+                  children: [
+                    for (final l in labels)
+                      Expanded(
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () => shell.inboxSegment.value = l.$1,
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 200),
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            decoration: BoxDecoration(
+                              color: current == l.$1 ? (brand ? Colors.white : p.primarySoft) : Colors.transparent,
+                              borderRadius: BorderRadius.circular(9),
+                              border: current == l.$1 && !brand ? Border.all(color: p.primary.withValues(alpha: 0.35)) : null,
                             ),
-                            if (labels[i].$2 > 0) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(8)),
-                                child: Text(
-                                  labels[i].$2 > 99 ? '99+' : '${labels[i].$2}',
-                                  style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Flexible(
+                                  child: FitText(
+                                    short ? l.$3 : l.$2,
+                                    style: context.tt.labelLarge!.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: current == l.$1 ? p.primary : (brand ? Colors.white : p.textSecondary),
+                                    ),
+                                  ),
                                 ),
-                              ),
-                            ],
-                          ],
+                                if (l.$4 > 0) ...[
+                                  const SizedBox(width: 5),
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                    decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(8)),
+                                    child: Text(
+                                      l.$4 > 99 ? '99+' : '${l.$4}',
+                                      style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                );
+              },
             ),
           ),
         );

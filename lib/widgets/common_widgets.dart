@@ -1168,6 +1168,7 @@ class AppProgress extends StatelessWidget {
           curve: Curves.easeOutCubic,
           builder: (context, t, _) => FractionallySizedBox(
             widthFactor: t,
+            heightFactor: 1,
             child: DecoratedBox(
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(height),
@@ -1548,6 +1549,46 @@ void showAppSnack(BuildContext context, String message, {bool error = false}) {
     );
 }
 
+/// A snack bar with an Undo button. Completes with true when Undo was tapped,
+/// false when it timed out or was replaced. Do the real work only on false.
+Future<bool> showUndoSnack(BuildContext context, String message, {Duration duration = const Duration(seconds: 4)}) async {
+  final p = context.pal;
+  final messenger = appMessengerKey.currentState ?? ScaffoldMessenger.maybeOf(context);
+  if (messenger == null) return false;
+  messenger.hideCurrentSnackBar();
+  final ctrl = messenger.showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: p.isDark ? p.surface : p.textPrimary,
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      duration: duration,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        side: p.isDark ? BorderSide(color: p.hairline) : BorderSide.none,
+      ),
+      content: Row(
+        children: [
+          const Icon(Icons.delete_outline_rounded, color: Color(0xFFF87171), size: 22),
+          const SizedBox(width: 12),
+          Expanded(child: Text(message, style: context.tt.titleSmall!.copyWith(color: p.isDark ? p.textPrimary : Colors.white))),
+        ],
+      ),
+      action: SnackBarAction(label: tr('Undo'), textColor: const Color(0xFF93C5FD), onPressed: () {}),
+    ),
+  );
+  // Flutter keeps a snack bar that has an action on screen for as long as
+  // accessibility navigation is on (on the web that is often on), so close it
+  // ourselves once the time is up.
+  var done = false;
+  final timer = Timer(duration + const Duration(milliseconds: 300), () {
+    if (!done) ctrl.close();
+  });
+  final reason = await ctrl.closed;
+  done = true;
+  timer.cancel();
+  return reason == SnackBarClosedReason.action;
+}
+
 /// Loads data from the API and shows skeleton / error / content.
 ///
 /// [builder] should return a scrollable (ListView) when [refreshable] is true.
@@ -1813,12 +1854,16 @@ class AppHeader extends StatelessWidget {
     this.onMenu,
     this.bottom,
     this.large = false,
+    this.showBell = true,
   });
 
   final String title;
   final String? subtitle;
   final List<Widget> actions;
   final bool topLevel;
+
+  /// Shows the notification bell (on every page by default).
+  final bool showBell;
   final VoidCallback? onMenu;
   final Widget? bottom;
   final bool large;
@@ -1869,7 +1914,7 @@ class AppHeader extends StatelessWidget {
                 ? null
                 : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => PageScaffold.searchPage!())),
           ),
-          if (PageScaffold.bell != null) ...[const SizedBox(width: 8), PageScaffold.bell!(brand)],
+          if (showBell && PageScaffold.bell != null) ...[const SizedBox(width: 8), PageScaffold.bell!(brand)],
         ],
       ],
     );
@@ -2067,6 +2112,9 @@ class _SheetFrame extends StatelessWidget {
   }
 }
 
+/// Compact confirmation card: a round icon on top, a short title, one line
+/// of detail and two equal buttons. [destructive] makes the icon and the
+/// confirm button red (a bin icon by default); [warning] makes them amber.
 Future<bool> showConfirmDialog(
     BuildContext context, {
       required String title,
@@ -2074,48 +2122,79 @@ Future<bool> showConfirmDialog(
       String? confirmLabel,
       String? cancelLabel,
       bool destructive = false,
+      bool warning = false,
+      IconData? icon,
     }) async {
   final result = await showGeneralDialog<bool>(
     context: context,
     barrierDismissible: true,
     barrierLabel: 'Dismiss',
-    barrierColor: Colors.black.withValues(alpha: 0.55),
-    transitionDuration: const Duration(milliseconds: 240),
+    barrierColor: Colors.black.withValues(alpha: 0.5),
+    transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (ctx, _, __) {
       final p = ctx.pal;
+      final verb = (confirmLabel ?? '').toLowerCase();
+      final approve = !destructive && !warning && verb.startsWith('approve');
+      final tone = destructive ? p.danger : (warning ? p.warning : (approve ? p.success : p.primary));
+      final glyph = icon ?? _confirmIcon(verb, destructive: destructive, warning: warning);
       return Center(
         child: Material(
           color: Colors.transparent,
           child: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 28),
-            padding: const EdgeInsets.all(22),
-            constraints: const BoxConstraints(maxWidth: 420),
+            key: const ValueKey('confirm-dialog'),
+            margin: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+            constraints: const BoxConstraints(maxWidth: 320),
             decoration: BoxDecoration(
               color: p.sheet,
-              borderRadius: BorderRadius.circular(AppRadius.xl),
+              borderRadius: BorderRadius.circular(24),
               border: Border.all(color: p.glassBorder),
               boxShadow: p.cardShadows,
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: ctx.tt.titleLarge),
-                const SizedBox(height: 8),
-                Text(message, style: ctx.tt.bodyMedium),
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    Expanded(child: SoftButton(label: cancelLabel ?? tr('Cancel'), onPressed: () => Navigator.of(ctx).pop(false))),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: destructive
-                          ? SoftButton(label: confirmLabel ?? tr('Confirm'), danger: true, onPressed: () => Navigator.of(ctx).pop(true))
-                          : GradientButton(label: confirmLabel ?? tr('Confirm'), height: 46, onPressed: () => Navigator.of(ctx).pop(true)),
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      color: tone.withValues(alpha: 0.13),
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: tone.withValues(alpha: 0.08), spreadRadius: 6)],
                     ),
+                    child: Icon(glyph, size: 27, color: tone),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(title, textAlign: TextAlign.center, style: ctx.tt.titleMedium!.copyWith(fontWeight: FontWeight.w800)),
+                  if (message.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(message, textAlign: TextAlign.center, style: ctx.tt.bodySmall!.copyWith(color: p.textSecondary)),
                   ],
-                ),
-              ],
+                  const SizedBox(height: 18),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _DialogButton(
+                          label: cancelLabel ?? tr('Cancel'),
+                          fill: p.textMuted.withValues(alpha: 0.12),
+                          ink: p.textPrimary,
+                          onTap: () => Navigator.of(ctx).pop(false),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _DialogButton(
+                          label: confirmLabel ?? tr('Confirm'),
+                          fill: tone,
+                          ink: Colors.white,
+                          onTap: () => Navigator.of(ctx).pop(true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -2130,4 +2209,52 @@ Future<bool> showConfirmDialog(
     },
   );
   return result ?? false;
+}
+
+/// Picks the confirmation icon from the action's (English) label.
+IconData _confirmIcon(String verb, {required bool destructive, required bool warning}) {
+  if (verb.contains('delete') || verb.contains('remove')) return Icons.delete_outline_rounded;
+  if (verb.contains('sign out')) return Icons.logout_rounded;
+  if (verb.contains('withdraw')) return Icons.undo_rounded;
+  if (verb.contains('cancel')) return Icons.event_busy_rounded;
+  if (verb.contains('deactivate')) return Icons.block_rounded;
+  if (verb.startsWith('approve')) return Icons.check_circle_outline_rounded;
+  if (verb.startsWith('submit')) return Icons.send_rounded;
+  if (verb.startsWith('switch')) return Icons.swap_horiz_rounded;
+  if (destructive) return Icons.delete_outline_rounded;
+  if (warning) return Icons.warning_amber_rounded;
+  return Icons.help_outline_rounded;
+}
+
+class _DialogButton extends StatelessWidget {
+  const _DialogButton({required this.label, required this.fill, required this.ink, required this.onTap});
+  final String label;
+  final Color fill;
+  final Color ink;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: fill,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: context.tt.labelLarge!.copyWith(color: ink, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

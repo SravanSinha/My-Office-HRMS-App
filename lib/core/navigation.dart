@@ -59,7 +59,7 @@ class ShellController {
 
   final ValueNotifier<int> index = ValueNotifier<int>(0);
 
-  /// Which Inbox segment to show: 0 notifications, 1 approvals.
+  /// Which Inbox segment to show: 0 notifications, 1 approvals, 2 announcements.
   final ValueNotifier<int> inboxSegment = ValueNotifier<int>(0);
 
   /// Bumped by "Apply leave" shortcuts: the Leave tab opens its apply sheet.

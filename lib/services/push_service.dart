@@ -9,11 +9,12 @@ import 'notification_service.dart';
 
 /// Where a push (or a tapped local notification) wants to go.
 class PushTarget {
-  const PushTarget({this.notificationId, this.type, this.id});
+  const PushTarget({this.notificationId, this.type, this.id, this.event});
 
   final int? notificationId;
   final String? type; // reference_type
   final int? id; // reference_id
+  final String? event; // event_code
 
   /// FCM data values are all strings; "" / missing means no reference.
   factory PushTarget.fromData(Map<String, dynamic> data) {
@@ -26,6 +27,7 @@ class PushTarget {
       notificationId: int.tryParse(s('notification_id') ?? ''),
       type: s('reference_type'),
       id: int.tryParse(s('reference_id') ?? ''),
+      event: s('event_code'),
     );
   }
 

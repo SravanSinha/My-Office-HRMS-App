@@ -12,6 +12,26 @@ class PayslipLine extends JsonModel {
   /// How the amount was worked out ("12% of ₹15,000 = ₹1,800"): PF, ESI, PT,
   /// LWF and automatic TDS lines carry it in `calculation_details.explanation`.
   String? get explanation => Json.str(obj('calculation_details')['explanation']);
+
+  /// A one-time addition or deduction (bonus, referral reward, recovery...).
+  bool get isOneTime => obj('calculation_details').containsKey('adjustment_id');
+
+  /// Structure deductions are reduced in a month with loss of pay; the backend
+  /// keeps the full monthly amount in `calculation_details.full_amount`.
+  double get fullAmount => Json.dblOf(obj('calculation_details')['full_amount']) ?? amount;
+
+  /// Pay for working on weekly offs / holidays (batch 44).
+  bool get isOffDayPay => code.toUpperCase() == 'OFF_DAY_PAY';
+  List<OffDayPay> get offDays => Json.list(obj('calculation_details')['days']).map((e) => OffDayPay(Json.map(e))).toList();
+}
+
+class OffDayPay extends JsonModel {
+  const OffDayPay(super.raw);
+  DateTime? get day => date('date');
+  String get dayType => Json.humanize(text('day_type', 'OFF_DAY'));
+  double get days => dbl('days', 1);
+  double get multiplier => dbl('multiplier', 1);
+  double get amount => dbl('amount');
 }
 
 class PayslipPayment extends JsonModel {

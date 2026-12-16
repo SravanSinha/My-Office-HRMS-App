@@ -261,6 +261,11 @@ class ApiService {
         if (result.statusCode == 401) _expire(result.message); // never loop
       }
     }
+    // Company suspended or closed: every company call answers 403 with
+    // data.organization_status. Sign out with the server's message.
+    if (result.statusCode == 403 && !_isPublic(path) && accessToken != null && isOrganizationBlocked(result.rawData)) {
+      _expire(result.message);
+    }
     return result;
   }
 
@@ -481,6 +486,15 @@ class ApiService {
     } catch (_) {
       return const _RefreshOutcome(_RefreshKind.unreachable, null); // offline / timeout
     }
+  }
+
+  /// True when [raw] (an envelope's data) carries a suspended / closed company.
+  static bool isOrganizationBlocked(dynamic raw) {
+    if (raw is! Map) return false;
+    final st = raw['organization_status'];
+    if (st is! Map) return false;
+    final s = (Json.str(st['status']) ?? '').toUpperCase();
+    return s.isNotEmpty && s != 'ACTIVE';
   }
 
   void _expire(String message) {

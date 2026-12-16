@@ -69,7 +69,11 @@ Future<void> showAnnouncementSheet(BuildContext context, Announcement a) {
 }
 
 class AnnouncementsPage extends StatefulWidget {
-  const AnnouncementsPage({super.key, this.focusId});
+  const AnnouncementsPage({super.key, this.focusId, this.isTab = false, this.headerBottom});
+
+  /// Shown inside the Inbox tab.
+  final bool isTab;
+  final Widget? headerBottom;
 
   /// When set (deep link from a notification), that announcement opens once loaded.
   final int? focusId;
@@ -99,8 +103,10 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Announcements',
-      subtitle: 'News from your organization',
+      title: widget.isTab ? 'Inbox' : 'Announcements',
+      subtitle: widget.isTab ? null : 'News from your organization',
+      isTab: widget.isTab,
+      bottom: widget.headerBottom,
       child: Column(
         children: [
           FilterChipsRow<String>(

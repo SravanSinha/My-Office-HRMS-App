@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../widgets/attachments.dart';
 import '../../widgets/approval_stepper.dart';
+import '../../widgets/filter_sheet.dart';
 import '../../widgets/common_widgets.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
@@ -191,19 +192,94 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
     );
   }
 
+  // ----------------------------------------------------------- period & filter
+
+  FilterValue _filter = const FilterValue();
+
+  /// The dates shown: a custom range, a quick period from the filter, or the
+  /// week on screen.
+  (DateTime, DateTime) get _period {
+    final r = _filter.range;
+    if (r != null) return (_day(r.start), _day(r.end).isAfter(_today) ? _today : _day(r.end));
+    switch (_filter['period']) {
+      case 'month':
+        return (DateTime(_today.year, _today.month), _today);
+      case 'last_month':
+        return (DateTime(_today.year, _today.month - 1), DateTime(_today.year, _today.month, 0));
+      case '3m':
+        return (DateTime(_today.year, _today.month - 2), _today);
+    }
+    return (_weekStart, _weekStart.add(const Duration(days: 6)));
+  }
+
+  /// Shows the week of [d] and selects it (clearing any filter).
+  void _goTo(DateTime d) {
+    final day = _day(d).isAfter(_today) ? _today : _day(d);
+    setState(() {
+      _filter = const FilterValue();
+      _selected = day;
+      _weekStart = _monday(day);
+    });
+  }
+
+  Future<void> _jump() async {
+    final d = await showDatePicker(
+      context: context,
+      initialDate: _selected,
+      firstDate: DateTime(_today.year - 3),
+      lastDate: _today,
+      helpText: tr('Go to date'),
+    );
+    if (d != null) _goTo(d);
+  }
+
+  Future<void> _openFilter() async {
+    final v = await showFilterSheet(
+      context,
+      withDates: true,
+      initial: _filter,
+      groups: [
+        FilterGroup(key: 'period', title: tr('Period'), options: [
+          PickerOption(value: 'month', label: tr('This month')),
+          PickerOption(value: 'last_month', label: tr('Last month')),
+          PickerOption(value: '3m', label: tr('Last 3 months')),
+        ]),
+        FilterGroup(key: 'status', title: tr('Status'), options: [
+          PickerOption(value: 'DRAFT', label: tr('Draft')),
+          PickerOption(value: 'SUBMITTED', label: tr('Submitted')),
+          PickerOption(value: 'APPROVED', label: tr('Verified')),
+          PickerOption(value: 'RETURNED', label: tr('Returned')),
+        ]),
+        FilterGroup(key: 'day', title: tr('Day type'), options: [
+          PickerOption(value: 'off', label: tr('Off days only')),
+        ]),
+      ],
+    );
+    if (v != null) setState(() => _filter = v);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final weekEnd = _weekStart.add(const Duration(days: 6));
+    final (from, to) = _period;
+    final filtering = _filter.count > 0;
     return PageScaffold(
       title: 'Work diary',
       subtitle: 'Log what you worked on each day',
-      floatingActionButton: _selected.isAfter(_today)
+      actions: [
+        FilterAction(count: _filter.count, onTap: _openFilter),
+      ],
+      floatingActionButton: _selected.isAfter(_today) || filtering
           ? null
           : GradientFab(label: tr('Add entry'), icon: Icons.add_rounded, onPressed: _busy ? null : _add),
       child: ApiLoader<List<WorkEntry>>(
-        reloadKey: '${Fmt.ymd(_weekStart)}|$_epoch',
-        loader: () => WorklogService.instance.list(from: Fmt.ymd(_weekStart), to: Fmt.ymd(weekEnd)),
+        reloadKey: '${Fmt.ymd(from)}|${Fmt.ymd(to)}|${_filter.selected}|$_epoch',
+        loader: () => WorklogService.instance.list(
+          from: Fmt.ymd(from),
+          to: Fmt.ymd(to),
+          status: _filter['status'],
+          offDayOnly: _filter['day'] == 'off',
+        ),
         builder: (context, all, refresh) {
           final byDay = <String, List<WorkEntry>>{};
           for (final e in all) {
@@ -211,93 +287,265 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
           }
           int minutesOf(DateTime d) =>
               (byDay[Fmt.ymd(d)] ?? const []).fold<int>(0, (s, e) => s + e.durationMinutes);
-          final weekMinutes = all.fold<int>(0, (s, e) => s + e.durationMinutes);
+          final periodMinutes = all.fold<int>(0, (s, e) => s + e.durationMinutes);
           final dayEntries = [...(byDay[Fmt.ymd(_selected)] ?? const <WorkEntry>[])]
             ..sort((a, b) => a.startTime.compareTo(b.startTime));
           final submittable = dayEntries.where((e) => e.actions.canSubmit).toList();
+          final summary = '${_hoursLabel(periodMinutes)} ${tr('logged')} · ${all.length} ${all.length == 1 ? tr('entry') : tr('entries')}';
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 110),
             children: [
-              // ---- week navigation
-              Row(
-                children: [
-                  AppIconButton(icon: Icons.chevron_left_rounded, size: 40, onTap: () => _moveWeek(-1)),
-                  Expanded(
-                    child: Column(
-                      children: [
-                        Text(
-                          _isThisWeek ? 'This week' : '${Fmt.dayMonth(_weekStart)} – ${Fmt.dayMonth(weekEnd)}',
-                          style: context.tt.titleMedium,
-                        ),
-                        Text('${_hoursLabel(weekMinutes)} logged', style: context.tt.bodySmall),
-                      ],
-                    ),
-                  ),
-                  Opacity(
-                    opacity: _isThisWeek ? 0.35 : 1,
-                    child: AppIconButton(icon: Icons.chevron_right_rounded, size: 40, onTap: _isThisWeek ? null : () => _moveWeek(1)),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              // ---- week strip
-              Row(
-                children: [
-                  for (var i = 0; i < 7; i++)
+              if (filtering)
+                _FilterBar(
+                  period: '${Fmt.dayMonth(from)} – ${Fmt.dayMonth(to)}',
+                  summary: summary,
+                  chips: [
+                    if (_filter.range == null && _filter['period'] == null) tr('Week'),
+                    if (_filter['period'] == 'month') tr('This month'),
+                    if (_filter['period'] == 'last_month') tr('Last month'),
+                    if (_filter['period'] == '3m') tr('Last 3 months'),
+                    if (_filter.range != null) tr('Custom dates'),
+                    if (_filter['status'] != null) _statusLabel(_filter['status']!),
+                    if (_filter['day'] == 'off') tr('Off days only'),
+                  ],
+                  onEdit: _openFilter,
+                  onClear: () => setState(() => _filter = const FilterValue()),
+                )
+              else ...[
+                // ---- week navigation: arrows, the week, and a calendar button beside it
+                Row(
+                  children: [
+                    AppIconButton(icon: Icons.chevron_left_rounded, size: 40, tooltip: tr('Previous week'), onTap: () => _moveWeek(-1)),
                     Expanded(
-                      child: Builder(builder: (context) {
-                        final d = _weekStart.add(Duration(days: i));
-                        return _DayCell(
-                          date: d,
-                          minutes: minutesOf(d),
-                          selected: d == _selected,
-                          isToday: d == _today,
-                          disabled: d.isAfter(_today),
-                          onTap: () => setState(() => _selected = d),
-                        );
-                      }),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Flexible(
+                                child: FitText(
+                                  _isThisWeek ? tr('This week') : '${Fmt.dayMonth(from)} – ${Fmt.dayMonth(to)}',
+                                  textAlign: TextAlign.center,
+                                  style: context.tt.titleMedium,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              AppIconButton(
+                                key: const ValueKey('diary-pick-date'),
+                                icon: Icons.event_rounded,
+                                size: 32,
+                                tooltip: tr('Go to date'),
+                                onTap: _jump,
+                              ),
+                            ],
+                          ),
+                          Text(summary, textAlign: TextAlign.center, style: context.tt.bodySmall),
+                        ],
+                      ),
                     ),
-                ],
-              ),
-              const SizedBox(height: 16),
-              // ---- selected day, written like a notebook page
-              FadeSlideIn(
-                key: ValueKey(Fmt.ymd(_selected)),
-                child: _NotebookPage(
-                  date: _selected,
-                  future: _selected.isAfter(_today),
-                  entries: dayEntries,
-                  busy: _busy,
-                  onAdd: _busy ? null : _add,
-                  onOpen: _open,
-                  onEdit: _edit,
-                  onAct: _act,
+                    Opacity(
+                      opacity: _isThisWeek ? 0.35 : 1,
+                      child: AppIconButton(icon: Icons.chevron_right_rounded, size: 40, tooltip: tr('Next week'), onTap: _isThisWeek ? null : () => _moveWeek(1)),
+                    ),
+                  ],
                 ),
-              ),
-              if (submittable.isNotEmpty || _busy) ...[
-                const SizedBox(height: 14),
-                GradientButton(
-                  label: tr('Submit day'),
-                  icon: Icons.send_rounded,
-                  height: 48,
-                  loading: _busy,
-                  onPressed: _busy ? null : () => _submitDay(submittable),
+                const SizedBox(height: 10),
+                // ---- week strip
+                Row(
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Expanded(
+                        child: Builder(builder: (context) {
+                          final d = _weekStart.add(Duration(days: i));
+                          return _DayCell(
+                            date: d,
+                            minutes: minutesOf(d),
+                            selected: !filtering && d == _selected,
+                            isToday: d == _today,
+                            disabled: d.isAfter(_today),
+                            onTap: () {
+                              if (filtering) _filter = const FilterValue();
+                              setState(() => _selected = d);
+                            },
+                          );
+                        }),
+                      ),
+                  ],
                 ),
               ],
-              const SizedBox(height: 12),
-              if (dayEntries.any((e) => e.offDay))
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(
-                    'Off day: a weekly off, holiday or absent day. Your approver sees this tag.',
-                    style: context.tt.bodySmall?.copyWith(color: p.textMuted),
+              const SizedBox(height: 16),
+              if (filtering)
+                _FilteredList(entries: all, onOpen: _open, onClear: () => setState(() => _filter = const FilterValue()))
+              else ...[
+                // ---- selected day, written like a notebook page
+                FadeSlideIn(
+                  key: ValueKey(Fmt.ymd(_selected)),
+                  child: _NotebookPage(
+                    date: _selected,
+                    future: _selected.isAfter(_today),
+                    entries: dayEntries,
+                    busy: _busy,
+                    onAdd: _busy ? null : _add,
+                    onOpen: _open,
+                    onEdit: _edit,
+                    onAct: _act,
                   ),
                 ),
+                if (submittable.isNotEmpty || _busy) ...[
+                  const SizedBox(height: 14),
+                  GradientButton(
+                    label: tr('Submit day'),
+                    icon: Icons.send_rounded,
+                    height: 48,
+                    loading: _busy,
+                    onPressed: _busy ? null : () => _submitDay(submittable),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                if (dayEntries.any((e) => e.offDay))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(
+                      'Off day: a weekly off, holiday or absent day. Your approver sees this tag.',
+                      style: context.tt.bodySmall?.copyWith(color: p.textMuted),
+                    ),
+                  ),
+              ],
             ],
           );
         },
       ),
+    );
+  }
+}
+
+String _statusLabel(String s) => switch (s) {
+      'DRAFT' => tr('Draft'),
+      'SUBMITTED' => tr('Submitted'),
+      'APPROVED' => tr('Verified'),
+      'RETURNED' => tr('Returned'),
+      _ => s,
+    };
+
+/// What the list is showing while a filter is on: the dates, the active
+/// filters as chips, the total, and Edit / Clear.
+class _FilterBar extends StatelessWidget {
+  const _FilterBar({required this.period, required this.summary, required this.chips, required this.onEdit, required this.onClear});
+  final String period;
+  final String summary;
+  final List<String> chips;
+  final VoidCallback onEdit;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return GlassCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(Icons.date_range_rounded, size: 18, color: p.primary),
+              const SizedBox(width: 8),
+              Expanded(child: FitText(period, style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800))),
+              TextButton(onPressed: onEdit, child: Text(tr('Edit'))),
+              TextButton(onPressed: onClear, child: Text(tr('Clear'))),
+            ],
+          ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final c in chips)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: p.primarySoft,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: p.primary.withValues(alpha: 0.3)),
+                  ),
+                  child: Text(c, style: context.tt.labelSmall!.copyWith(color: p.primary, fontWeight: FontWeight.w700)),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(summary, style: context.tt.bodySmall),
+        ],
+      ),
+    );
+  }
+}
+
+/// Entries that match the filter in the chosen period, by day.
+class _FilteredList extends StatelessWidget {
+  const _FilteredList({required this.entries, required this.onOpen, required this.onClear});
+  final List<WorkEntry> entries;
+  final ValueChanged<WorkEntry> onOpen;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    if (entries.isEmpty) {
+      return Column(
+        children: [
+          const EmptyState(icon: Icons.filter_alt_off_outlined, title: 'Nothing matches', message: 'Try another status or period.'),
+          SoftButton(label: tr('Clear filters'), icon: Icons.close_rounded, expanded: false, height: 40, onPressed: onClear),
+        ],
+      );
+    }
+    final sorted = [...entries]..sort((a, b) {
+        final c = b.workDateText.compareTo(a.workDateText);
+        return c != 0 ? c : a.startTime.compareTo(b.startTime);
+      });
+    String? lastDay;
+    final children = <Widget>[];
+    for (final e in sorted) {
+      if (e.workDateText != lastDay) {
+        lastDay = e.workDateText;
+        children.add(Padding(
+          padding: const EdgeInsets.fromLTRB(4, 10, 4, 6),
+          child: Text(
+            e.workDate == null ? e.workDateText : '${Fmt.weekdayShort(e.workDate!)}, ${Fmt.date(e.workDate)}',
+            style: context.tt.labelLarge!.copyWith(color: p.textMuted, fontWeight: FontWeight.w700),
+          ),
+        ));
+      }
+      children.add(Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: GlassCard(
+          onTap: () => onOpen(e),
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(e.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                    const SizedBox(height: 2),
+                    Text(_hoursLabel(e.durationMinutes), style: context.tt.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 110),
+                child: FittedBox(fit: BoxFit.scaleDown, child: StatusChip(status: e.status, label: e.statusDisplay, dense: true)),
+              ),
+            ],
+          ),
+        ),
+      ));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ...children,
+      ],
     );
   }
 }
@@ -486,7 +734,8 @@ class _NotebookPage extends StatelessWidget {
                       ],
                     ),
                         ),
-                        if (entries.isNotEmpty) _PageStamp(submitted: entries.every((e) => e.status != 'DRAFT' && e.status != 'RETURNED')),
+                        if (entries.isNotEmpty)
+                          Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: _PageStamp(submitted: entries.every((e) => e.status != 'DRAFT' && e.status != 'RETURNED')))),
                       ],
                     ),
                   ),
@@ -539,11 +788,13 @@ class _NotebookPage extends StatelessWidget {
                             child: Text(_summary(), strutStyle: _strut(12), style: _serif.copyWith(fontSize: 12, color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
                           ),
                           const SizedBox(width: 8),
-                          Text(
+                          Flexible(
+                            child: FitText(
                             'Total  ${_hoursLabel(minutes)}',
                             strutStyle: _strut(14),
                             style: _serif.copyWith(fontSize: 14, fontWeight: FontWeight.w700, color: p.textPrimary),
                             maxLines: 1,
+                          ),
                           ),
                         ],
                       ),

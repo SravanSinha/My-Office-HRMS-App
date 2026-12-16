@@ -10,6 +10,7 @@ import '../core/network/api_service.dart';
 import '../models/organization_model.dart';
 import '../models/user_model.dart';
 import 'employee_service.dart';
+import 'growth_service.dart';
 import 'push_service.dart';
 
 enum AuthStatus { unknown, signedOut, signedIn }
@@ -145,6 +146,7 @@ class AuthService extends ChangeNotifier {
     organizations = const [];
     selectedOrganization = null;
     EmployeeService.instance.clear();
+    GrowthState.instance.clear();
     sessionMessage = message;
     status = AuthStatus.signedOut;
     notifyListeners();
