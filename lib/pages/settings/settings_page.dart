@@ -257,15 +257,37 @@ class _SettingsPageState extends State<SettingsPage> with WidgetsBindingObserver
     } catch (_) {
       on = false; // no permission plugin (tests, unsupported platform)
     }
+    // Switched on in the phone's settings: register this phone for pushes.
+    if (on && _push == false) await PushService.instance.onSignedIn();
     if (mounted) setState(() => _push = on);
   }
 
   Future<void> _setPush(bool on) async {
     if (on) {
-      final ok = await PermissionService.instance.ensure(context, AppPermission.notifications);
-      if (ok) await PushService.instance.onSignedIn(); // registers this phone for pushes
-      await _checkPush();
-      if (ok && mounted) showAppSnack(context, tr('Notifications are on'));
+      // Ask the phone first. Once switched off in the phone's settings,
+      // Android and iOS usually refuse to ask again, so then open the
+      // settings (as turning off does); coming back re-checks.
+      var ok = false;
+      try {
+        ok = await PermissionService.instance.requestNow(AppPermission.notifications);
+      } catch (_) {
+        ok = false;
+      }
+      if (ok) {
+        await PushService.instance.onSignedIn(); // registers this phone for pushes
+        await _checkPush();
+        if (mounted) showAppSnack(context, tr('Notifications are on'));
+        return;
+      }
+      if (!mounted) return;
+      final go = await showConfirmDialog(
+        context,
+        title: tr('Turn on notifications?'),
+        message: tr('Phone settings will open so you can switch them on for this app.'),
+        confirmLabel: tr('Open settings'),
+        icon: Icons.notifications_active_outlined,
+      );
+      if (go) await openAppSettings();
       return;
     }
     // An app cannot take back its own permission: the phone's settings can.

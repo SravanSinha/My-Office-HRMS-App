@@ -1958,6 +1958,7 @@ class PageScaffold extends StatelessWidget {
     this.isTab = false,
     this.floatingActionButton,
     this.bottom,
+    this.tabs,
   });
 
   final String title;
@@ -1967,6 +1968,10 @@ class PageScaffold extends StatelessWidget {
 
   /// Optional row under the title (segments, filters).
   final Widget? bottom;
+
+  /// Segment tabs shown at the top of the page body (not in the header), the
+  /// same way on every page.
+  final Widget? tabs;
 
   /// Tab pages sit inside the shell (which owns the sidebar and bottom bar).
   final bool isTab;
@@ -2019,7 +2024,17 @@ class PageScaffold extends StatelessWidget {
                     bottom: !isTab,
                     child: Align(
                       alignment: Alignment.topCenter,
-                      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: child),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 720),
+                        child: tabs == null
+                            ? child
+                            : Column(
+                                children: [
+                                  Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 12), child: tabs),
+                                  Expanded(child: child),
+                                ],
+                              ),
+                      ),
                     ),
                   ),
                 ),

@@ -11,11 +11,33 @@ Future<T?> pushPage<T>(BuildContext context, Widget page) {
 
 /// Opens a page from the sidebar: it shows the menu icon and its own sidebar
 /// instead of a back arrow. Replaces any page opened from the sidebar before.
+///
+/// From one sidebar page to another, the new page comes in over the old one
+/// and the old one is removed after the animation, so the tab underneath
+/// (Home, Payslips...) never flashes in between.
 Future<void> openFromMenu(BuildContext context, Widget page, {String? id}) async {
   final nav = appNavigatorKey.currentState ?? Navigator.of(context);
-  nav.popUntil((r) => r.isFirst);
-  await nav.push<void>(MaterialPageRoute<void>(builder: (_) => TopLevelScope(menuId: id, child: page)));
+  final route = MaterialPageRoute<void>(builder: (_) => TopLevelScope(menuId: id, child: page));
+  final previous = _menuRoute;
+  _menuRoute = route;
+  if (previous != null && previous.isCurrent) {
+    final done = nav.push<void>(route);
+    void cleanUp(AnimationStatus s) {
+      if (s != AnimationStatus.completed) return;
+      route.animation?.removeStatusListener(cleanUp);
+      if (previous.isActive) nav.removeRoute(previous);
+    }
+
+    route.animation?.addStatusListener(cleanUp);
+    await done;
+  } else {
+    nav.popUntil((r) => r.isFirst);
+    await nav.push<void>(route);
+  }
+  if (_menuRoute == route) _menuRoute = null;
 }
+
+Route<void>? _menuRoute;
 
 /// Pages call [bump] after a successful write so the dashboard reloads.
 class DataRefresh extends ChangeNotifier {

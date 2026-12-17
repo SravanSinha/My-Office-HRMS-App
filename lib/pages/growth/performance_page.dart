@@ -51,12 +51,7 @@ class _PerformancePageState extends State<PerformancePage> {
     return PageScaffold(
       title: 'Performance',
       subtitle: 'Goals and reviews',
-      bottom: team
-          ? Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: SegmentTabs(labels: const ['My review', 'Team'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
-            )
-          : null,
+      tabs: team ? SegmentTabs(labels: const ['My review', 'Team'], index: _tab, onChanged: (i) => setState(() => _tab = i)) : null,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),
         child: KeyedSubtree(

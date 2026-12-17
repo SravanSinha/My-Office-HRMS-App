@@ -98,5 +98,19 @@ lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.da
 (changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 163 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 165 passed. flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.
+
+
+## Fixes from testing (17 Dec, 5 AM)
+
+- **App lock**: Cancel on the fingerprint or Face ID prompt no longer brings it back; the lock screen stays until you tap Unlock. A cover shows as soon as the app goes to the background, so Home is never seen on return. The lock stays up while "Use password instead" signs out. The lock screen content is forced to full width so the logo and name stay centred.
+- **Bell popup**: opens at its final width with a short fade and drop; its height changes smoothly.
+- **Settings, push notifications**: turning on asks the phone; if the phone has blocked it, a "Turn on notifications?" dialog opens phone settings, and push turns on by itself when you come back with it allowed.
+- **Address**: one "Pincode or area" box; 3 or more digits or letters search the location master.
+- **Sidebar pages**: moving from one menu page to another no longer flashes the tab underneath (Payslip, Home).
+- **Kudos, Polls, My interviews, Team performance**: tabs moved from the header onto the page, with a gap.
+- **Notifications**: swipe right deletes, swipe left marks read.
+- `api_config.dart` baseUrl and `pubspec.yaml` (`pdf`) match your repo.
+
+flutter analyze: 0 errors, 0 warnings. flutter test: 165 passed.

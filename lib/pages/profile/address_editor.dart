@@ -38,7 +38,7 @@ class AddressValue {
       .join(' · ');
 }
 
-/// Change address: pincode search, then State -> District ->
+/// Change address: search by pincode or area name, then State -> District ->
 /// Taluka (each unlocks after the one above), then house / street.
 class AddressEditorPage extends StatefulWidget {
   const AddressEditorPage({super.key, required this.initial});
@@ -53,6 +53,10 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
   final _pinFocus = FocusNode();
   late final _address = TextEditingController(text: widget.initial.address);
   Place? _state, _district, _taluka;
+
+  /// The pincode that goes in the request: today's, a picked row's, or six
+  /// digits typed in the box. The box itself also takes area names.
+  late String _pincode = widget.initial.pincode;
 
   /// Talukas of the picked row (used when the district has no id).
   List<Place> _pinTalukas = const [];
@@ -132,8 +136,11 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
 
   // --------------------------------------------------------------- search
 
-  /// pincode/search/ from 3 digits (matches the start of a pincode).
+  /// pincode/search/ from 3 characters: digits match the start of a
+  /// pincode, letters an area or locality name.
   void _onType(String v) {
+    final t = v.trim();
+    if (RegExp(r'^[0-9]{6}$').hasMatch(t)) _pincode = t;
     _debounce?.cancel();
     _searchSeq++; // drop any answer still on its way
     final q = v.trim();
@@ -180,6 +187,7 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
       _hits = null;
       _searching = false;
       _pin.text = h.pincode;
+      _pincode = h.pincode;
       _address.text = h.locality;
       _state = h.state ?? _state;
       _district = h.district;
@@ -244,7 +252,14 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
   }
 
   void _done() {
-    final pin = _pin.text.trim();
+    final typed = _pin.text.trim();
+    // Digits typed but not a full pincode (letters are an area search).
+    if (RegExp(r'^[0-9]+$').hasMatch(typed) && !_pinRe.hasMatch(typed)) {
+      setState(() => _localError = tr('Enter a valid 6-digit pincode.'));
+      return;
+    }
+    if (typed.isEmpty) _pincode = '';
+    final pin = _pincode.trim();
     if (pin.isNotEmpty && !_pinRe.hasMatch(pin)) {
       setState(() => _localError = tr('Enter a valid 6-digit pincode.'));
       return;
@@ -262,7 +277,7 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Change address',
-      subtitle: 'Start with the pincode, the rest fills itself',
+      subtitle: 'Search a pincode or area, the rest fills itself',
       child: Column(
         children: [
           Expanded(
@@ -323,10 +338,10 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
         key: const ValueKey('addr-pin'),
         controller: _pin,
         focusNode: _pinFocus,
-        label: tr('Pincode'),
-        icon: Icons.markunread_mailbox_outlined,
-        keyboardType: TextInputType.number,
-        maxLength: 6,
+        label: tr('Pincode or area'),
+        icon: Icons.search_rounded,
+        keyboardType: TextInputType.text,
+        textCapitalization: TextCapitalization.words,
         onChanged: _onType,
         suffix: spinner,
       ),
@@ -371,7 +386,7 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
                         child: Text(hits[i].locality, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                       ),
                       // Different pincodes can share a locality name.
-                      if (_pin.text.trim().length < 6) ...[
+                      if (!_pinRe.hasMatch(_pin.text.trim())) ...[
                         const SizedBox(width: 8),
                         Text(hits[i].pincode,
                             style: context.tt.bodySmall!.copyWith(fontFeatures: const [FontFeature.tabularFigures()])),

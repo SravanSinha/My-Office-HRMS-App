@@ -73,10 +73,7 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
     return PageScaffold(
       title: 'My interviews',
       subtitle: 'Candidates you interview',
-      bottom: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: SegmentTabs(labels: const ['To score', 'All'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
-      ),
+      tabs: SegmentTabs(labels: const ['To score', 'All'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
       child: ApiLoader<List<MyInterview>>(
         reloadKey: '$_tab-$_epoch',
         loader: () => HiringService.instance.interviews(pendingOnly: _tab == 0),

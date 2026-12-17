@@ -30,10 +30,7 @@ class _SurveysPageState extends State<SurveysPage> {
     return PageScaffold(
       title: 'Polls and surveys',
       subtitle: 'Have your say',
-      bottom: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        child: SegmentTabs(labels: const ['Open', 'Closed'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
-      ),
+      tabs: SegmentTabs(labels: const ['Open', 'Closed'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
       child: ApiLoader<List<Survey>>(
         reloadKey: '$_tab-$_epoch',
         loader: () => EngagementService.instance.surveys(status: _tab == 0 ? 'ACTIVE' : 'CLOSED'),

@@ -144,8 +144,8 @@ Future<void> openNotificationTarget({String? type, int? id, String? event}) asyn
           await push(const ProfilePage());
       }
     default:
-    // employee_shift_assignment, employee_shift_assignment_bulk and
-    // employee_shift_assignment_pattern all open "My shifts".
+      // employee_shift_assignment, employee_shift_assignment_bulk and
+      // employee_shift_assignment_pattern all open "My shifts".
       if (type.startsWith('employee_shift_assignment')) await push(const MyShiftsPage());
   }
 }
@@ -308,7 +308,11 @@ class _NotificationsPageState extends State<NotificationsPage> {
     }
     if (!mounted) return;
     final deleted = await showNotificationMessage(context, n.asRead());
-    if (deleted && mounted) setState(() => _items = [for (final x in _items) if (x.id != n.id) x]);
+    if (deleted && mounted)
+      setState(() => _items = [
+            for (final x in _items)
+              if (x.id != n.id) x
+          ]);
   }
 
   Future<void> _markAll() async {
@@ -349,7 +353,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
       more = d.hasMore;
       pages++;
     }
-    final ids = [for (final n in all) if (n.isRead) n.id];
+    final ids = [
+      for (final n in all)
+        if (n.isRead) n.id
+    ];
     setState(() => _deletingRead = false);
     if (ids.isEmpty) {
       showAppSnack(context, tr('There are no read notifications to delete.'));
@@ -440,7 +447,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
   }
 
   Future<void> _markSelectedRead() async {
-    final ids = [for (final n in _items) if (_selected.contains(n.id) && !n.isRead) n.id];
+    final ids = [
+      for (final n in _items)
+        if (_selected.contains(n.id) && !n.isRead) n.id
+    ];
     if (ids.isEmpty) return;
     final set = ids.toSet();
     setState(() {
@@ -558,15 +568,15 @@ class _NotificationsPageState extends State<NotificationsPage> {
               child: _selecting
                   ? _selectionBar(context)
                   : FilterChipsRow<String>(
-                key: const ValueKey('filters'),
-                selected: _filterKey,
-                onSelected: (v) {
-                  if (v == _filterKey) return;
-                  setState(() => _filterKey = v);
-                  _load();
-                },
-                options: [for (final f in _filters) PickerOption(value: f.key, label: f.label)],
-              ),
+                      key: const ValueKey('filters'),
+                      selected: _filterKey,
+                      onSelected: (v) {
+                        if (v == _filterKey) return;
+                        setState(() => _filterKey = v);
+                        _load();
+                      },
+                      options: [for (final f in _filters) PickerOption(value: f.key, label: f.label)],
+                    ),
             ),
             const SizedBox(height: 8),
             Expanded(child: _body(context)),
@@ -583,74 +593,72 @@ class _NotificationsPageState extends State<NotificationsPage> {
       onRefresh: () => _load(silent: true),
       child: _items.isEmpty
           ? ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          EmptyState(
-            icon: Icons.notifications_off_outlined,
-            title: _filter.unreadOnly ? 'Nothing unread' : 'No notifications',
-            message: _filter.unreadOnly ? 'You are all caught up.' : 'New updates will appear here.',
-          ),
-        ],
-      )
-          : ListView.builder(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-        itemCount: _items.length + (_hasMore ? 1 : 0),
-        itemBuilder: (context, i) {
-          if (i == _items.length) {
-            return Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Center(
-                child: SoftButton(
-                  label: _loadingMore ? 'Loading…' : 'Load older',
-                  icon: Icons.history_rounded,
-                  expanded: false,
-                  height: 40,
-                  onPressed: _loadingMore ? null : _loadMore,
+              physics: const AlwaysScrollableScrollPhysics(),
+              children: [
+                EmptyState(
+                  icon: Icons.notifications_off_outlined,
+                  title: _filter.unreadOnly ? 'Nothing unread' : 'No notifications',
+                  message: _filter.unreadOnly ? 'You are all caught up.' : 'New updates will appear here.',
                 ),
-              ),
-            );
-          }
-          final n = _items[i];
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Dismissible(
-              key: ValueKey('notif_${n.id}'),
-              // Left: delete (with Undo). Right: mark as read, only while unread.
-              direction: _selecting
-                  ? DismissDirection.none
-                  : (n.isRead ? DismissDirection.endToStart : DismissDirection.horizontal),
-              confirmDismiss: (dir) async {
-                if (dir == DismissDirection.startToEnd) {
-                  _swipeRead(n);
-                  return false;
+              ],
+            )
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+              itemCount: _items.length + (_hasMore ? 1 : 0),
+              itemBuilder: (context, i) {
+                if (i == _items.length) {
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Center(
+                      child: SoftButton(
+                        label: _loadingMore ? 'Loading…' : 'Load older',
+                        icon: Icons.history_rounded,
+                        expanded: false,
+                        height: 40,
+                        onPressed: _loadingMore ? null : _loadMore,
+                      ),
+                    ),
+                  );
                 }
-                return true;
+                final n = _items[i];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Dismissible(
+                    key: ValueKey('notif_${n.id}'),
+                    // Right: delete (with Undo). Left: mark as read, only while unread.
+                    direction: _selecting ? DismissDirection.none : (n.isRead ? DismissDirection.startToEnd : DismissDirection.horizontal),
+                    confirmDismiss: (dir) async {
+                      if (dir == DismissDirection.endToStart) {
+                        _swipeRead(n);
+                        return false;
+                      }
+                      return true;
+                    },
+                    onDismissed: (_) => _swipeDelete(n),
+                    background: _SwipeBg(
+                      left: true,
+                      color: context.pal.danger,
+                      icon: Icons.delete_outline_rounded,
+                      label: tr('Delete'),
+                    ),
+                    secondaryBackground: _SwipeBg(
+                      left: false,
+                      color: context.pal.primary,
+                      icon: Icons.mark_email_read_outlined,
+                      label: tr('Mark read'),
+                    ),
+                    child: _NotificationTile(
+                      n: n,
+                      selecting: _selecting,
+                      selected: _selected.contains(n.id),
+                      onTap: () => _selecting ? _toggle(n) : _open(n),
+                      onLongPress: () => _toggle(n),
+                    ),
+                  ),
+                );
               },
-              onDismissed: (_) => _swipeDelete(n),
-              background: _SwipeBg(
-                left: true,
-                color: context.pal.primary,
-                icon: Icons.mark_email_read_outlined,
-                label: tr('Mark read'),
-              ),
-              secondaryBackground: _SwipeBg(
-                left: false,
-                color: context.pal.danger,
-                icon: Icons.delete_outline_rounded,
-                label: tr('Delete'),
-              ),
-              child: _NotificationTile(
-                n: n,
-                selecting: _selecting,
-                selected: _selected.contains(n.id),
-                onTap: () => _selecting ? _toggle(n) : _open(n),
-                onLongPress: () => _toggle(n),
-              ),
             ),
-          );
-        },
-      ),
     );
   }
 }
@@ -977,15 +985,16 @@ Future<void> showNotificationPopup(BuildContext context) {
     barrierDismissible: true,
     barrierLabel: 'Dismiss',
     barrierColor: Colors.black.withValues(alpha: 0.28),
-    transitionDuration: const Duration(milliseconds: 200),
+    transitionDuration: const Duration(milliseconds: 220),
     pageBuilder: (ctx, _, __) => const _BellPopup(),
+    // Fade and drop in a few pixels; the card keeps its width, and its
+    // height grows smoothly once the list arrives (AnimatedSize below).
     transitionBuilder: (ctx, anim, _, child) {
-      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeIn);
+      final curved = CurvedAnimation(parent: anim, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
       return FadeTransition(
-        opacity: anim,
-        child: ScaleTransition(
-          alignment: Alignment.topRight,
-          scale: Tween<double>(begin: 0.92, end: 1).animate(curved),
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0, -0.02), end: Offset.zero).animate(curved),
           child: child,
         ),
       );
@@ -1080,7 +1089,9 @@ class _BellPopupState extends State<_BellPopup> {
               color: Colors.transparent,
               child: Container(
                 key: const ValueKey('bell-popup'),
-                constraints: BoxConstraints(maxWidth: 380, maxHeight: mq.size.height - mq.padding.top - 90),
+                // Fixed width from the first frame, so it never starts wide and shrinks.
+                width: (mq.size.width - 20).clamp(0.0, 380.0),
+                constraints: BoxConstraints(maxHeight: mq.size.height - mq.padding.top - 90),
                 decoration: BoxDecoration(
                   color: p.sheet,
                   borderRadius: BorderRadius.circular(20),
@@ -1088,81 +1099,87 @@ class _BellPopupState extends State<_BellPopup> {
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 30, offset: const Offset(0, 14))],
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: FitText(
-                              unread > 0 ? '${tr('Notifications')} · $unread ${tr('new')}' : tr('Notifications'),
-                              style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                          if (unread > 0)
-                            TextButton(
-                              onPressed: _marking ? null : _markAll,
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(horizontal: 8),
-                                textStyle: context.tt.labelMedium!.copyWith(fontWeight: FontWeight.w700),
+                child: AnimatedSize(
+                  duration: const Duration(milliseconds: 240),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: FitText(
+                                unread > 0 ? '${tr('Notifications')} · $unread ${tr('new')}' : tr('Notifications'),
+                                style: context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800),
                               ),
-                              child: Text(tr('Mark all read')),
                             ),
-                        ],
+                            if (unread > 0)
+                              TextButton(
+                                onPressed: _marking ? null : _markAll,
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  textStyle: context.tt.labelMedium!.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                child: Text(tr('Mark all read')),
+                              ),
+                          ],
+                        ),
                       ),
-                    ),
-                    Flexible(
-                      child: items == null && _error == null
-                          ? const Padding(
-                              padding: EdgeInsets.all(28),
-                              child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4))),
-                            )
-                          : _error != null
-                              ? Padding(
-                                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
-                                  child: Text(_error!, textAlign: TextAlign.center, style: context.tt.bodySmall),
-                                )
-                              : items!.isEmpty
-                                  ? Padding(
-                                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
-                                      child: Column(
-                                        children: [
-                                          Icon(Icons.notifications_none_rounded, size: 34, color: p.textMuted),
-                                          const SizedBox(height: 6),
-                                          Text(tr('You are all caught up.'), style: context.tt.bodySmall),
-                                        ],
+                      Flexible(
+                        child: items == null && _error == null
+                            ? const Padding(
+                                padding: EdgeInsets.all(28),
+                                child: Center(child: SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 2.4))),
+                              )
+                            : _error != null
+                                ? Padding(
+                                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 18),
+                                    child: Text(_error!, textAlign: TextAlign.center, style: context.tt.bodySmall),
+                                  )
+                                : items!.isEmpty
+                                    ? Padding(
+                                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 22),
+                                        child: Column(
+                                          children: [
+                                            Icon(Icons.notifications_none_rounded, size: 34, color: p.textMuted),
+                                            const SizedBox(height: 6),
+                                            Text(tr('You are all caught up.'), style: context.tt.bodySmall),
+                                          ],
+                                        ),
+                                      )
+                                    : ListView(
+                                        shrinkWrap: true,
+                                        padding: EdgeInsets.zero,
+                                        children: [for (final n in items) _PopupRow(n: n, onTap: () => _open(n))],
                                       ),
-                                    )
-                                  : ListView(
-                                      shrinkWrap: true,
-                                      padding: EdgeInsets.zero,
-                                      children: [for (final n in items) _PopupRow(n: n, onTap: () => _open(n))],
-                                    ),
-                    ),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        key: const ValueKey('see-inbox'),
-                        onTap: _seeInbox,
-                        child: Container(
-                          decoration: BoxDecoration(border: Border(top: BorderSide(color: p.hairline))),
-                          padding: const EdgeInsets.symmetric(vertical: 13),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(tr('See Inbox'), style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w800)),
-                              const SizedBox(width: 4),
-                              Icon(Icons.arrow_forward_rounded, size: 17, color: p.primary),
-                            ],
+                      ),
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          key: const ValueKey('see-inbox'),
+                          onTap: _seeInbox,
+                          child: Container(
+                            decoration: BoxDecoration(border: Border(top: BorderSide(color: p.hairline))),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(tr('See Inbox'),
+                                    style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w800)),
+                                const SizedBox(width: 4),
+                                Icon(Icons.arrow_forward_rounded, size: 17, color: p.primary),
+                              ],
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -1212,8 +1229,7 @@ class _PopupRow extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: context.tt.bodyMedium!.copyWith(fontWeight: n.isRead ? FontWeight.w600 : FontWeight.w800),
                   ),
-                  if (n.body.isNotEmpty)
-                    Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
+                  if (n.body.isNotEmpty) Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.bodySmall),
                 ],
               ),
             ),

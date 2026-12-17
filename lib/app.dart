@@ -87,7 +87,10 @@ class _LockGate extends StatelessWidget {
     return ListenableBuilder(
       listenable: Listenable.merge([AppLockService.instance, AuthService.instance]),
       builder: (context, _) {
-        final show = AppLockService.instance.locked && AuthService.instance.status == AuthStatus.signedIn;
+        final lock = AppLockService.instance;
+        // While signing out from the lock screen it stays up until the
+        // sign-in screen has faded in, so Home never shows in between.
+        final show = lock.locked && (AuthService.instance.status == AuthStatus.signedIn || lock.signingOut);
         return Stack(
           children: [
             child,

@@ -74,7 +74,10 @@ class _AppLockPageState extends State<AppLockPage> {
       value: p.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Material(
         color: p.ground,
+        // Expand: a loose Stack let the content shrink to its own width and
+        // sit at the left edge.
         child: Stack(
+          fit: StackFit.expand,
           children: [
             Positioned(
               top: -40,
@@ -92,63 +95,70 @@ class _AppLockPageState extends State<AppLockPage> {
                   child: ConstrainedBox(
                     constraints: BoxConstraints(minHeight: box.maxHeight),
                     child: IntrinsicHeight(
-                      child: Column(
-                        children: [
-                          const Spacer(flex: 2),
-                          Image.asset('assets/icons/icon_foreground.png',
-                              width: 84, height: 84),
-                          const SizedBox(height: 18),
-                          if (user != null) ...[
-                            AppAvatar(
-                                name: user.fullName,
-                                imageUrl: user.photoUrl,
-                                size: 64),
-                            const SizedBox(height: 12),
-                            Text(
-                                '${tr('Welcome back')}, ${user.fullName.split(' ').first}',
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                style: context.tt.titleLarge),
-                          ] else
-                            Text('My Office HRMS',
-                                style: context.tt.titleLarge),
-                          const SizedBox(height: 6),
-                          Text(tr('App is locked'),
-                              style: context.tt.bodyMedium!
-                                  .copyWith(color: p.textMuted)),
-                          const Spacer(),
-                          if (!_lock.coverOnly) ...[
-                            PressScale(
-                              onTap: _busy ? null : _unlock,
-                              child: Container(
-                                width: 84,
-                                height: 84,
-                                decoration: BoxDecoration(
-                                  color: p.primarySoft,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                      color: p.primary.withValues(alpha: 0.35),
-                                      width: 1.5),
+                      // Full width, so the logo and name stay centred even if
+                      // the page is ever given a loose width.
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Column(
+                          children: [
+                            const Spacer(flex: 2),
+                            Image.asset('assets/icons/icon_foreground.png',
+                                width: 84, height: 84),
+                            const SizedBox(height: 18),
+                            if (user != null) ...[
+                              AppAvatar(
+                                  name: user.fullName,
+                                  imageUrl: user.photoUrl,
+                                  size: 64),
+                              const SizedBox(height: 12),
+                              Text(
+                                  '${tr('Welcome back')}, ${user.fullName.split(' ').first}',
+                                  textAlign: TextAlign.center,
+                                  maxLines: 2,
+                                  style: context.tt.titleLarge),
+                            ] else
+                              Text('My Office HRMS',
+                                  style: context.tt.titleLarge),
+                            const SizedBox(height: 6),
+                            Text(tr('App is locked'),
+                                style: context.tt.bodyMedium!
+                                    .copyWith(color: p.textMuted)),
+                            const Spacer(),
+                            if (!_lock.coverOnly) ...[
+                              PressScale(
+                                onTap: _busy ? null : _unlock,
+                                child: Container(
+                                  width: 84,
+                                  height: 84,
+                                  decoration: BoxDecoration(
+                                    color: p.primarySoft,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                        color:
+                                            p.primary.withValues(alpha: 0.35),
+                                        width: 1.5),
+                                  ),
+                                  child: Icon(
+                                      face
+                                          ? Icons
+                                              .face_retouching_natural_rounded
+                                          : Icons.fingerprint_rounded,
+                                      size: 44,
+                                      color: p.primary),
                                 ),
-                                child: Icon(
-                                    face
-                                        ? Icons.face_retouching_natural_rounded
-                                        : Icons.fingerprint_rounded,
-                                    size: 44,
-                                    color: p.primary),
                               ),
-                            ),
-                            const SizedBox(height: 14),
-                            Text('${tr('Unlock with')} ${_lock.label}',
-                                style: context.tt.titleSmall),
-                            const Spacer(flex: 2),
-                            TextButton(
-                                onPressed: _busy ? null : _usePassword,
-                                child: Text(tr('Use password instead'))),
-                          ] else
-                            const Spacer(flex: 2),
-                          const SizedBox(height: 12),
-                        ],
+                              const SizedBox(height: 14),
+                              Text('${tr('Unlock with')} ${_lock.label}',
+                                  style: context.tt.titleSmall),
+                              const Spacer(flex: 2),
+                              TextButton(
+                                  onPressed: _busy ? null : _usePassword,
+                                  child: Text(tr('Use password instead'))),
+                            ] else
+                              const Spacer(flex: 2),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
                       ),
                     ),
                   ),

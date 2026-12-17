@@ -852,6 +852,10 @@ const Map<String, List<String>> _t = {
   'Type 3 digits or more': ['3 या अधिक अंक टाइप करें', '3 किंवा अधिक अंक टाइप करा'],
   'Area or locality': ['क्षेत्र या इलाका', 'परिसर किंवा भाग'],
   'Nothing found. Pick below, or type your own.': ['कुछ नहीं मिला। नीचे चुनें, या खुद टाइप करें।', 'काहीही सापडले नाही. खाली निवडा, किंवा स्वतः टाइप करा.'],
+  'Pincode or area': ['पिनकोड या क्षेत्र', 'पिनकोड किंवा परिसर'],
+  'Search a pincode or area, the rest fills itself': ['पिनकोड या क्षेत्र खोजें, बाकी अपने आप भर जाएगा', 'पिनकोड किंवा परिसर शोधा, बाकी आपोआप भरेल'],
+  'Turn on notifications?': ['सूचनाएँ चालू करें?', 'सूचना सुरू करायच्या?'],
+  'Phone settings will open so you can switch them on for this app.': ['फ़ोन की सेटिंग खुलेगी ताकि आप इस ऐप के लिए इन्हें चालू कर सकें।', 'फोनची सेटिंग उघडेल, जेणेकरून तुम्ही या ॲपसाठी त्या सुरू करू शकाल.'],
 };
 
 /// True when [en] has Hindi and Marathi text.

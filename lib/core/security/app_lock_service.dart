@@ -29,6 +29,10 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
   DateTime? _pausedAt;
   bool _authenticating = false;
 
+  /// When the phone's prompt last closed. Closing it (even Cancel) sends the
+  /// app through inactive -> resumed, which must not count as "came back".
+  DateTime? _authEndedAt;
+
   /// Locked while in the background so the app's content never shows in the
   /// recent-apps screen or for a moment on return. Cleared on return when
   /// the app was away for less than [relockAfter].
@@ -122,8 +126,14 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
       return false;
     } finally {
       _authenticating = false;
+      _authEndedAt = DateTime.now();
     }
   }
+
+  bool get _justAuthenticated =>
+      _authEndedAt != null && DateTime.now().difference(_authEndedAt!) < const Duration(milliseconds: 1500);
+
+  bool get signingOut => _signingOut;
 
   Future<bool> unlock() async {
     final ok = await authenticate();
@@ -138,7 +148,6 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
   void clearLock() {
     _locked = false;
     _cover = false;
-    _signingOut = false;
     notifyListeners();
   }
 
@@ -149,6 +158,8 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
     try {
       await signOut();
+      // Stay up while the sign-in screen fades in over the app.
+      await Future<void>.delayed(const Duration(milliseconds: 500));
     } finally {
       _signingOut = false;
       _locked = false;
@@ -159,8 +170,15 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (!_enabled || _authenticating) return;
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
+    if (!_enabled || _authenticating || _justAuthenticated) return;
+    if (state == AppLifecycleState.inactive) {
+      // Cover as early as possible, so the recent-apps picture and the
+      // return animation never show the app's content.
+      if (!_cover && !_locked) {
+        _cover = true;
+        notifyListeners();
+      }
+    } else if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _pausedAt ??= DateTime.now();
       if (!_cover) {
         _cover = true;
@@ -173,8 +191,9 @@ class AppLockService extends ChangeNotifier with WidgetsBindingObserver {
       if (away >= relockAfter) _locked = true;
       _cover = false;
       notifyListeners();
-      // Ask for the fingerprint / face again every time the app comes back locked.
-      if (_locked) promptRequests.value++;
+      // Ask again only when the app really came back from the background;
+      // a dialog or the closed prompt itself (Cancel) does not count.
+      if (_locked && at != null) promptRequests.value++;
     }
   }
 }

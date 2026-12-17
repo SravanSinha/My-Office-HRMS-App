@@ -328,11 +328,11 @@ void main() {
     }
   }
 
-  testWidgets('Swipe left deletes with Undo; the server is asked only after the Undo time', (tester) async {
+  testWidgets('Swipe right deletes with Undo; the server is asked only after the Undo time', (tester) async {
     addTearDown(tester.view.reset);
     await _pump(tester, const Size(393, 852), 1.0, const NotificationsPage());
     _calls.clear();
-    await tester.drag(find.text('Leave approved'), const Offset(-500, 0));
+    await tester.drag(find.text('Leave approved'), const Offset(500, 0));
     await tester.pumpAndSettle();
     expect(find.text('Leave approved'), findsNothing);
     expect(find.text('Undo'), findsOneWidget);
@@ -341,7 +341,7 @@ void main() {
     expect(find.text('Leave approved'), findsOneWidget);
     expect(_calls.where((c) => c.contains('notifications/delete')), isEmpty);
     // Swipe again and let the Undo time run out.
-    await tester.drag(find.text('Leave approved'), const Offset(-500, 0));
+    await tester.drag(find.text('Leave approved'), const Offset(500, 0));
     await tester.pumpAndSettle();
     expect(find.text('Leave approved'), findsNothing, reason: 'second swipe');
     expect(find.text('Undo'), findsOneWidget, reason: 'second snack');
@@ -354,11 +354,11 @@ void main() {
     expect(_calls.where((c) => c.contains('notifications/delete')), hasLength(1), reason: _calls.join(', '));
   });
 
-  testWidgets('Swipe right marks an unread notification read and keeps it', (tester) async {
+  testWidgets('Swipe left marks an unread notification read and keeps it', (tester) async {
     addTearDown(tester.view.reset);
     await _pump(tester, const Size(393, 852), 1.0, const NotificationsPage());
     _calls.clear();
-    await tester.drag(find.text('Office closed on Friday'), const Offset(500, 0));
+    await tester.drag(find.text('Office closed on Friday'), const Offset(-500, 0));
     await tester.pumpAndSettle();
     expect(find.text('Office closed on Friday'), findsOneWidget);
     expect(_calls.where((c) => c.contains('notifications/mark-read')), hasLength(1));

@@ -29,6 +29,7 @@ import 'package:my_office_hrms/pages/projects/projects_page.dart';
 import 'package:my_office_hrms/services/auth_service.dart';
 import 'package:my_office_hrms/services/growth_service.dart';
 import 'package:my_office_hrms/services/leave_service.dart';
+import 'package:my_office_hrms/widgets/common_widgets.dart';
 import 'package:my_office_hrms/widgets/rating_widgets.dart';
 
 Map<String, dynamic> _person(int id, String name, String code) =>
@@ -436,14 +437,17 @@ void main() {
     _check(tester, 'many areas');
   });
 
-  testWidgets('Address: pincode search fills everything; a typed district works; new state clears below', (tester) async {
+  testWidgets('Address: area name search fills everything; a typed district works; new state clears below', (tester) async {
     addTearDown(tester.view.reset);
     await _pump(tester, 393, 1.0, const AddressEditorPage(initial: AddressValue()));
     expect(find.text('Pick the state first'), findsOneWidget);
     expect(find.text('By area name'), findsNothing);
-    await tester.enterText(find.byKey(const ValueKey('addr-pin')), '411');
+    // The same box takes an area name.
+    await tester.enterText(find.byKey(const ValueKey('addr-pin')), 'Kothr');
     await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
+    expect(_json(_body('pincode/search/'))['search'], 'Kothr');
+    expect(find.text('411038'), findsOneWidget); // pincode beside each row while searching by name
     await tester.tap(find.byKey(const ValueKey('area-0')));
     await tester.pumpAndSettle();
     expect(find.text('Haveli'), findsOneWidget);
@@ -584,6 +588,9 @@ void main() {
     await _both(tester, 'surveys', (k) => SurveysPage(key: ValueKey(k)));
     expect(find.text('Vote'), findsOneWidget);
     expect(find.text('Answered'), findsOneWidget);
+    // Tabs sit on the page, not in the header.
+    expect(find.descendant(of: find.byType(AppHeader), matching: find.byType(SegmentTabs)), findsNothing);
+    expect(find.byType(SegmentTabs), findsOneWidget);
     await _both(tester, 'poll', (k) => SurveyDetailPage(key: ValueKey(k), surveyId: 4));
     await tester.tap(find.byKey(const ValueKey('opt-10-1')));
     await tester.pumpAndSettle();

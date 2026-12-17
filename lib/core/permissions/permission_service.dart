@@ -50,6 +50,16 @@ class PermissionService {
     return s.isGranted || s.isLimited;
   }
 
+  /// Asks the phone directly (no primer). True when allowed afterwards.
+  /// Phones often refuse to ask again once switched off in their settings.
+  Future<bool> requestNow(AppPermission p) async {
+    if (kIsWeb) return true;
+    final status = await p.handler.status;
+    if (status.isGranted || status.isLimited) return true;
+    final after = await p.handler.request();
+    return after.isGranted || after.isLimited;
+  }
+
   Future<bool> ensure(BuildContext context, AppPermission p) async {
     if (kIsWeb) return true;
     var status = await p.handler.status;
