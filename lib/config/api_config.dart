@@ -4,7 +4,7 @@ class ApiConfig {
 
   /// Replace with your real backend URL.
   // static const String baseUrl = 'https://crummy-gestation-unrigged.ngrok-free.dev/';
-  static const String baseUrl = 'https://myofficehrms.com/';
+  static const String baseUrl = 'https://api.myofficehrms.com/';
 
   /// Base URL used to turn stored file paths (S3 keys) into full URLs.
   /// Replace with your real media/S3/CDN URL.
