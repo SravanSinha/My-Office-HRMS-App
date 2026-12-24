@@ -28,7 +28,6 @@ class BonusPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My bonus',
-      subtitle: 'Balance and payouts',
       child: ApiLoader<BonusData>(
         loader: () => BonusService.instance.mine(),
         builder: (context, data, refresh) {

@@ -119,7 +119,6 @@ class _ShiftSwapsPageState extends State<ShiftSwapsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Shift swaps',
-      subtitle: 'Exchange a shift with a colleague',
       floatingActionButton: GradientFab(label: 'New swap', icon: Icons.swap_horiz_rounded, onPressed: _newSwap),
       child: ApiLoader<List<ShiftSwap>>(
         reloadKey: _epoch,
@@ -552,7 +551,6 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
     final data = peers?.data;
     return PageScaffold(
       title: 'New swap',
-      subtitle: 'Pick a day and a colleague',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [

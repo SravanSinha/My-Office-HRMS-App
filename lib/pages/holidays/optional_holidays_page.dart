@@ -104,7 +104,6 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
     if (widget.embedded) return body;
     return PageScaffold(
       title: 'Optional holidays',
-      subtitle: 'Choose the festivals you take off',
       child: body,
     );
   }

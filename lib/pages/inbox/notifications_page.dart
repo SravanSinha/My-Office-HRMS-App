@@ -537,9 +537,8 @@ class _NotificationsPageState extends State<NotificationsPage> {
       },
       child: PageScaffold(
         title: widget.isTab ? 'Inbox' : 'Notifications',
-        subtitle: widget.isTab ? null : 'Updates from across the app',
         isTab: widget.isTab,
-        bottom: widget.headerBottom,
+        tabs: widget.headerBottom,
         actions: [
           if (!_selecting && hasUnread)
             AppIconButton(

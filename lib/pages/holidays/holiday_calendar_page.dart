@@ -30,7 +30,6 @@ class _CalendarPageState extends State<CalendarPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Holidays',
-      subtitle: 'Holiday calendar and optional holidays',
       child: Column(
         children: [
           Padding(

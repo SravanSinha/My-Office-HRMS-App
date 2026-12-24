@@ -16,7 +16,9 @@ import '../../../widgets/common_widgets.dart';
 /// Opens the live front camera (no gallery) and returns the image path.
 /// Shows the camera "why" sheet first when permission is not granted yet.
 Future<String?> captureSelfie([BuildContext? context]) async {
-  if (context != null && !await PermissionService.instance.ensure(context, AppPermission.camera)) return null;
+  if (context != null &&
+      !await PermissionService.instance.ensure(context, AppPermission.camera))
+    return null;
   try {
     final x = await ImagePicker().pickImage(
       source: ImageSource.camera,
@@ -53,24 +55,24 @@ class PunchTile extends StatelessWidget {
     final p = context.pal;
     final c = punch.isCheckIn ? p.success : p.orange;
     Widget badge(String text, bool ok) => Container(
-      margin: const EdgeInsets.only(right: 6, top: 6),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: (ok ? p.success : p.danger).withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(ok ? Icons.check_rounded : Icons.close_rounded,
-              size: 12, color: ok ? p.success : p.danger),
-          const SizedBox(width: 3),
-          Text(text,
-              style: context.tt.labelSmall!.copyWith(
-                  color: ok ? p.success : p.danger, letterSpacing: 0)),
-        ],
-      ),
-    );
+          margin: const EdgeInsets.only(right: 6, top: 6),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+          decoration: BoxDecoration(
+            color: (ok ? p.success : p.danger).withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(ok ? Icons.check_rounded : Icons.close_rounded,
+                  size: 12, color: ok ? p.success : p.danger),
+              const SizedBox(width: 3),
+              Text(text,
+                  style: context.tt.labelSmall!.copyWith(
+                      color: ok ? p.success : p.danger, letterSpacing: 0)),
+            ],
+          ),
+        );
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: GlassCard(
@@ -117,7 +119,7 @@ class PunchTile extends StatelessWidget {
                   height: 52,
                   fit: BoxFit.cover,
                   errorBuilder: (_, __, ___) =>
-                  const SizedBox(width: 52, height: 52),
+                      const SizedBox(width: 52, height: 52),
                 ),
               ),
           ],
@@ -221,7 +223,7 @@ class CorrectionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  '${Fmt.humanize(c.fieldName)} · ${c.workDate == null ? c.workDateText : Fmt.date(c.workDate)}',
+                  '${c.isMissedDay ? tr('Missed day') : Fmt.humanize(c.fieldName)} · ${c.workDate == null ? c.workDateText : Fmt.date(c.workDate)}',
                   style: context.tt.titleSmall,
                 ),
               ),
@@ -232,27 +234,42 @@ class CorrectionCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                  child: _valueBox(
-                      context,
-                      'Current',
-                      formatCorrectionValue(c.fieldName, c.oldValue),
-                      p.textMuted)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Icon(Icons.arrow_forward_rounded,
-                    size: 18, color: p.textMuted),
-              ),
-              Expanded(
-                  child: _valueBox(
-                      context,
-                      'Requested',
-                      formatCorrectionValue(c.fieldName, c.newValue),
-                      p.primary)),
-            ],
-          ),
+          if (c.isMissedDay)
+            // One request: the in and out times asked for, side by side.
+            Row(
+              key: ValueKey('missed-day-${c.id}'),
+              children: [
+                Expanded(
+                    child: _valueBox(
+                        context, tr('In'), _hm(c.newValue), p.primary)),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: _valueBox(
+                        context, tr('Out'), _hm(c.pair!.newValue), p.primary)),
+              ],
+            )
+          else
+            Row(
+              children: [
+                Expanded(
+                    child: _valueBox(
+                        context,
+                        'Current',
+                        formatCorrectionValue(c.fieldName, c.oldValue),
+                        p.textMuted)),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Icon(Icons.arrow_forward_rounded,
+                      size: 18, color: p.textMuted),
+                ),
+                Expanded(
+                    child: _valueBox(
+                        context,
+                        'Requested',
+                        formatCorrectionValue(c.fieldName, c.newValue),
+                        p.primary)),
+              ],
+            ),
           if (c.reason.isNotEmpty) ...[
             const SizedBox(height: 10),
             Text(c.reason, style: context.tt.bodyMedium),
@@ -281,10 +298,10 @@ class CorrectionCard extends StatelessWidget {
                   style: TextButton.styleFrom(foregroundColor: p.danger),
                   icon: withdrawing
                       ? SizedBox(
-                      width: 14,
-                      height: 14,
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: p.danger))
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: p.danger))
                       : const Icon(Icons.undo_rounded, size: 18),
                   label: const Text('Withdraw'),
                 ),
@@ -295,8 +312,13 @@ class CorrectionCard extends StatelessWidget {
     );
   }
 
+  static String _hm(String? v) {
+    final d = v == null ? null : DateTime.tryParse(v);
+    return d == null ? (v ?? '—') : Fmt.time(d.toLocal());
+  }
+
   Widget _valueBox(
-      BuildContext context, String label, String value, Color color) =>
+          BuildContext context, String label, String value, Color color) =>
       Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
@@ -316,7 +338,11 @@ class CorrectionCard extends StatelessWidget {
 
 /// Month summary: progress ring ("18 / 22 Days Present") and three counters.
 class MonthSummary extends StatelessWidget {
-  const MonthSummary({required this.present, required this.half, required this.absent, required this.total});
+  const MonthSummary(
+      {required this.present,
+      required this.half,
+      required this.absent,
+      required this.total});
   final int present;
   final int half;
   final int absent;
@@ -373,7 +399,8 @@ class MonthSummary extends StatelessWidget {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.event_available_rounded, size: 26, color: p.accent),
+                    Icon(Icons.event_available_rounded,
+                        size: 26, color: p.accent),
                     const SizedBox(height: 4),
                     Text('$present / $total', style: context.tt.headlineSmall),
                     Text('Days Present', style: context.tt.bodySmall),
@@ -399,7 +426,8 @@ class MonthSummary extends StatelessWidget {
 }
 
 class AttendanceRingPainter extends CustomPainter {
-  const AttendanceRingPainter({required this.progress, required this.track, required this.colors});
+  const AttendanceRingPainter(
+      {required this.progress, required this.track, required this.colors});
   final double progress;
   final Color track;
   final List<Color> colors;
@@ -429,5 +457,33 @@ class AttendanceRingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(AttendanceRingPainter old) => old.progress != progress || old.track != track;
+  bool shouldRepaint(AttendanceRingPainter old) =>
+      old.progress != progress || old.track != track;
+}
+
+/// Batch 59: "Marked by HR" tag with HR's note, for MANUAL / BULK days.
+class MarkedByHrNote extends StatelessWidget {
+  const MarkedByHrNote({super.key, required this.record});
+  final AttendanceRecord record;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Wrap(
+      key: const ValueKey('marked-by-hr'),
+      spacing: 8,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        StatusChip(
+            status: 'MANUAL',
+            label: tr('Marked by HR'),
+            kind: StatusKind.info,
+            dense: true),
+        if (record.manualNote.isNotEmpty)
+          Text(record.manualNote,
+              style: context.tt.bodySmall!.copyWith(color: p.textMuted)),
+      ],
+    );
+  }
 }

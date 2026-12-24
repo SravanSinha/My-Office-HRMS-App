@@ -40,7 +40,6 @@ class _KudosPageState extends State<KudosPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Kudos',
-      subtitle: 'Thank your colleagues',
       floatingActionButton: GradientFab(key: const ValueKey('give-kudos'), label: 'Give kudos', icon: Icons.emoji_events_rounded, onPressed: _give),
       tabs: SegmentTabs(labels: const ['Feed', 'Mine', 'Top'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
       child: AnimatedSwitcher(

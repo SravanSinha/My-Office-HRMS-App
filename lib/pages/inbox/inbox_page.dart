@@ -45,7 +45,6 @@ class _InboxSegments extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final shell = ShellController.instance;
-    final brand = ThemeManager.instance.headerStyle == HeaderStyle.brand;
     final p = context.pal;
     return ListenableBuilder(
       listenable: Listenable.merge([shell.inboxSegment, NotificationCenter.instance, TeamService.instance]),
@@ -58,15 +57,16 @@ class _InboxSegments extends StatelessWidget {
           (2, tr('Announcements'), tr('News'), 0),
           if (manager) (1, tr('Approvals'), tr('Approvals'), TeamService.instance.pending),
         ];
+        // Sits on the page under the header, styled like SegmentTabs.
         return Padding(
-          padding: const EdgeInsets.only(top: 14),
+          padding: EdgeInsets.zero,
           child: Container(
-            height: 40,
-            padding: const EdgeInsets.all(3),
+            height: 44,
+            padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: brand ? Colors.white.withValues(alpha: 0.16) : p.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: brand ? Colors.white.withValues(alpha: 0.22) : p.hairline),
+              color: p.surface,
+              borderRadius: BorderRadius.circular(13),
+              border: Border.all(color: p.hairline),
             ),
             child: LayoutBuilder(
               builder: (context, box) {
@@ -83,9 +83,9 @@ class _InboxSegments extends StatelessWidget {
                             alignment: Alignment.center,
                             padding: const EdgeInsets.symmetric(horizontal: 4),
                             decoration: BoxDecoration(
-                              color: current == l.$1 ? (brand ? Colors.white : p.primarySoft) : Colors.transparent,
+                              color: current == l.$1 ? p.primarySoft : Colors.transparent,
                               borderRadius: BorderRadius.circular(9),
-                              border: current == l.$1 && !brand ? Border.all(color: p.primary.withValues(alpha: 0.35)) : null,
+                              border: current == l.$1 ? Border.all(color: p.primary.withValues(alpha: 0.35)) : null,
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
@@ -95,7 +95,7 @@ class _InboxSegments extends StatelessWidget {
                                     short ? l.$3 : l.$2,
                                     style: context.tt.labelLarge!.copyWith(
                                       fontWeight: FontWeight.w700,
-                                      color: current == l.$1 ? p.primary : (brand ? Colors.white : p.textSecondary),
+                                      color: current == l.$1 ? p.primary : p.textMuted,
                                     ),
                                   ),
                                 ),

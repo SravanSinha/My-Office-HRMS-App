@@ -9,7 +9,9 @@ import 'employee_service.dart';
 import 'location_service.dart';
 
 List<T> _rows<T>(dynamic d, T Function(Map<String, dynamic>) make) {
-  final list = d is Map ? Json.list(d['results'] ?? d['rows'] ?? d['items']) : Json.list(d);
+  final list = d is Map
+      ? Json.list(d['results'] ?? d['rows'] ?? d['items'])
+      : Json.list(d);
   return list.map((e) => make(Json.map(e))).toList();
 }
 
@@ -20,7 +22,8 @@ class ProfileExtrasService {
   final ApiService _api = ApiService.instance;
 
   Future<ApiResult<List<ChangeField>>> fields() async =>
-      (await _api.post(ApiConfig.changeFields)).map((d) => _rows(d, ChangeField.new));
+      (await _api.post(ApiConfig.changeFields))
+          .map((d) => _rows(d, ChangeField.new));
 
   /// [changes] field -> new value. With a proof file the request is multipart
   /// and `changes` goes as JSON text.
@@ -30,7 +33,8 @@ class ProfileExtrasService {
     String? proofPath,
   }) async {
     final res = proofPath == null
-        ? await _api.post(ApiConfig.changeCreate, body: {'changes': changes, 'reason': reason.trim()})
+        ? await _api.post(ApiConfig.changeCreate,
+            body: {'changes': changes, 'reason': reason.trim()})
         : await _api.post(
             ApiConfig.changeCreate,
             fields: {'changes': jsonEncode(changes), 'reason': reason.trim()},
@@ -40,27 +44,34 @@ class ProfileExtrasService {
   }
 
   Future<ApiResult<List<ChangeRequest>>> myRequests() async =>
-      (await _api.post(ApiConfig.changeMy)).map((d) => _rows(d, ChangeRequest.new));
+      (await _api.post(ApiConfig.changeMy))
+          .map((d) => _rows(d, ChangeRequest.new));
 
-  Future<ApiResult<dynamic>> cancel(int id) => _api.post(ApiConfig.changeCancel, body: {'request_id': id});
+  Future<ApiResult<dynamic>> cancel(int id) =>
+      _api.post(ApiConfig.changeCancel, body: {'request_id': id});
 
   Future<ApiResult<MyDocuments>> documents() async {
     final res = await _api.post(ApiConfig.myDocuments);
     return res.map((d) {
       final m = Json.map(d);
-      final docs = Json.list(m['documents'] ?? d).map((e) => MyDocument(Json.map(e))).toList();
-      final ack = Json.intOf(m['to_acknowledge']) ?? docs.where((x) => x.needsAck).length;
+      final docs = Json.list(m['documents'] ?? d)
+          .map((e) => MyDocument(Json.map(e)))
+          .toList();
+      final ack = Json.intOf(m['to_acknowledge']) ??
+          docs.where((x) => x.needsAck).length;
       return MyDocuments(docs, ack);
     });
   }
 
-  Future<ApiResult<dynamic>> acknowledge(int id) => _api.post(ApiConfig.myDocumentAck, body: {'document_id': id});
+  Future<ApiResult<dynamic>> acknowledge(int id) =>
+      _api.post(ApiConfig.myDocumentAck, body: {'document_id': id});
 
   Future<ApiResult<List<JobEvent>>> history() async =>
       (await _api.post(ApiConfig.myHistory)).map((d) => _rows(d, JobEvent.new));
 
   Future<ApiResult<dynamic>> setPhoto(String path) async {
-    final res = await _api.post(ApiConfig.myPhotoSet, fields: const {}, files: [UploadFile('photo', path)]);
+    final res = await _api.post(ApiConfig.myPhotoSet,
+        fields: const {}, files: [UploadFile('photo', path)]);
     if (res.ok) EmployeeService.instance.clear();
     return res;
   }
@@ -73,13 +84,16 @@ class PerformanceService {
   final ApiService _api = ApiService.instance;
 
   Future<ApiResult<List<PerfReview>>> myReviews() async =>
-      (await _api.post(ApiConfig.perfMyReviews)).map((d) => _rows(d, PerfReview.new));
+      (await _api.post(ApiConfig.perfMyReviews))
+          .map((d) => _rows(d, PerfReview.new));
 
   Future<ApiResult<List<PerfReview>>> teamReviews() async =>
-      (await _api.post(ApiConfig.perfTeamReviews)).map((d) => _rows(d, PerfReview.new));
+      (await _api.post(ApiConfig.perfTeamReviews))
+          .map((d) => _rows(d, PerfReview.new));
 
   Future<ApiResult<PerfReview>> detail(int id) async =>
-      (await _api.post(ApiConfig.perfReviewDetail, body: {'review_id': id})).map((d) => PerfReview(Json.map(d)));
+      (await _api.post(ApiConfig.perfReviewDetail, body: {'review_id': id}))
+          .map((d) => PerfReview(Json.map(d)));
 
   Future<ApiResult<dynamic>> saveGoal({
     int? reviewId,
@@ -99,26 +113,44 @@ class PerformanceService {
         if (progress != null) 'progress': progress,
       });
 
-  Future<ApiResult<dynamic>> deleteGoal(int goalId) => _api.post(ApiConfig.perfGoalDelete, body: {'goal_id': goalId});
+  Future<ApiResult<dynamic>> deleteGoal(int goalId) =>
+      _api.post(ApiConfig.perfGoalDelete, body: {'goal_id': goalId});
 
-  Future<ApiResult<dynamic>> submitSelf(int reviewId, {required int rating, required String comments, required Map<int, int> progress}) =>
+  Future<ApiResult<dynamic>> submitSelf(int reviewId,
+          {required int rating,
+          required String comments,
+          required Map<int, int> progress}) =>
       _api.post(ApiConfig.perfSelfReview, body: {
         'review_id': reviewId,
         'rating': rating,
         'comments': comments.trim(),
-        'goals': [for (final e in progress.entries) {'goal_id': e.key, 'progress': e.value}],
+        'goals': [
+          for (final e in progress.entries)
+            {'goal_id': e.key, 'progress': e.value}
+        ],
       });
 
-  Future<ApiResult<dynamic>> submitManager(int reviewId, {required int rating, required String comments, required Map<int, int> achievement}) =>
+  Future<ApiResult<dynamic>> submitManager(int reviewId,
+          {required int rating,
+          required String comments,
+          required Map<int, int> achievement}) =>
       _api.post(ApiConfig.perfManagerReview, body: {
         'review_id': reviewId,
         'rating': rating,
         'comments': comments.trim(),
-        'goals': [for (final e in achievement.entries) {'goal_id': e.key, 'achievement': e.value}],
+        'goals': [
+          for (final e in achievement.entries)
+            {'goal_id': e.key, 'achievement': e.value}
+        ],
       });
 
-  Future<ApiResult<dynamic>> rateTask(int taskId, {required int rating, String comment = ''}) =>
-      _api.post(ApiConfig.taskRate, body: {'task_id': taskId, 'rating': rating, if (comment.trim().isNotEmpty) 'comment': comment.trim()});
+  Future<ApiResult<dynamic>> rateTask(int taskId,
+          {required int rating, String comment = ''}) =>
+      _api.post(ApiConfig.taskRate, body: {
+        'task_id': taskId,
+        'rating': rating,
+        if (comment.trim().isNotEmpty) 'comment': comment.trim()
+      });
 }
 
 /// Polls, surveys and kudos.
@@ -128,13 +160,18 @@ class EngagementService {
   final ApiService _api = ApiService.instance;
 
   Future<ApiResult<List<Survey>>> surveys({String status = 'ACTIVE'}) async =>
-      (await _api.post(ApiConfig.surveysMy, body: {'status': status})).map((d) => _rows(d, Survey.new));
+      (await _api.post(ApiConfig.surveysMy, body: {'status': status}))
+          .map((d) => _rows(d, Survey.new));
 
   Future<ApiResult<Survey>> survey(int id) async =>
-      (await _api.post(ApiConfig.surveyDetail, body: {'survey_id': id})).map((d) => Survey(Json.map(d)));
+      (await _api.post(ApiConfig.surveyDetail, body: {'survey_id': id}))
+          .map((d) => Survey(Json.map(d)));
 
-  Future<ApiResult<Survey>> submit(int id, List<Map<String, dynamic>> answers) async =>
-      (await _api.post(ApiConfig.surveySubmit, body: {'survey_id': id, 'answers': answers})).map((d) => Survey(Json.map(d)));
+  Future<ApiResult<Survey>> submit(
+          int id, List<Map<String, dynamic>> answers) async =>
+      (await _api.post(ApiConfig.surveySubmit,
+              body: {'survey_id': id, 'answers': answers}))
+          .map((d) => Survey(Json.map(d)));
 
   Future<ApiResult<KudosBadges>> badges() async {
     final res = await _api.post(ApiConfig.kudosBadges);
@@ -144,12 +181,17 @@ class EngagementService {
         enabled: Json.boolOf(m['enabled'] ?? true),
         monthlyLimit: Json.intOf(m['monthly_limit']),
         left: Json.intOf(m['left_this_month']),
-        badges: Json.list(m['badges']).map((e) => KudosBadge(Json.map(e))).toList(),
+        badges:
+            Json.list(m['badges']).map((e) => KudosBadge(Json.map(e))).toList(),
       );
     });
   }
 
-  Future<ApiResult<Kudos>> give({required int to, required String badge, required String message, required bool isPublic}) async =>
+  Future<ApiResult<Kudos>> give(
+          {required int to,
+          required String badge,
+          required String message,
+          required bool isPublic}) async =>
       (await _api.post(ApiConfig.kudosGive, body: {
         'to_employee_id': to,
         'badge': badge,
@@ -158,23 +200,29 @@ class EngagementService {
       }))
           .map((d) => Kudos(Json.map(d)));
 
-  Future<ApiResult<List<Kudos>>> feed({int page = 1}) async =>
-      (await _api.post(ApiConfig.kudosFeed, body: {'page': page, 'page_size': 20})).map((d) => _rows(d, Kudos.new));
+  Future<ApiResult<List<Kudos>>> feed({int page = 1}) async => (await _api
+          .post(ApiConfig.kudosFeed, body: {'page': page, 'page_size': 20}))
+      .map((d) => _rows(d, Kudos.new));
 
   Future<ApiResult<Kudos>> like(int id) async =>
-      (await _api.post(ApiConfig.kudosLike, body: {'recognition_id': id})).map((d) => Kudos(Json.map(d)));
+      (await _api.post(ApiConfig.kudosLike, body: {'recognition_id': id}))
+          .map((d) => Kudos(Json.map(d)));
 
-  Future<ApiResult<MyKudos>> mine() async => (await _api.post(ApiConfig.kudosMy)).map((d) => MyKudos(Json.map(d)));
+  Future<ApiResult<MyKudos>> mine() async =>
+      (await _api.post(ApiConfig.kudosMy)).map((d) => MyKudos(Json.map(d)));
 
   Future<ApiResult<Leaderboard>> leaderboard({String? month}) async =>
-      (await _api.post(ApiConfig.kudosLeaderboard, body: {if (month != null) 'month': month})).map((d) => Leaderboard(Json.map(d)));
+      (await _api.post(ApiConfig.kudosLeaderboard,
+              body: {if (month != null) 'month': month}))
+          .map((d) => Leaderboard(Json.map(d)));
 
   /// People to give kudos to. There is no colleague search for employees, so
   /// this gathers everyone the app already knows: project teams, my team (for
   /// managers) and people seen in the kudos feed.
   /// Batch 52: anyone active in my company. [search] needs 2+ letters, or
   /// pass [departmentId] alone to browse one department. 20 a page.
-  Future<ApiResult<ColleaguePage>> searchColleagues({String search = '', int? departmentId, int page = 1}) async {
+  Future<ApiResult<ColleaguePage>> searchColleagues(
+      {String search = '', int? departmentId, int page = 1}) async {
     final res = await _api.post(ApiConfig.colleagues, body: {
       if (search.trim().isNotEmpty) 'search': search.trim(),
       if (departmentId != null) 'department_id': departmentId,
@@ -197,7 +245,8 @@ class EngagementService {
   /// Active departments for the picker chips (kept for the session).
   Future<List<(int, String)>> departments() async {
     if (_departments != null) return _departments!;
-    final r = await _api.post(ApiConfig.departmentList, body: {'is_active': true});
+    final r =
+        await _api.post(ApiConfig.departmentList, body: {'is_active': true});
     if (!r.ok) return const [];
     final out = <(int, String)>[];
     for (final e in Json.list(r.data)) {
@@ -208,7 +257,6 @@ class EngagementService {
     }
     return _departments = out;
   }
-
 }
 
 /// Interviews I take and my referrals.
@@ -217,11 +265,15 @@ class HiringService {
   static final HiringService instance = HiringService._();
   final ApiService _api = ApiService.instance;
 
-  Future<ApiResult<List<MyInterview>>> interviews({bool pendingOnly = true}) async =>
-      (await _api.post(ApiConfig.interviewsMy, body: {'pending_only': pendingOnly})).map((d) => _rows(d, MyInterview.new));
+  Future<ApiResult<List<MyInterview>>> interviews(
+          {bool pendingOnly = true}) async =>
+      (await _api.post(ApiConfig.interviewsMy,
+              body: {'pending_only': pendingOnly}))
+          .map((d) => _rows(d, MyInterview.new));
 
   Future<ApiResult<List<Criterion>>> criteria() async =>
-      (await _api.post(ApiConfig.interviewCriteria)).map((d) => _rows(d, Criterion.new));
+      (await _api.post(ApiConfig.interviewCriteria))
+          .map((d) => _rows(d, Criterion.new));
 
   Future<ApiResult<dynamic>> scorecard(
     int interviewId, {
@@ -239,7 +291,9 @@ class HiringService {
       });
 
   Future<ApiResult<ReferralProgram>> referrals() async {
-    final res = await _api.post(ApiConfig.referralsMy);
+    final both = await Future.wait(
+        [_api.post(ApiConfig.referralsMy), _api.post(ApiConfig.referralLink)]);
+    final res = both[0], linkRes = both[1];
     return res.map((d) {
       final m = Json.map(d);
       final p = Json.map(m['program']);
@@ -247,7 +301,10 @@ class HiringService {
         enabled: Json.boolOf(p['enabled'] ?? true),
         amount: Json.dblOf(p['reward_amount']) ?? 0,
         afterDays: Json.intOf(p['eligible_after_days']) ?? 0,
-        referrals: Json.list(m['referrals']).map((e) => Referral(Json.map(e))).toList(),
+        referrals: Json.list(m['referrals'])
+            .map((e) => Referral(Json.map(e)))
+            .toList(),
+        link: linkRes.ok ? ReferralLink(Json.map(linkRes.rawData)) : null,
       );
     });
   }
@@ -279,13 +336,17 @@ class GrowthState extends ChangeNotifier {
     final interviews = (r[0].data as List<MyInterview>?) ?? const [];
     hasInterviews = interviews.isNotEmpty;
     interviewsDue = interviews.where((i) => i.submittedAt == null).length;
-    final open = ((r[1].data as List<Survey>?) ?? const []).where((s) => !s.answered).toList();
+    final open = ((r[1].data as List<Survey>?) ?? const [])
+        .where((s) => !s.answered)
+        .toList();
     openSurveys = open.length;
     firstOpenSurvey = open.isEmpty ? null : open.first;
     final docs = r[2].data as MyDocuments?;
     documentsToAck = docs?.toAcknowledge ?? 0;
     firstDocumentToAck = docs?.documents.where((d) => d.needsAck).firstOrNull;
-    selfReviewDue = ((r[3].data as List<PerfReview>?) ?? const []).where((x) => x.status == 'PENDING_SELF').firstOrNull;
+    selfReviewDue = ((r[3].data as List<PerfReview>?) ?? const [])
+        .where((x) => x.status == 'PENDING_SELF')
+        .firstOrNull;
     notifyListeners();
   }
 

@@ -13,7 +13,6 @@ class MyAssetsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My assets',
-      subtitle: 'Equipment issued to you',
       child: ApiLoader<List<MyAsset>>(
         loader: () => AssetService.instance.myAssets(),
         builder: (context, items, refresh) {

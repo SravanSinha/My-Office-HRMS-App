@@ -18,8 +18,10 @@ class AttendancePunch extends JsonModel {
   String get verificationStatus => text('verification_status');
   bool get isManual => flag('is_manual');
   String? get selfieUrl => ApiConfig.mediaUrl(str('selfie'));
-  String? get locationMessage => Json.str(obj('verification_details')['location_message']);
-  String? get faceMessage => Json.str(obj('verification_details')['face_verification']);
+  String? get locationMessage =>
+      Json.str(obj('verification_details')['location_message']);
+  String? get faceMessage =>
+      Json.str(obj('verification_details')['face_verification']);
 }
 
 class AttendanceRecord extends JsonModel {
@@ -44,8 +46,14 @@ class AttendanceRecord extends JsonModel {
   int get earlyDepartureMinutes => intOr('early_departure_minutes');
   String get status => text('status');
 
+  /// Batch 59: PUNCH | MANUAL | BULK. MANUAL / BULK = entered by HR.
+  String get entrySource => text('entry_source', 'PUNCH').toUpperCase();
+  bool get markedByHr => entrySource == 'MANUAL' || entrySource == 'BULK';
+  String get manualNote => text('manual_note');
+
   List<AttendancePunch> get punches {
-    final list = arr('punches').map((e) => AttendancePunch(Json.map(e))).toList();
+    final list =
+        arr('punches').map((e) => AttendancePunch(Json.map(e))).toList();
     list.sort((a, b) {
       final x = a.punchedAt, y = b.punchedAt;
       if (x == null || y == null) return 0;
@@ -84,4 +92,41 @@ class AttendanceCorrection extends JsonModel {
   String? get reviewNote => str('review_note');
   DateTime? get reviewedAt => date('reviewed_at');
   DateTime? get createdAt => date('created_at');
+
+  /// Batch 53: the other half of a missed-day request (check-in + check-out).
+  int? get pairedId => intOrNull('paired_correction_id');
+
+  /// The check-out half, joined in by [pairMissedDays].
+  AttendanceCorrection? get pair {
+    final m = raw['_pair'];
+    return m is Map<String, dynamic> ? AttendanceCorrection(m) : null;
+  }
+
+  bool get isMissedDay => pair != null;
+}
+
+/// A missed-day request is two rows on the server (check-in and check-out).
+/// Keeps one row per pair, the check-in first, with the other under `_pair`.
+/// Rows without a pair, or whose pair is not in the list, stay as they are.
+List<Map<String, dynamic>> pairMissedDays(List<Map<String, dynamic>> rows) {
+  final byId = {for (final r in rows) Json.intOf(r['id']): r};
+  final used = <int?>{};
+  final out = <Map<String, dynamic>>[];
+  for (final r in rows) {
+    final id = Json.intOf(r['id']);
+    if (used.contains(id)) continue;
+    final other = byId[Json.intOf(r['paired_correction_id'])];
+    if (other == null || other == r) {
+      out.add(r);
+      continue;
+    }
+    used
+      ..add(id)
+      ..add(Json.intOf(other['id']));
+    final inFirst =
+        (Json.str(r['field_name']) ?? '').toUpperCase() != 'CHECK_OUT';
+    final a = inFirst ? r : other, b = inFirst ? other : r;
+    out.add({...a, '_pair': b});
+  }
+  return out;
 }

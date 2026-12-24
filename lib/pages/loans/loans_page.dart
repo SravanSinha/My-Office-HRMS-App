@@ -94,7 +94,6 @@ class _LoansPageState extends State<LoansPage> {
     final p = context.pal;
     return PageScaffold(
       title: 'Loans & advances',
-      subtitle: 'Request money and track recovery',
       floatingActionButton: GradientFab(label: 'Apply', icon: Icons.add_rounded, onPressed: _apply),
       child: ApiLoader<LoanList>(
         reloadKey: _epoch,
@@ -282,7 +281,6 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
       },
       child: PageScaffold(
         title: widget.number.isEmpty ? 'Loan details' : widget.number,
-        subtitle: 'Loan details',
         child: ApiLoader<Loan>(
           reloadKey: _epoch,
           loader: () => LoanService.instance.detail(widget.loanId),
@@ -539,7 +537,6 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Apply',
-      subtitle: 'Salary advance or loan',
       child: FutureBuilder<ApiResult<LoanOptions>>(
         future: _options,
         builder: (context, snap) {

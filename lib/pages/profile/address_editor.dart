@@ -277,7 +277,6 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Change address',
-      subtitle: 'Search a pincode or area, the rest fills itself',
       child: Column(
         children: [
           Expanded(

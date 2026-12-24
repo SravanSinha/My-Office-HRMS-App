@@ -1770,43 +1770,175 @@ class SegmentTabs extends StatelessWidget {
 }
 
 /// Horizontally scrolling filter chips.
+/// Filter row: plain words with the active one underlined, so it never looks
+/// like the view switch above it. A count written as "Label (12)" shows in
+/// lighter text. [trailing] holds a second filter (see [FilterDropdown]) at
+/// the right end of the same row.
 class FilterChipsRow<T> extends StatelessWidget {
-  const FilterChipsRow({super.key, required this.options, required this.selected, required this.onSelected});
+  const FilterChipsRow({super.key, required this.options, required this.selected, required this.onSelected, this.trailing});
   final List<PickerOption<T>> options;
   final T selected;
   final ValueChanged<T> onSelected;
+  final Widget? trailing;
+
+  static final _count = RegExp(r'^(.*?)\s*\((\d+\+?)\)$');
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        itemCount: options.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final o = options[i];
-          final on = o.value == selected;
-          return Pressable(
+    final base = context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w700);
+    final list = ListView.separated(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.only(left: 16, right: trailing == null ? 16 : 8),
+      itemCount: options.length,
+      separatorBuilder: (_, __) => const SizedBox(width: 20),
+      itemBuilder: (context, i) {
+        final o = options[i];
+        final on = o.value == selected;
+        final label = tr(o.label);
+        final m = _count.firstMatch(label);
+        final color = on ? p.textPrimary : p.textMuted;
+        return Semantics(
+          selected: on,
+          button: true,
+          child: GestureDetector(
+            key: ValueKey('filter-${o.value}'),
+            behavior: HitTestBehavior.opaque,
             onTap: () => onSelected(o.value),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Stack(
               alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: on ? p.primarySoft : p.surface,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: on ? p.primary : p.hairline),
-              ),
+              children: [
+                Text.rich(
+                  TextSpan(children: [
+                    TextSpan(text: m == null ? label : m.group(1)),
+                    if (m != null)
+                      TextSpan(
+                        text: '  ${m.group(2)}',
+                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: on ? p.textPrimary : p.textMuted.withValues(alpha: 0.75)),
+                      ),
+                  ]),
+                  style: base.copyWith(color: color),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    height: 2.5,
+                    decoration: BoxDecoration(color: on ? p.textPrimary : Colors.transparent, borderRadius: BorderRadius.circular(2)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    return Container(
+      height: 40,
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.hairline))),
+      child: Row(
+        children: [
+          Expanded(
+            child: ShaderMask(
+              shaderCallback: (r) => const LinearGradient(
+                colors: [Colors.black, Colors.black, Colors.transparent],
+                stops: [0, 0.88, 1],
+              ).createShader(r),
+              blendMode: BlendMode.dstIn,
+              child: list,
+            ),
+          ),
+          if (trailing != null) Padding(padding: const EdgeInsets.only(right: 16, bottom: 6, top: 2), child: trailing),
+        ],
+      ),
+    );
+  }
+}
+
+/// A second filter: a small box with the chosen value and a ▾ that opens a
+/// bottom list. It gets a dark border when set to anything but [allValue].
+class FilterDropdown<T> extends StatelessWidget {
+  const FilterDropdown({
+    super.key,
+    required this.title,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+    this.allValue,
+  });
+  final String title;
+  final List<PickerOption<T>> options;
+  final T selected;
+  final ValueChanged<T> onSelected;
+  final T? allValue;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    final current = options.where((o) => o.value == selected).firstOrNull ?? (options.isEmpty ? null : options.first);
+    final set = allValue != null && selected != allValue;
+    return Pressable(
+      key: const ValueKey('filter-dropdown'),
+      onTap: () async {
+        final v = await showAppSheet<T>(
+          context,
+          title: title,
+          builder: (ctx) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final o in options)
+                InkWell(
+                  key: ValueKey('filter-option-${o.value}'),
+                  onTap: () => Navigator.of(ctx).pop(o.value),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 4),
+                    decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.hairline))),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tr(o.label),
+                            style: ctx.tt.bodyLarge!.copyWith(
+                              fontWeight: o.value == selected ? FontWeight.w700 : FontWeight.w500,
+                              color: o.value == selected ? p.primary : p.textPrimary,
+                            ),
+                          ),
+                        ),
+                        if (o.value == selected) Icon(Icons.check_rounded, color: p.primary, size: 20),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+        if (v != null) onSelected(v);
+      },
+      child: Container(
+        height: 30,
+        padding: const EdgeInsets.only(left: 10, right: 6),
+        decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(9),
+          border: Border.all(color: set ? p.textPrimary : p.hairline, width: set ? 1.4 : 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 110),
               child: Text(
-                tr(o.label),
-                style: context.tt.labelMedium!.copyWith(color: on ? p.primary : p.textSecondary, fontWeight: FontWeight.w700),
+                current == null ? '' : tr(current.label),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.labelMedium!.copyWith(fontWeight: FontWeight.w700, color: p.textPrimary),
               ),
             ),
-          );
-        },
+            Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: p.textSecondary),
+          ],
+        ),
       ),
     );
   }

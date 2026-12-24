@@ -18,7 +18,8 @@ class ChangeField extends JsonModel {
   /// Input kind used by the form.
   bool get isDate => field == 'date_of_birth';
   bool get isGender => field == 'gender';
-  bool get isPhone => field.contains('mobile') || field == 'emergency_contact_number';
+  bool get isPhone =>
+      field.contains('mobile') || field == 'emergency_contact_number';
   bool get isEmail => field.contains('email');
   bool get isMultiline => field == 'address';
 }
@@ -35,7 +36,8 @@ class ChangeRequest extends JsonModel {
   const ChangeRequest(super.raw);
 
   int get id => intOr('id');
-  List<ChangeLine> get changes => arr('changes').map((e) => ChangeLine(Json.map(e))).toList();
+  List<ChangeLine> get changes =>
+      arr('changes').map((e) => ChangeLine(Json.map(e))).toList();
   String get reason => text('reason');
   String? get proofUrl => ApiConfig.mediaUrl(str('proof'));
   String get status => text('status', 'PENDING').toUpperCase();
@@ -86,7 +88,8 @@ class JobEvent extends JsonModel {
   String get type => text('event_type').toUpperCase();
   String get label => text('event_label', type);
   DateTime? get effectiveDate => date('effective_date');
-  List<ChangeLine> get changes => arr('changes').map((e) => ChangeLine(Json.map(e))).toList();
+  List<ChangeLine> get changes =>
+      arr('changes').map((e) => ChangeLine(Json.map(e))).toList();
   String? get note => str('note');
   String? get letterUrl => ApiConfig.mediaUrl(str('letter'));
 }
@@ -102,12 +105,14 @@ class PersonBrief extends JsonModel {
   String get name => text('name');
   String? get department => str('department');
   String? get designation => str('designation');
-  String? get photoUrl => ApiConfig.mediaUrl(str('photo') ?? str('profile_photo'));
+  String? get photoUrl =>
+      ApiConfig.mediaUrl(str('photo') ?? str('profile_photo'));
 }
 
 /// One page of employees/colleagues/.
 class ColleaguePage {
-  const ColleaguePage(this.people, {required this.page, required this.totalPages, this.total});
+  const ColleaguePage(this.people,
+      {required this.page, required this.totalPages, this.total});
   final List<PersonBrief> people;
   final int page;
   final int totalPages;
@@ -136,7 +141,8 @@ class PerfReview extends JsonModel {
   String get cycleName => Json.str(_cycle['name']) ?? '';
   String get cycleStatus => (Json.str(_cycle['status']) ?? '').toUpperCase();
   PersonBrief get employee => PersonBrief(obj('employee'));
-  PersonBrief? get manager => obj('manager').isEmpty ? null : PersonBrief(obj('manager'));
+  PersonBrief? get manager =>
+      obj('manager').isEmpty ? null : PersonBrief(obj('manager'));
 
   /// PENDING_SELF | PENDING_MANAGER | PENDING_HR | FINAL
   String get status => text('status').toUpperCase();
@@ -152,7 +158,8 @@ class PerfReview extends JsonModel {
   String? get hrComments => str('hr_comments');
   DateTime? get selfSubmittedAt => date('self_submitted_at');
   DateTime? get managerSubmittedAt => date('manager_submitted_at');
-  List<PerfGoal> get goals => arr('goals').map((e) => PerfGoal(Json.map(e))).toList();
+  List<PerfGoal> get goals =>
+      arr('goals').map((e) => PerfGoal(Json.map(e))).toList();
 
   Map<String, dynamic> get _can => obj('can');
   bool get canSelfReview => Json.boolOf(_can['self_review']);
@@ -160,7 +167,8 @@ class PerfReview extends JsonModel {
   bool get canEditGoals => Json.boolOf(_can['edit_goals']);
 
   bool get isFinal => status == 'FINAL';
-  int get weightTotal => goals.where((g) => g.status != 'DROPPED').fold(0, (s, g) => s + g.weight);
+  int get weightTotal =>
+      goals.where((g) => g.status != 'DROPPED').fold(0, (s, g) => s + g.weight);
 }
 
 /// Words for a 1-5 rating.
@@ -194,9 +202,11 @@ class Survey extends JsonModel {
   bool get canSeeResults => flag('can_see_results');
   bool get canAnswer => flag('can_answer', !answered && status == 'ACTIVE');
 
-  List<SurveyQuestion> get questions => arr('questions').map((e) => SurveyQuestion(Json.map(e))).toList()
-    ..sort((a, b) => a.order.compareTo(b.order));
-  List<Map<String, dynamic>> get myAnswers => arr('my_answers').map(Json.map).toList();
+  List<SurveyQuestion> get questions =>
+      arr('questions').map((e) => SurveyQuestion(Json.map(e))).toList()
+        ..sort((a, b) => a.order.compareTo(b.order));
+  List<Map<String, dynamic>> get myAnswers =>
+      arr('my_answers').map(Json.map).toList();
   DateTime? get submittedAt => date('submitted_at');
 
   /// Results by question id (counts / averages).
@@ -239,7 +249,11 @@ class KudosBadge extends JsonModel {
 }
 
 class KudosBadges {
-  const KudosBadges({required this.enabled, required this.monthlyLimit, required this.left, required this.badges});
+  const KudosBadges(
+      {required this.enabled,
+      required this.monthlyLimit,
+      required this.left,
+      required this.badges});
   final bool enabled;
   final int? monthlyLimit;
   final int? left;
@@ -260,18 +274,26 @@ class Kudos extends JsonModel {
   bool get likedByMe => flag('liked_by_me');
   DateTime? get createdAt => date('created_at');
 
-  Kudos toggled() => Kudos({...raw, 'liked_by_me': !likedByMe, 'likes': likes + (likedByMe ? -1 : 1)});
+  Kudos toggled() => Kudos({
+        ...raw,
+        'liked_by_me': !likedByMe,
+        'likes': likes + (likedByMe ? -1 : 1)
+      });
 }
 
 /// An emoji for each badge code (the label comes from the server).
 String badgeEmoji(String code) {
   final c = code.toUpperCase();
   if (c.contains('TEAM')) return '🤝';
-  if (c.contains('INNOV') || c.contains('IDEA') || c.contains('CREAT')) return '💡';
+  if (c.contains('INNOV') || c.contains('IDEA') || c.contains('CREAT'))
+    return '💡';
   if (c.contains('HELP') || c.contains('SUPPORT')) return '🙌';
   if (c.contains('LEAD')) return '🧭';
   if (c.contains('CUSTOMER') || c.contains('CLIENT')) return '💙';
-  if (c.contains('GO') || c.contains('EXTRA') || c.contains('MILE') || c.contains('HARD')) return '🚀';
+  if (c.contains('GO') ||
+      c.contains('EXTRA') ||
+      c.contains('MILE') ||
+      c.contains('HARD')) return '🚀';
   if (c.contains('PROBLEM') || c.contains('SOLV')) return '🎯';
   if (c.contains('THANK')) return '🙏';
   if (c.contains('QUALITY') || c.contains('EXCELL')) return '🏆';
@@ -280,7 +302,8 @@ String badgeEmoji(String code) {
 
 class LeaderRow extends JsonModel {
   const LeaderRow(super.raw);
-  PersonBrief get person => PersonBrief(obj('employee').isEmpty ? raw : obj('employee'));
+  PersonBrief get person =>
+      PersonBrief(obj('employee').isEmpty ? raw : obj('employee'));
   int get count => intOr('count', intOr('total'));
 }
 
@@ -328,28 +351,62 @@ class Referral extends JsonModel {
 }
 
 class ReferralProgram {
-  const ReferralProgram({required this.enabled, required this.amount, required this.afterDays, required this.referrals});
+  const ReferralProgram(
+      {required this.enabled,
+      required this.amount,
+      required this.afterDays,
+      required this.referrals,
+      this.link});
   final bool enabled;
   final double amount;
   final int afterDays;
   final List<Referral> referrals;
+
+  /// Batch 60: my share links (null on an older server).
+  final ReferralLink? link;
+}
+
+/// recruitment/referrals/my-link/
+class ReferralLink extends JsonModel {
+  const ReferralLink(super.raw);
+  bool get enabled => flag('enabled');
+  String get code => text('code');
+  double get rewardAmount => dblOrNull('reward_amount') ?? 0;
+  int get afterDays => intOr('eligible_after_days');
+  String get careersLink => text('careers_link');
+  List<ReferralJob> get jobs => arr('jobs')
+      .map((e) => ReferralJob(Json.map(e)))
+      .where((j) => j.link.isNotEmpty)
+      .toList();
+}
+
+class ReferralJob extends JsonModel {
+  const ReferralJob(super.raw);
+  int get openingId => intOr('opening_id');
+  String get title => text('title');
+  String get link => text('link');
 }
 
 /// engagement/recognition/my/
 class MyKudos extends JsonModel {
   const MyKudos(super.raw);
-  List<Kudos> get received => arr('received').map((e) => Kudos(Json.map(e))).toList();
+  List<Kudos> get received =>
+      arr('received').map((e) => Kudos(Json.map(e))).toList();
   List<Kudos> get given => arr('given').map((e) => Kudos(Json.map(e))).toList();
   int get receivedCount => intOr('received_count', received.length);
   int get givenCount => intOr('given_count', given.length);
-  List<KudosBadge> get badges => arr('badges').map((e) => KudosBadge(Json.map(e))).toList();
+  List<KudosBadge> get badges =>
+      arr('badges').map((e) => KudosBadge(Json.map(e))).toList();
 }
 
 /// engagement/recognition/leaderboard/
 class Leaderboard extends JsonModel {
   const Leaderboard(super.raw);
-  List<LeaderRow> get topReceived => arr('top_received').map((e) => LeaderRow(Json.map(e))).toList();
-  List<LeaderRow> get topGiven => arr('top_given').map((e) => LeaderRow(Json.map(e))).toList();
-  List<KudosBadge> get badges => arr('badges').map((e) => KudosBadge(Json.map(e))).toList();
+  List<LeaderRow> get topReceived =>
+      arr('top_received').map((e) => LeaderRow(Json.map(e))).toList();
+  List<LeaderRow> get topGiven =>
+      arr('top_given').map((e) => LeaderRow(Json.map(e))).toList();
+  List<KudosBadge> get badges =>
+      arr('badges').map((e) => KudosBadge(Json.map(e))).toList();
   int get total => intOr('total');
 }

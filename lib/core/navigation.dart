@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../widgets/common_widgets.dart' show TopLevelScope;
+import 'plan_access.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Pushes a full-screen page using the platform transition.
 Future<T?> pushPage<T>(BuildContext context, Widget page) {
-  return Navigator.of(context).push<T>(MaterialPageRoute<T>(builder: (_) => page));
+  return Navigator.of(context)
+      .push<T>(MaterialPageRoute<T>(builder: (_) => page));
 }
 
 /// Opens a page from the sidebar: it shows the menu icon and its own sidebar
@@ -15,9 +17,11 @@ Future<T?> pushPage<T>(BuildContext context, Widget page) {
 /// From one sidebar page to another, the new page comes in over the old one
 /// and the old one is removed after the animation, so the tab underneath
 /// (Home, Payslips...) never flashes in between.
-Future<void> openFromMenu(BuildContext context, Widget page, {String? id}) async {
+Future<void> openFromMenu(BuildContext context, Widget page,
+    {String? id}) async {
   final nav = appNavigatorKey.currentState ?? Navigator.of(context);
-  final route = MaterialPageRoute<void>(builder: (_) => TopLevelScope(menuId: id, child: page));
+  final route = MaterialPageRoute<void>(
+      builder: (_) => TopLevelScope(menuId: id, child: page));
   final previous = _menuRoute;
   _menuRoute = route;
   if (previous != null && previous.isCurrent) {
@@ -68,8 +72,10 @@ class NavTab {
   static const List<NavTab> all = [
     NavTab('Home', Icons.home_outlined, Icons.home_rounded),
     NavTab('Attendance', Icons.fingerprint_rounded, Icons.fingerprint_rounded),
-    NavTab('Leave', Icons.event_available_outlined, Icons.event_available_rounded),
-    NavTab('Payroll', Icons.account_balance_wallet_outlined, Icons.account_balance_wallet_rounded),
+    NavTab(
+        'Leave', Icons.event_available_outlined, Icons.event_available_rounded),
+    NavTab('Payroll', Icons.account_balance_wallet_outlined,
+        Icons.account_balance_wallet_rounded),
     NavTab('Inbox', Icons.inbox_outlined, Icons.inbox_rounded),
   ];
 }
@@ -100,7 +106,8 @@ class ShellController {
 
   void goTo(int tab) {
     appNavigatorKey.currentState?.popUntil((r) => r.isFirst);
-    index.value = tab;
+    // A tab whose module is not in the plan is not shown: go Home instead.
+    index.value = PlanAccess.tab(tab) ? tab : NavTab.home;
   }
 
   void openApprovals() {

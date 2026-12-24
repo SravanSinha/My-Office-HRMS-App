@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../../core/navigation.dart';
@@ -127,9 +126,14 @@ class _PunchTabState extends State<PunchTab> {
                       runSpacing: 8,
                       alignment: WrapAlignment.center,
                       children: [
-                        if (rec != null)
-                          StatusChip(status: rec.status)
-                        else
+                        if (rec != null) StatusChip(status: rec.status),
+                        if (rec != null && rec.markedByHr)
+                          StatusChip(
+                              key: const ValueKey('marked-by-hr'),
+                              status: 'MANUAL',
+                              label: tr('Marked by HR'),
+                              kind: StatusKind.info),
+                        if (rec == null)
                           const StatusChip(
                               status: 'PENDING', label: 'Not punched today'),
                         if (rec != null && rec.shiftName.isNotEmpty)
@@ -197,11 +201,10 @@ class _PunchTabState extends State<PunchTab> {
   }
 
   Widget _kv(BuildContext context, String k, String v) => Column(
-    children: [
-      Text(v, style: context.tt.titleMedium),
-      const SizedBox(height: 2),
-      Text(k, style: context.tt.bodySmall),
-    ],
-  );
+        children: [
+          Text(v, style: context.tt.titleMedium),
+          const SizedBox(height: 2),
+          Text(k, style: context.tt.bodySmall),
+        ],
+      );
 }
-

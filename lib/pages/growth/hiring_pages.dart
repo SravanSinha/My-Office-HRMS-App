@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/navigation.dart';
 import '../../core/network/api_service.dart';
@@ -16,7 +18,10 @@ const _recommendations = <(String, String)>[
   ('STRONG_YES', 'Strong yes'),
 ];
 
-String _recLabel(String? code) => _recommendations.firstWhere((e) => e.$1 == code, orElse: () => (code ?? '', Fmt.humanize(code ?? ''))).$2;
+String _recLabel(String? code) => _recommendations
+    .firstWhere((e) => e.$1 == code,
+        orElse: () => (code ?? '', Fmt.humanize(code ?? '')))
+    .$2;
 
 /// Growth > My interviews (for people who interview candidates).
 class MyInterviewsPage extends StatefulWidget {
@@ -46,7 +51,8 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
     showAppSheet<void>(
       context,
       title: i.applicantName,
-      subtitle: '${i.round} · ${tr('scorecard sent')} ${Fmt.date(i.submittedAt)}',
+      subtitle:
+          '${i.round} · ${tr('scorecard sent')} ${Fmt.date(i.submittedAt)}',
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,13 +62,23 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 children: [
-                  Expanded(child: Text(Json.str(s['criterion']) ?? Json.str(s['name']) ?? '', style: ctx.tt.bodyMedium)),
+                  Expanded(
+                      child: Text(
+                          Json.str(s['criterion']) ?? Json.str(s['name']) ?? '',
+                          style: ctx.tt.bodyMedium)),
                   StarRating(value: Json.intOf(s['rating']) ?? 0, size: 16),
                 ],
               ),
             ),
-          if (i.recommendation != null) InfoRow(label: 'Recommendation', value: _recLabel(i.recommendation), icon: Icons.thumb_up_alt_outlined),
-          if (i.feedback != null && i.feedback!.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 6), child: Text(i.feedback!, style: ctx.tt.bodyMedium)),
+          if (i.recommendation != null)
+            InfoRow(
+                label: 'Recommendation',
+                value: _recLabel(i.recommendation),
+                icon: Icons.thumb_up_alt_outlined),
+          if (i.feedback != null && i.feedback!.isNotEmpty)
+            Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(i.feedback!, style: ctx.tt.bodyMedium)),
         ],
       ),
     );
@@ -72,8 +88,10 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My interviews',
-      subtitle: 'Candidates you interview',
-      tabs: SegmentTabs(labels: const ['To score', 'All'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
+      tabs: SegmentTabs(
+          labels: const ['To score', 'All'],
+          index: _tab,
+          onChanged: (i) => setState(() => _tab = i)),
       child: ApiLoader<List<MyInterview>>(
         reloadKey: '$_tab-$_epoch',
         loader: () => HiringService.instance.interviews(pendingOnly: _tab == 0),
@@ -104,17 +122,25 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(i.applicantName, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              Text(i.applicantName,
+                                  style: context.tt.titleSmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis),
                               Text(
-                                [if (i.position != null) i.position!, i.round].join(' · '),
+                                [if (i.position != null) i.position!, i.round]
+                                    .join(' · '),
                                 style: context.tt.bodySmall,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                               if (i.scheduledAt != null)
                                 Text(
-                                  [Fmt.dateTime(i.scheduledAt), if (i.mode != null) Fmt.humanize(i.mode!)].join(' · '),
-                                  style: context.tt.bodySmall!.copyWith(color: p.primary),
+                                  [
+                                    Fmt.dateTime(i.scheduledAt),
+                                    if (i.mode != null) Fmt.humanize(i.mode!)
+                                  ].join(' · '),
+                                  style: context.tt.bodySmall!
+                                      .copyWith(color: p.primary),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -123,8 +149,16 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
                         ),
                         const SizedBox(width: 8),
                         i.submittedAt != null
-                            ? const StatusChip(status: 'DONE', label: 'Scored', kind: StatusKind.success, dense: true)
-                            : const StatusChip(status: 'DUE', label: 'Score', kind: StatusKind.warning, dense: true),
+                            ? const StatusChip(
+                                status: 'DONE',
+                                label: 'Scored',
+                                kind: StatusKind.success,
+                                dense: true)
+                            : const StatusChip(
+                                status: 'DUE',
+                                label: 'Score',
+                                kind: StatusKind.warning,
+                                dense: true),
                       ],
                     ),
                   ),
@@ -177,7 +211,10 @@ class _ScorecardPageState extends State<ScorecardPage> {
     });
     final r = await HiringService.instance.scorecard(
       widget.interview.id,
-      scores: [for (final c in criteria) {'criterion': c.name, 'rating': _stars[c.name]}],
+      scores: [
+        for (final c in criteria)
+          {'criterion': c.name, 'rating': _stars[c.name]}
+      ],
       recommendation: _rec!,
       result: _result,
       feedback: _feedback.text,
@@ -202,7 +239,11 @@ class _ScorecardPageState extends State<ScorecardPage> {
         loader: HiringService.instance.criteria,
         builder: (context, criteria, refresh) {
           final p = context.pal;
-          final list = criteria.isEmpty ? const [Criterion({'id': 0, 'name': 'Overall'})] : criteria;
+          final list = criteria.isEmpty
+              ? const [
+                  Criterion({'id': 0, 'name': 'Overall'})
+                ]
+              : criteria;
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
             children: [
@@ -218,7 +259,12 @@ class _ScorecardPageState extends State<ScorecardPage> {
                         children: [
                           Text(i.applicantName, style: context.tt.titleMedium),
                           Text(
-                            [if (i.position != null) i.position!, i.round, if (i.scheduledAt != null) Fmt.dateTime(i.scheduledAt)].join(' · '),
+                            [
+                              if (i.position != null) i.position!,
+                              i.round,
+                              if (i.scheduledAt != null)
+                                Fmt.dateTime(i.scheduledAt)
+                            ].join(' · '),
                             style: context.tt.bodySmall,
                           ),
                         ],
@@ -229,7 +275,8 @@ class _ScorecardPageState extends State<ScorecardPage> {
               ),
               const SectionHeader(title: 'Scores'),
               GlassCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 child: Column(
                   children: [
                     for (final c in list)
@@ -242,13 +289,21 @@ class _ScorecardPageState extends State<ScorecardPage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(c.name, style: context.tt.titleSmall),
-                                  if (c.description != null && c.description!.isNotEmpty)
-                                    Text(c.description!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                                  if (c.description != null &&
+                                      c.description!.isNotEmpty)
+                                    Text(c.description!,
+                                        style: context.tt.bodySmall,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 8),
-                            StarRating(value: _stars[c.name] ?? 0, size: 24, onChanged: (v) => setState(() => _stars[c.name] = v)),
+                            StarRating(
+                                value: _stars[c.name] ?? 0,
+                                size: 24,
+                                onChanged: (v) =>
+                                    setState(() => _stars[c.name] = v)),
                           ],
                         ),
                       ),
@@ -266,7 +321,12 @@ class _ScorecardPageState extends State<ScorecardPage> {
                       label: Text(tr(label)),
                       selected: _rec == code,
                       onSelected: (_) => setState(() => _rec = code),
-                      selectedColor: (code.contains('NO') ? p.danger : code == 'MAYBE' ? p.warning : p.success).withValues(alpha: 0.18),
+                      selectedColor: (code.contains('NO')
+                              ? p.danger
+                              : code == 'MAYBE'
+                                  ? p.warning
+                                  : p.success)
+                          .withValues(alpha: 0.18),
                     ),
                 ],
               ),
@@ -283,7 +343,12 @@ class _ScorecardPageState extends State<ScorecardPage> {
                 ],
               ),
               const SizedBox(height: 12),
-              AppTextField(controller: _feedback, label: 'Feedback', maxLines: 4, minLines: 2, textCapitalization: TextCapitalization.sentences),
+              AppTextField(
+                  controller: _feedback,
+                  label: 'Feedback',
+                  maxLines: 4,
+                  minLines: 2,
+                  textCapitalization: TextCapitalization.sentences),
               if (_res != null) ...[
                 const SizedBox(height: 12),
                 ApiBanner.result(_res!),
@@ -292,7 +357,12 @@ class _ScorecardPageState extends State<ScorecardPage> {
                 ApiBanner(message: _local!),
               ],
               const SizedBox(height: 16),
-              GradientButton(key: const ValueKey('submit-scorecard'), label: 'Submit scorecard', icon: Icons.send_rounded, loading: _busy, onPressed: () => _submit(list)),
+              GradientButton(
+                  key: const ValueKey('submit-scorecard'),
+                  label: 'Submit scorecard',
+                  icon: Icons.send_rounded,
+                  loading: _busy,
+                  onPressed: () => _submit(list)),
             ],
           );
         },
@@ -312,7 +382,6 @@ class ReferralsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Refer a friend',
-      subtitle: 'People you referred',
       child: ApiLoader<ReferralProgram>(
         loader: HiringService.instance.referrals,
         builder: (context, prog, refresh) {
@@ -324,13 +393,20 @@ class ReferralsPage extends StatelessWidget {
               GlassCard(
                 padding: const EdgeInsets.all(18),
                 gradient: LinearGradient(
-                  colors: [p.success.withValues(alpha: 0.16), p.primary.withValues(alpha: 0.08)],
+                  colors: [
+                    p.success.withValues(alpha: 0.16),
+                    p.primary.withValues(alpha: 0.08)
+                  ],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 child: Row(
                   children: [
-                    const TintIcon(icon: Icons.handshake_rounded, color: Colors.green, size: 48, emoji: '🤝'),
+                    const TintIcon(
+                        icon: Icons.handshake_rounded,
+                        color: Colors.green,
+                        size: 48,
+                        emoji: '🤝'),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -347,10 +423,12 @@ class ReferralsPage extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             !prog.enabled
-                                ? tr('Your company has not turned on referral rewards.')
+                                ? tr(
+                                    'Your company has not turned on referral rewards.')
                                 : prog.afterDays > 0
                                     ? '${tr('Paid with salary')} ${prog.afterDays} ${tr('days after they join.')}'
-                                    : tr('Tell HR about them; they add the candidate with your name.'),
+                                    : tr(
+                                        'Tell HR about them; they add the candidate with your name.'),
                             style: context.tt.bodySmall,
                           ),
                         ],
@@ -359,15 +437,29 @@ class ReferralsPage extends StatelessWidget {
                   ],
                 ),
               ),
+              if (prog.link != null &&
+                  prog.link!.enabled &&
+                  prog.link!.careersLink.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _ShareLinks(link: prog.link!),
+              ],
               const SectionHeader(title: 'People you referred'),
               if (prog.referrals.isEmpty)
                 GlassCard(
                   padding: const EdgeInsets.all(16),
-                  child: Text(tr('No referrals yet. Share open roles with friends and ask HR to add you as the referrer.'), style: context.tt.bodyMedium),
+                  child: Text(
+                      prog.link != null && prog.link!.enabled
+                          ? tr(
+                              'No referrals yet. Share your link: people who apply through it show up here.')
+                          : tr(
+                              'No referrals yet. Share open roles with friends and ask HR to add you as the referrer.'),
+                      style: context.tt.bodyMedium),
                 )
               else
                 for (final r in prog.referrals)
-                  Padding(padding: const EdgeInsets.only(bottom: 10), child: _ReferralCard(referral: r)),
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _ReferralCard(referral: r)),
             ],
           );
         },
@@ -389,13 +481,20 @@ class _ReferralCard extends StatelessWidget {
             'PAID' => (tr('Reward paid'), StatusKind.success),
             'APPROVED' => (tr('Reward approved'), StatusKind.success),
             'CANCELLED' || 'REJECTED' => (r.rewardLabel, StatusKind.neutral),
-            _ => (r.eligibleOn == null ? r.rewardLabel : '${tr('Due')} ${Fmt.dayMonth(r.eligibleOn)}', StatusKind.warning),
+            _ => (
+                r.eligibleOn == null
+                    ? r.rewardLabel
+                    : '${tr('Due')} ${Fmt.dayMonth(r.eligibleOn)}',
+                StatusKind.warning
+              ),
           }
         : (Fmt.humanize(r.stage.isEmpty ? r.status : r.stage), StatusKind.info);
     final sub = [
       if (r.appliedOn != null) '${tr('Applied')} ${Fmt.dayMonth(r.appliedOn)}',
       if (r.hasReward && r.rewardAmount != null) Fmt.money(r.rewardAmount!),
-      if (r.hasReward && r.eligibleOn != null && r.eligibleOn!.isAfter(DateTime.now()))
+      if (r.hasReward &&
+          r.eligibleOn != null &&
+          r.eligibleOn!.isAfter(DateTime.now()))
         '${r.eligibleOn!.difference(DateTime.now()).inDays} ${tr('days to go')}',
     ].join(' · ');
     return GlassCard(
@@ -408,15 +507,140 @@ class _ReferralCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(r.name, style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                if (sub.isNotEmpty) Text(sub, style: context.tt.bodySmall!.copyWith(color: p.textSecondary), maxLines: 2),
+                Text(r.name,
+                    style: context.tt.titleSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                if (sub.isNotEmpty)
+                  Text(sub,
+                      style: context.tt.bodySmall!
+                          .copyWith(color: p.textSecondary),
+                      maxLines: 2),
                 const SizedBox(height: 6),
-                StatusChip(status: r.rewardStatus, label: label, kind: kind, dense: true),
+                StatusChip(
+                    status: r.rewardStatus,
+                    label: label,
+                    kind: kind,
+                    dense: true),
               ],
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Batch 60: my careers link and a link per open job, to copy or share.
+/// People who apply through them become my referrals.
+class _ShareLinks extends StatelessWidget {
+  const _ShareLinks({required this.link});
+  final ReferralLink link;
+
+  Future<void> _copy(BuildContext context, String url) async {
+    await Clipboard.setData(ClipboardData(text: url));
+    if (context.mounted) showAppSnack(context, tr('Link copied'));
+  }
+
+  Future<void> _share(String url, String title) async {
+    await Share.share('$title\n$url', subject: title);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Column(
+      key: const ValueKey('referral-links'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassCard(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(tr('Your referral link'), style: context.tt.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                  tr('Friends who apply through it are counted as your referrals.'),
+                  style: context.tt.bodySmall),
+              const SizedBox(height: 10),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  color: p.primarySoft,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: p.primary.withValues(alpha: 0.3)),
+                ),
+                child: Text(link.careersLink,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.labelMedium!.copyWith(color: p.primary)),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: SoftButton(
+                      key: const ValueKey('copy-careers-link'),
+                      label: tr('Copy'),
+                      icon: Icons.copy_rounded,
+                      height: 42,
+                      onPressed: () => _copy(context, link.careersLink),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GradientButton(
+                      key: const ValueKey('share-careers-link'),
+                      label: tr('Share'),
+                      icon: Icons.share_rounded,
+                      height: 42,
+                      onPressed: () =>
+                          _share(link.careersLink, tr('Jobs at my company')),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (link.jobs.isNotEmpty) ...[
+          const SectionHeader(title: 'Open jobs'),
+          GlassCard(
+            padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
+            child: Column(
+              children: [
+                for (final (i, j) in link.jobs.indexed) ...[
+                  if (i > 0) const Divider(height: 1),
+                  Row(
+                    key: ValueKey('job-${j.openingId}'),
+                    children: [
+                      Expanded(
+                          child: Text(j.title,
+                              style: context.tt.titleSmall,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis)),
+                      IconButton(
+                        tooltip: tr('Copy'),
+                        icon: Icon(Icons.copy_rounded,
+                            size: 20, color: p.textMuted),
+                        onPressed: () => _copy(context, j.link),
+                      ),
+                      IconButton(
+                        tooltip: tr('Share'),
+                        icon: Icon(Icons.share_rounded,
+                            size: 20, color: p.primary),
+                        onPressed: () => _share(j.link, j.title),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

@@ -377,7 +377,6 @@ class PayslipDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: preview?.monthLabel ?? 'Payslip',
-      subtitle: 'Payslip details',
       child: ApiLoader<Payslip>(
         loader: () => PayrollService.instance.payslip(payslipId),
         builder: (context, s, refresh) => _PayslipBody(payslip: s, payrollRecordId: payslipId),

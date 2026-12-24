@@ -1,4 +1,3 @@
-
 import 'package:my_office_hrms/widgets/fit_text.dart';
 import 'package:flutter/material.dart';
 
@@ -18,7 +17,8 @@ import 'attendance_common.dart';
 // =============================================================================
 // History tab + detail
 // =============================================================================
-typedef CorrectionOpener = Future<String?> Function(BuildContext context, {AttendanceRecord? record, DateTime? missedDate});
+typedef CorrectionOpener = Future<String?> Function(BuildContext context,
+    {AttendanceRecord? record, DateTime? missedDate});
 
 class HistoryTab extends StatefulWidget {
   const HistoryTab({super.key, required this.onCorrect});
@@ -32,7 +32,7 @@ class HistoryTab extends StatefulWidget {
 
 class _HistoryTabState extends State<HistoryTab> {
   /// Grid or list, kept while the app runs.
-  static bool _gridView = true;
+  static bool _gridView = false; // opens as a list
 
   late DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
   FilterValue _filter = const FilterValue();
@@ -54,7 +54,8 @@ class _HistoryTabState extends State<HistoryTab> {
   );
 
   Future<void> _openFilter() async {
-    final v = await showFilterSheet(context, groups: const [_statusGroup], initial: _filter);
+    final v = await showFilterSheet(context,
+        groups: const [_statusGroup], initial: _filter);
     if (v == null || !mounted) return;
     setState(() {
       _filter = v;
@@ -62,8 +63,13 @@ class _HistoryTabState extends State<HistoryTab> {
     });
   }
 
-  Future<void> _openDay(DateTime day, RegisterDay? info, RegisterMonth reg) async {
-    final changed = await showRegisterDaySheet(context, day: day, info: info, holidays: reg.holidays, onCorrect: widget.onCorrect);
+  Future<void> _openDay(
+      DateTime day, RegisterDay? info, RegisterMonth reg) async {
+    final changed = await showRegisterDaySheet(context,
+        day: day,
+        info: info,
+        holidays: reg.holidays,
+        onCorrect: widget.onCorrect);
     if (changed == true && mounted) setState(() => _epoch++);
   }
 
@@ -85,7 +91,9 @@ class _HistoryTabState extends State<HistoryTab> {
               children: [
                 FilterAction(count: _filter.count, onTap: _openFilter),
                 const SizedBox(width: 6),
-                _ViewSwitch(grid: _gridView, onChanged: (g) => setState(() => _gridView = g)),
+                _ViewSwitch(
+                    grid: _gridView,
+                    onChanged: (g) => setState(() => _gridView = g)),
               ],
             ),
           ),
@@ -93,20 +101,35 @@ class _HistoryTabState extends State<HistoryTab> {
         Expanded(
           child: ApiLoader<RegisterMonth>(
             reloadKey: '${Fmt.ymd(_month)}-$_epoch',
-            loader: () => AttendanceService.instance.register(from, to.isAfter(now) ? DateTime(now.year, now.month, now.day) : to),
+            loader: () => AttendanceService.instance.register(from,
+                to.isAfter(now) ? DateTime(now.year, now.month, now.day) : to),
             builder: (context, reg, refresh) {
               final p = context.pal;
-              final holidayDates = {for (final h in reg.holidays) if (h.day != null) Fmt.ymd(h.day!)};
+              final holidayDates = {
+                for (final h in reg.holidays)
+                  if (h.day != null) Fmt.ymd(h.day!)
+              };
               final summary = Padding(
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Wrap(
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    for (final s in const ['PRESENT', 'HALF_DAY', 'ABSENT', 'ON_LEAVE'])
-                      _CountChip(code: registerCode(s), count: reg.total(s), color: registerColor(p, s)),
+                    for (final s in const [
+                      'PRESENT',
+                      'HALF_DAY',
+                      'ABSENT',
+                      'ON_LEAVE'
+                    ])
+                      _CountChip(
+                          code: registerCode(s),
+                          count: reg.total(s),
+                          color: registerColor(p, s)),
                     if (reg.total('INCOMPLETE') > 0)
-                      _CountChip(code: 'I', count: reg.total('INCOMPLETE'), color: registerColor(p, 'INCOMPLETE')),
+                      _CountChip(
+                          code: 'I',
+                          count: reg.total('INCOMPLETE'),
+                          color: registerColor(p, 'INCOMPLETE')),
                   ],
                 ),
               );
@@ -124,7 +147,9 @@ class _HistoryTabState extends State<HistoryTab> {
                           final info = reg.days[Fmt.ymd(d)];
                           return DayMark(
                             code: info?.code,
-                            color: info == null ? null : registerColor(p, info.status),
+                            color: info == null
+                                ? null
+                                : registerColor(p, info.status),
                             star: info?.manual ?? false,
                             dot: holidayDates.contains(Fmt.ymd(d)),
                           );
@@ -139,7 +164,8 @@ class _HistoryTabState extends State<HistoryTab> {
               }
               final days = reg.days.values.where((d) {
                 final st = _filter['status'];
-                return (st == null || d.status == st) && _filter.matchesDate(d.day);
+                return (st == null || d.status == st) &&
+                    _filter.matchesDate(d.day);
               }).toList()
                 ..sort((a, b) => b.day.compareTo(a.day));
               return ListView(
@@ -152,14 +178,19 @@ class _HistoryTabState extends State<HistoryTab> {
                       height: 300,
                       child: EmptyState(
                         icon: Icons.event_busy_rounded,
-                        title: _filter.count > 0 ? 'Nothing matches' : 'No attendance records',
-                        message: _filter.count > 0 ? 'Try other filters.' : 'Nothing recorded for ${Fmt.monthYear(_month)}.',
+                        title: _filter.count > 0
+                            ? 'Nothing matches'
+                            : 'No attendance records',
+                        message: _filter.count > 0
+                            ? 'Try other filters.'
+                            : 'Nothing recorded for ${Fmt.monthYear(_month)}.',
                       ),
                     ),
                   for (final d in days)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: _DayRow(info: d, onTap: () => _openDay(d.day, d, reg)),
+                      child: _DayRow(
+                          info: d, onTap: () => _openDay(d.day, d, reg)),
                     ),
                 ],
               );
@@ -172,7 +203,8 @@ class _HistoryTabState extends State<HistoryTab> {
 }
 
 class _CountChip extends StatelessWidget {
-  const _CountChip({required this.code, required this.count, required this.color});
+  const _CountChip(
+      {required this.code, required this.count, required this.color});
   final String code;
   final int count;
   final Color color;
@@ -181,8 +213,12 @@ class _CountChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(999)),
-      child: Text('$count $code', style: context.tt.labelMedium!.copyWith(color: color, fontWeight: FontWeight.w800)),
+      decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(999)),
+      child: Text('$count $code',
+          style: context.tt.labelMedium!
+              .copyWith(color: color, fontWeight: FontWeight.w800)),
     );
   }
 }
@@ -211,12 +247,21 @@ class _ViewSwitch extends StatelessWidget {
         );
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.hairline)),
+      decoration: BoxDecoration(
+          color: p.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: p.hairline)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Semantics(label: tr('Calendar'), button: true, child: seg(Icons.grid_view_rounded, grid, true)),
-          Semantics(label: tr('List'), button: true, child: seg(Icons.view_agenda_outlined, !grid, false)),
+          Semantics(
+              label: tr('Calendar'),
+              button: true,
+              child: seg(Icons.grid_view_rounded, grid, true)),
+          Semantics(
+              label: tr('List'),
+              button: true,
+              child: seg(Icons.view_agenda_outlined, !grid, false)),
         ],
       ),
     );
@@ -232,7 +277,9 @@ class _DayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final c = registerColor(p, info.status);
-    final times = info.checkIn != null || info.checkOut != null ? '${info.checkIn ?? '—'} to ${info.checkOut ?? '—'}' : null;
+    final times = info.checkIn != null || info.checkOut != null
+        ? '${info.checkIn ?? '—'} to ${info.checkOut ?? '—'}'
+        : null;
     final title = switch (info.status) {
       'HOLIDAY' => info.holidayName ?? tr('Holiday'),
       'WEEKLY_OFF' => tr('Week off'),
@@ -247,11 +294,17 @@ class _DayRow extends StatelessWidget {
           Container(
             width: 46,
             padding: const EdgeInsets.symmetric(vertical: 6),
-            decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+                color: c.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12)),
             child: Column(
               children: [
-                Text('${info.day.day}', style: context.tt.titleMedium!.copyWith(color: c, fontWeight: FontWeight.w800)),
-                Text(tr(Fmt.weekdayShort(info.day)).toUpperCase(), style: context.tt.labelSmall!.copyWith(fontSize: 9.5, color: c)),
+                Text('${info.day.day}',
+                    style: context.tt.titleMedium!
+                        .copyWith(color: c, fontWeight: FontWeight.w800)),
+                Text(tr(Fmt.weekdayShort(info.day)).toUpperCase(),
+                    style: context.tt.labelSmall!
+                        .copyWith(fontSize: 9.5, color: c)),
               ],
             ),
           ),
@@ -260,9 +313,13 @@ class _DayRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall),
+                Text(title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.tt.titleSmall),
                 if (info.workedOnDayOff)
-                  Text(tr('Worked on a day off'), style: context.tt.bodySmall!.copyWith(color: p.accent))
+                  Text(tr('Worked on a day off'),
+                      style: context.tt.bodySmall!.copyWith(color: p.accent))
                 else if (info.manual)
                   Text(tr('Manual entry'), style: context.tt.bodySmall),
               ],
@@ -271,7 +328,10 @@ class _DayRow extends StatelessWidget {
           // Long labels ("Pending review") shrink instead of overflowing.
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 110),
-            child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: StatusChip(status: info.status, dense: true)),
+            child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: StatusChip(status: info.status, dense: true)),
           ),
         ],
       ),
@@ -289,7 +349,9 @@ Future<bool?> showRegisterDaySheet(
   List<RegisterHoliday> holidays = const [],
   CorrectionOpener? onCorrect,
 }) {
-  final holiday = holidays.where((h) => h.day != null && DateUtils.isSameDay(h.day, day)).firstOrNull;
+  final holiday = holidays
+      .where((h) => h.day != null && DateUtils.isSameDay(h.day, day))
+      .firstOrNull;
   return showAppSheet<bool>(
     context,
     title: '${tr(Fmt.weekdayShort(day))}, ${Fmt.date(day)}',
@@ -299,7 +361,8 @@ Future<bool?> showRegisterDaySheet(
 }
 
 class _DaySheet extends StatefulWidget {
-  const _DaySheet({required this.day, required this.info, required this.onCorrect});
+  const _DaySheet(
+      {required this.day, required this.info, required this.onCorrect});
   final DateTime day;
   final RegisterDay? info;
   final CorrectionOpener? onCorrect;
@@ -326,7 +389,10 @@ class _DaySheetState extends State<_DaySheet> {
     final r = await CompOffService.instance.mine();
     if (!mounted || !r.ok || r.data == null) return;
     final asked = r.data!.requests.any((q) =>
-        q.workDate != null && DateUtils.isSameDay(q.workDate, widget.day) && q.status != 'CANCELLED' && q.status != 'REJECTED');
+        q.workDate != null &&
+        DateUtils.isSameDay(q.workDate, widget.day) &&
+        q.status != 'CANCELLED' &&
+        q.status != 'REJECTED');
     setState(() {
       _compOffOn = r.data!.summary.enabled;
       _compOffAsked = asked;
@@ -335,7 +401,8 @@ class _DaySheetState extends State<_DaySheet> {
 
   Future<void> _requestCompOff() async {
     setState(() => _busy = true);
-    final r = await CompOffService.instance.request(workDate: Fmt.ymd(widget.day));
+    final r =
+        await CompOffService.instance.request(workDate: Fmt.ymd(widget.day));
     if (!mounted) return;
     setState(() => _busy = false);
     showAppSnack(context, r.message, error: !r.ok);
@@ -349,7 +416,9 @@ class _DaySheetState extends State<_DaySheet> {
     final open = widget.onCorrect;
     if (open == null) return;
     final nav = Navigator.of(context);
-    final Future<String?> pending = rec == null ? open(context, missedDate: widget.day) : open(context, record: rec);
+    final Future<String?> pending = rec == null
+        ? open(context, missedDate: widget.day)
+        : open(context, record: rec);
     final msg = await pending;
     if (msg != null && mounted) {
       showAppSnack(context, msg);
@@ -364,8 +433,14 @@ class _DaySheetState extends State<_DaySheet> {
     final info = widget.info;
     final now = DateTime.now();
     final past = !widget.day.isAfter(DateTime(now.year, now.month, now.day));
-    final dayOff = info != null && (info.status == 'HOLIDAY' || info.status == 'WEEKLY_OFF') && info.recordId == null;
-    final canMissed = widget.onCorrect != null && past && info?.recordId == null && !dayOff && info?.status != 'ON_LEAVE';
+    final dayOff = info != null &&
+        (info.status == 'HOLIDAY' || info.status == 'WEEKLY_OFF') &&
+        info.recordId == null;
+    final canMissed = widget.onCorrect != null &&
+        past &&
+        info?.recordId == null &&
+        !dayOff &&
+        info?.status != 'ON_LEAVE';
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -373,10 +448,20 @@ class _DaySheetState extends State<_DaySheet> {
       children: [
         Row(
           children: [
-            if (info != null) StatusChip(status: info.status) else StatusChip(status: 'NONE', label: tr('Nothing recorded'), kind: StatusKind.neutral),
+            if (info != null)
+              StatusChip(status: info.status)
+            else
+              StatusChip(
+                  status: 'NONE',
+                  label: tr('Nothing recorded'),
+                  kind: StatusKind.neutral),
             if (info?.leaveType != null) ...[
               const SizedBox(width: 8),
-              Flexible(child: Text(info!.leaveType!, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis)),
+              Flexible(
+                  child: Text(info!.leaveType!,
+                      style: context.tt.bodySmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis)),
             ],
             if (info?.manual ?? false) ...[
               const SizedBox(width: 8),
@@ -387,7 +472,9 @@ class _DaySheetState extends State<_DaySheet> {
         if (info?.workedOnDayOff ?? false) ...[
           const SizedBox(height: 10),
           ApiBanner(
-            message: info!.dayOff == 'HOLIDAY' ? tr('You worked on a holiday.') : tr('You worked on your week off.'),
+            message: info!.dayOff == 'HOLIDAY'
+                ? tr('You worked on a holiday.')
+                : tr('You worked on your week off.'),
           ),
         ],
         const SizedBox(height: 12),
@@ -412,27 +499,43 @@ class _DaySheetState extends State<_DaySheet> {
                 );
               }
               final r = snap.data!;
-              if (!r.ok || r.data == null) return Text(r.message, style: context.tt.bodySmall);
+              if (!r.ok || r.data == null)
+                return Text(r.message, style: context.tt.bodySmall);
               final rec = r.data!;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Row(
                     children: [
-                      _Fact(label: tr('Check in'), value: Fmt.time(rec.checkIn)),
+                      _Fact(
+                          label: tr('Check in'), value: Fmt.time(rec.checkIn)),
                       const SizedBox(width: 8),
-                      _Fact(label: tr('Check out'), value: Fmt.time(rec.checkOut)),
+                      _Fact(
+                          label: tr('Check out'),
+                          value: Fmt.time(rec.checkOut)),
                       const SizedBox(width: 8),
-                      _Fact(label: tr('Worked'), value: Fmt.minutes(rec.netWorkMinutes), color: p.success),
+                      _Fact(
+                          label: tr('Worked'),
+                          value: Fmt.minutes(rec.netWorkMinutes),
+                          color: p.success),
                     ],
                   ),
                   if (rec.lateMinutes > 0 || rec.overtimeMinutes > 0) ...[
                     const SizedBox(height: 8),
                     Row(
                       children: [
-                        if (rec.lateMinutes > 0) _Fact(label: tr('Late by'), value: Fmt.minutes(rec.lateMinutes), color: p.warning),
-                        if (rec.lateMinutes > 0 && rec.overtimeMinutes > 0) const SizedBox(width: 8),
-                        if (rec.overtimeMinutes > 0) _Fact(label: tr('Overtime'), value: Fmt.minutes(rec.overtimeMinutes), color: p.primary),
+                        if (rec.lateMinutes > 0)
+                          _Fact(
+                              label: tr('Late by'),
+                              value: Fmt.minutes(rec.lateMinutes),
+                              color: p.warning),
+                        if (rec.lateMinutes > 0 && rec.overtimeMinutes > 0)
+                          const SizedBox(width: 8),
+                        if (rec.overtimeMinutes > 0)
+                          _Fact(
+                              label: tr('Overtime'),
+                              value: Fmt.minutes(rec.overtimeMinutes),
+                              color: p.primary),
                       ],
                     ),
                   ],
@@ -452,7 +555,9 @@ class _DaySheetState extends State<_DaySheet> {
                             final nav = Navigator.of(context);
                             nav.pop();
                             nav.push(MaterialPageRoute<void>(
-                              builder: (_) => AttendanceDetailPage(attendanceId: rec.id, onCorrect: widget.onCorrect),
+                              builder: (_) => AttendanceDetailPage(
+                                  attendanceId: rec.id,
+                                  onCorrect: widget.onCorrect),
                             ));
                           },
                         ),
@@ -477,22 +582,36 @@ class _DaySheetState extends State<_DaySheet> {
             },
           )
         else if (info?.status == 'HOLIDAY' || info?.status == 'WEEKLY_OFF')
-          Text(info!.status == 'HOLIDAY' ? '${info.holidayName ?? tr('Holiday')}${info.payType == null ? '' : ' · ${Fmt.humanize(info.payType!)}'}' : tr('Week off'),
+          Text(
+              info!.status == 'HOLIDAY'
+                  ? '${info.holidayName ?? tr('Holiday')}${info.payType == null ? '' : ' · ${Fmt.humanize(info.payType!)}'}'
+                  : tr('Week off'),
               style: context.tt.bodyMedium)
         else if (info?.status == 'ON_LEAVE')
           Text(tr('Approved leave'), style: context.tt.bodyMedium)
         else
-          Text(past ? tr('No check in or check out on this day.') : tr('This day has not come yet.'), style: context.tt.bodyMedium),
+          Text(
+              past
+                  ? tr('No check in or check out on this day.')
+                  : tr('This day has not come yet.'),
+              style: context.tt.bodyMedium),
         if (canMissed) ...[
           const SizedBox(height: 14),
-          GradientButton(label: tr('Request missed day'), icon: Icons.edit_calendar_rounded, onPressed: () => _correct(null)),
+          GradientButton(
+              label: tr('Request missed day'),
+              icon: Icons.edit_calendar_rounded,
+              onPressed: () => _correct(null)),
         ],
         if (_compOffOn) ...[
           const SizedBox(height: 10),
           if (_compOffAsked)
-            Text(tr('Comp off already requested for this day.'), textAlign: TextAlign.center, style: context.tt.bodySmall)
+            Text(tr('Comp off already requested for this day.'),
+                textAlign: TextAlign.center, style: context.tt.bodySmall)
           else
-            SoftButton(label: tr('Request comp off'), icon: Icons.more_time_rounded, onPressed: _busy ? null : _requestCompOff),
+            SoftButton(
+                label: tr('Request comp off'),
+                icon: Icons.more_time_rounded,
+                onPressed: _busy ? null : _requestCompOff),
         ],
       ],
     );
@@ -511,12 +630,21 @@ class _Fact extends StatelessWidget {
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-        decoration: BoxDecoration(color: p.ground, borderRadius: BorderRadius.circular(12), border: Border.all(color: p.hairline)),
+        decoration: BoxDecoration(
+            color: p.ground,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: p.hairline)),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            FitText(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.titleSmall!.copyWith(color: color ?? p.textPrimary, fontWeight: FontWeight.w800)),
-            Text(label, style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
+            FitText(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: context.tt.titleSmall!.copyWith(
+                    color: color ?? p.textPrimary,
+                    fontWeight: FontWeight.w800)),
+            Text(label,
+                style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
           ],
         ),
       ),
@@ -525,7 +653,8 @@ class _Fact extends StatelessWidget {
 }
 
 class AttendanceDetailPage extends StatefulWidget {
-  const AttendanceDetailPage({super.key, required this.attendanceId, this.onCorrect});
+  const AttendanceDetailPage(
+      {super.key, required this.attendanceId, this.onCorrect});
 
   /// When null, the "Request correction" action is hidden.
   final CorrectionOpener? onCorrect;
@@ -580,6 +709,10 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                         StatusChip(status: rec.status),
                       ],
                     ),
+                    if (rec.markedByHr) ...[
+                      const SizedBox(height: 6),
+                      MarkedByHrNote(record: rec),
+                    ],
                     if (rec.shiftName.isNotEmpty) ...[
                       const SizedBox(height: 4),
                       Text(
@@ -641,4 +774,3 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
     );
   }
 }
-

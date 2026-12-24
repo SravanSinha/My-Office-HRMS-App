@@ -77,7 +77,6 @@ class _HelpdeskPageState extends State<HelpdeskPage> {
     return PageScaffold(
       title: 'Helpdesk',
       actions: [FilterAction(count: _dates.count, onTap: _openFilters)],
-      subtitle: 'Raise and track support tickets',
       floatingActionButton: GradientFab(label: 'New ticket', icon: Icons.add_rounded, onPressed: _new),
       child: Column(
         children: [
@@ -269,7 +268,6 @@ class _TicketFormPageState extends State<TicketFormPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'New ticket',
-      subtitle: 'Tell the support team what you need',
       child: Form(
         key: _formKey,
         child: ListView(

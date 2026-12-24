@@ -45,13 +45,15 @@ class AttendanceService {
       if (fromDate != null) 'from_date': fromDate,
       if (toDate != null) 'to_date': toDate,
     });
-    return res.map((d) => Json.list(d).map((e) => AttendanceRecord(Json.map(e))).toList());
+    return res.map(
+        (d) => Json.list(d).map((e) => AttendanceRecord(Json.map(e))).toList());
   }
 
   /// My days between [from] and [to] (at most 62 days) with status codes,
   /// times, leave types and holidays.
   Future<ApiResult<RegisterMonth>> register(DateTime from, DateTime to) async {
-    String ymd(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    String ymd(DateTime d) =>
+        '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
     final res = await _api.post(ApiConfig.attendanceRegister, body: {
       'scope': 'self',
       'from_date': ymd(from),
@@ -61,7 +63,8 @@ class AttendanceService {
   }
 
   Future<ApiResult<AttendanceRecord>> detail(int attendanceId) async {
-    final res = await _api.post(ApiConfig.attendanceDetail, body: {'attendance_id': attendanceId});
+    final res = await _api.post(ApiConfig.attendanceDetail,
+        body: {'attendance_id': attendanceId});
     return res.map((d) => AttendanceRecord(Json.map(d)));
   }
 
@@ -96,7 +99,9 @@ class AttendanceService {
       if (fromDate != null) 'from_date': fromDate,
       if (toDate != null) 'to_date': toDate,
     });
-    return res.map((d) => Json.list(d).map((e) => AttendanceCorrection(Json.map(e))).toList());
+    return res.map((d) => pairMissedDays(Json.list(d).map(Json.map).toList())
+        .map(AttendanceCorrection.new)
+        .toList());
   }
 
   /// POST attendance/corrections/missed-day/ - a day with no punches at all.
@@ -120,7 +125,8 @@ class AttendanceService {
   /// POST attendance/corrections/cancel/ - withdraw your own PENDING request
   /// (a missed-day pair is withdrawn together).
   Future<ApiResult<dynamic>> cancelCorrection(int correctionId) {
-    return _api.post(ApiConfig.correctionCancel, body: {'correction_id': correctionId});
+    return _api.post(ApiConfig.correctionCancel,
+        body: {'correction_id': correctionId});
   }
 
   /// Optional pre-check before punching. Does not record anything.

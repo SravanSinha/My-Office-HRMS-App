@@ -53,7 +53,6 @@ class _MyDocumentsPageState extends State<MyDocumentsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My documents',
-      subtitle: 'From HR, for you',
       child: ApiLoader<MyDocuments>(
         reloadKey: _epoch,
         loader: ProfileExtrasService.instance.documents,
@@ -224,7 +223,6 @@ class MyHistoryPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My history',
-      subtitle: 'Your journey here',
       child: ApiLoader<List<JobEvent>>(
         loader: ProfileExtrasService.instance.history,
         builder: (context, events, refresh) {
@@ -515,7 +513,7 @@ class _CorrectionRequestPageState extends State<CorrectionRequestPage> {
       },
       child: PageScaffold(
         title: _reviewing ? 'Check and send' : 'Request a correction',
-        subtitle: _reviewing ? 'Step 2 of 2' : "Change what's wrong. HR checks it first",
+        subtitle: _reviewing ? 'Step 2 of 2' : null,
         child: FutureBuilder<ApiResult<List<ChangeField>>>(
           future: _load,
           builder: (context, snap) {
@@ -1044,7 +1042,6 @@ class _MyCorrectionsPageState extends State<MyCorrectionsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My requests',
-      subtitle: 'Profile corrections',
       floatingActionButton: GradientFab(label: 'New request', icon: Icons.edit_rounded, onPressed: _new),
       child: ApiLoader<List<ChangeRequest>>(
         reloadKey: _epoch,

@@ -32,6 +32,7 @@ dependencies:
   screen_brightness: ^2.1.7
   pdf: ^3.11.3
   printing: ^5.14.3
+  share_plus: ^10.1.4
 
 dev_dependencies:
   flutter_test:

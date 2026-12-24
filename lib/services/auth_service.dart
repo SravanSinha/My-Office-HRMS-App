@@ -23,7 +23,16 @@ class AuthService extends ChangeNotifier {
       if (refresh != null) await _storage.write(key: _kRefresh, value: refresh);
     };
     _api.onSessionExpired = (message) => logout(message: message);
+    _api.onModuleRefused = () {
+      final now = DateTime.now();
+      if (_planCheckedAt != null &&
+          now.difference(_planCheckedAt!) < const Duration(seconds: 30)) return;
+      _planCheckedAt = now;
+      fetchProfile();
+    };
   }
+
+  DateTime? _planCheckedAt;
 
   static final AuthService instance = AuthService._();
 
@@ -67,12 +76,61 @@ class AuthService extends ChangeNotifier {
     }
   }
 
+  /// Batch 57: true when the server wants a new password (expired, or set by
+  /// the company). The shell opens Change password once per session.
+  bool passwordChangeRequired = false;
+
+  static String _trustKey(String username) =>
+      'trusted_device_${username.trim().toLowerCase()}';
+
+  /// Signs in. When the company asks for 2-step sign-in the result is not ok
+  /// and carries a [TwoFactorChallenge] (see [TwoFactorChallenge.of]); finish
+  /// with [verifyTwoFactor].
   Future<ApiResult<UserModel>> login(String username, String password) async {
     _api.resetSessionFlag();
+    String? trusted;
+    try {
+      trusted = await _storage.read(key: _trustKey(username));
+    } catch (_) {}
     final res = await _api.post(
       ApiConfig.login,
-      body: {'username': username.trim(), 'password': password},
+      body: {
+        'username': username.trim(),
+        'password': password,
+        if (trusted != null && trusted.isNotEmpty)
+          'trusted_device_token': trusted,
+      },
     );
+    if (res.ok && TwoFactorChallenge.of(res) != null) {
+      return ApiResult<UserModel>(
+          ok: false,
+          statusCode: res.statusCode,
+          message: res.message,
+          rawData: res.rawData,
+          envelope: res.envelope);
+    }
+    return _finishLogin(res, username);
+  }
+
+  /// POST accounts/login/verify-2fa/ with the emailed code.
+  Future<ApiResult<UserModel>> verifyTwoFactor(
+      TwoFactorChallenge ch, String code,
+      {required String username, bool trust = false}) async {
+    _api.resetSessionFlag();
+    final res = await _api.post(ApiConfig.verifyTwoFactor, body: {
+      'challenge_token': ch.token,
+      'code': code.trim(),
+      'trust_device': trust,
+    });
+    return _finishLogin(res, username);
+  }
+
+  /// POST accounts/login/resend-2fa/ (once a minute; 429 = wait).
+  Future<ApiResult<dynamic>> resendTwoFactor(TwoFactorChallenge ch) =>
+      _api.post(ApiConfig.resendTwoFactor, body: {'challenge_token': ch.token});
+
+  Future<ApiResult<UserModel>> _finishLogin(
+      ApiResult<dynamic> res, String username) async {
     final mapped = res.map((d) => UserModel(Json.map(Json.map(d)['user'])));
     if (!mapped.ok) return mapped;
 
@@ -80,12 +138,22 @@ class AuthService extends ChangeNotifier {
     final access = Json.str(data['access']);
     final refresh = Json.str(data['refresh']);
     if (access == null || refresh == null) {
-      return ApiResult<UserModel>.failure('Unexpected response from the server.', statusCode: res.statusCode);
+      return ApiResult<UserModel>.failure(
+          'Unexpected response from the server.',
+          statusCode: res.statusCode);
     }
     _api.accessToken = access;
     _api.refreshToken = refresh;
     await _storage.write(key: _kAccess, value: access);
     await _storage.write(key: _kRefresh, value: refresh);
+    final trustedToken = Json.str(data['trusted_device_token']);
+    if (trustedToken != null && trustedToken.isNotEmpty) {
+      try {
+        await _storage.write(key: _trustKey(username), value: trustedToken);
+      } catch (_) {}
+    }
+    passwordChangeRequired =
+        Json.boolOf(data['password_change_required'], false);
     user = mapped.data;
     await _persistUser();
     await loadOrganizations();
@@ -94,6 +162,24 @@ class AuthService extends ChangeNotifier {
     notifyListeners();
     return mapped;
   }
+
+  // ---------------------------------------------------------------- security
+
+  /// accounts/security/my/: my 2-step rule, my choice and trusted devices.
+  Future<ApiResult<MySecurity>> mySecurity() async =>
+      (await _api.post(ApiConfig.mySecurity))
+          .map((d) => MySecurity(Json.map(d)));
+
+  /// accounts/security/my/two-factor/ {enable, password} (only when can_choose).
+  Future<ApiResult<dynamic>> setTwoFactor(
+          {required bool enable, required String password}) =>
+      _api.post(ApiConfig.myTwoFactor,
+          body: {'enable': enable, 'password': password});
+
+  /// accounts/security/my/devices/revoke/ {device_id | all}.
+  Future<ApiResult<dynamic>> forgetDevice({int? deviceId}) =>
+      _api.post(ApiConfig.myDevicesRevoke,
+          body: deviceId == null ? {'all': true} : {'device_id': deviceId});
 
   /// User-initiated sign out. Tells the server first (blacklists this
   /// device's refresh token and turns its push token off), then clears the
@@ -143,6 +229,7 @@ class AuthService extends ChangeNotifier {
       await _storage.delete(key: _kUser);
     } catch (_) {}
     user = null;
+    passwordChangeRequired = false;
     organizations = const [];
     selectedOrganization = null;
     EmployeeService.instance.clear();
@@ -163,8 +250,8 @@ class AuthService extends ChangeNotifier {
   // ----------------------------------------------------------- organizations
 
   Future<ApiResult<List<OrganizationModel>>> loadOrganizations() async {
-    final res = (await _api.post(ApiConfig.myOrganizations))
-        .map((d) => Json.list(d).map((e) => OrganizationModel(Json.map(e))).toList());
+    final res = (await _api.post(ApiConfig.myOrganizations)).map((d) =>
+        Json.list(d).map((e) => OrganizationModel(Json.map(e))).toList());
     if (res.ok) {
       organizations = res.data!;
       int? saved;
@@ -172,7 +259,8 @@ class AuthService extends ChangeNotifier {
         saved = (await SharedPreferences.getInstance()).getInt(_kOrg);
       } catch (_) {}
       selectedOrganization =
-          organizations.where((o) => o.id == saved).firstOrNull ?? organizations.firstOrNull;
+          organizations.where((o) => o.id == saved).firstOrNull ??
+              organizations.firstOrNull;
       _applyOrganization();
       notifyListeners();
     }
@@ -197,7 +285,8 @@ class AuthService extends ChangeNotifier {
 
   /// organization_id is only sent for users that belong to more than one org.
   void _applyOrganization() {
-    _api.organizationId = organizations.length > 1 ? selectedOrganization?.id : null;
+    _api.organizationId =
+        organizations.length > 1 ? selectedOrganization?.id : null;
   }
 
   // ---------------------------------------------------------------- profile
@@ -213,6 +302,8 @@ class AuthService extends ChangeNotifier {
         .map((d) => UserModel(Json.map(d)));
     if (res.ok) {
       user = res.data;
+      if (Json.boolOf(user!.raw['password_change_required'], false))
+        passwordChangeRequired = true;
       await _persistUser();
       notifyListeners();
     }
@@ -252,13 +343,16 @@ class AuthService extends ChangeNotifier {
   // -------------------------------------------------------- forgot password
 
   /// Step 1. Returns the server's `expires_at`.
-  Future<ApiResult<DateTime?>> sendOtp(String email, {String purpose = 'FORGOT_PASSWORD'}) async {
-    final res = await _api.post(ApiConfig.sendOtp, body: {'email': email.trim(), 'purpose': purpose});
+  Future<ApiResult<DateTime?>> sendOtp(String email,
+      {String purpose = 'FORGOT_PASSWORD'}) async {
+    final res = await _api.post(ApiConfig.sendOtp,
+        body: {'email': email.trim(), 'purpose': purpose});
     return res.map((d) => Json.date(Json.map(d)['expires_at']));
   }
 
   /// Step 2. Must return ok before [resetPassword] is allowed.
-  Future<ApiResult<dynamic>> verifyOtp(String email, String otp, {String purpose = 'FORGOT_PASSWORD'}) {
+  Future<ApiResult<dynamic>> verifyOtp(String email, String otp,
+      {String purpose = 'FORGOT_PASSWORD'}) {
     return _api.post(
       ApiConfig.verifyOtp,
       body: {'email': email.trim(), 'otp': otp.trim(), 'purpose': purpose},
@@ -279,5 +373,92 @@ class AuthService extends ChangeNotifier {
         'confirm_password': confirmPassword,
       },
     );
+  }
+}
+
+/// Batch 57: the code step of a 2-step sign-in.
+class TwoFactorChallenge {
+  const TwoFactorChallenge(
+      {required this.token,
+      required this.sentTo,
+      required this.trustDays,
+      required this.message});
+
+  final String token;
+  final String sentTo;
+
+  /// Days a trusted device skips the code; 0 = the company asks every time.
+  final int trustDays;
+  final String message;
+
+  static TwoFactorChallenge? of(ApiResult<dynamic> r) {
+    final d = Json.map(r.rawData);
+    final token = Json.str(d['challenge_token']);
+    if (!Json.boolOf(d['two_factor_required'], false) || token == null)
+      return null;
+    return TwoFactorChallenge(
+      token: token,
+      sentTo: Json.str(d['sent_to']) ?? '',
+      trustDays: Json.intOf(d['trust_device_days']) ?? 0,
+      message: r.message,
+    );
+  }
+}
+
+/// accounts/security/my/
+class MySecurity extends JsonModel {
+  const MySecurity(super.raw);
+
+  /// OFF | OPTIONAL | REQUIRED
+  String get rule => text('two_factor_rule').toUpperCase();
+  bool get twoFactorOn => flag('two_factor_on');
+  bool get canChoose => flag('can_choose');
+  bool get myChoice => flag('my_choice');
+  int get trustDays => intOr('trust_device_days');
+  bool get passwordChangeRequired => flag('password_change_required');
+  DateTime? get passwordChangedAt => date('password_changed_at');
+  List<TrustedDevice> get devices => Json.list(raw['trusted_devices'])
+      .map((e) => TrustedDevice(Json.map(e)))
+      .toList();
+}
+
+class TrustedDevice extends JsonModel {
+  const TrustedDevice(super.raw);
+
+  int get id => intOr('id');
+  String get userAgent => text('user_agent');
+  DateTime? get lastUsedAt => date('last_used_at');
+  DateTime? get expiresAt => date('expires_at');
+
+  /// A short name from the user agent: "Android phone", "Chrome on Windows" ...
+  String get name {
+    final ua = userAgent.toLowerCase();
+    if (ua.isEmpty) return 'Unknown device';
+    final os = ua.contains('android')
+        ? 'Android'
+        : (ua.contains('iphone') || ua.contains('ipad') || ua.contains('ios'))
+            ? 'iPhone'
+            : ua.contains('windows')
+                ? 'Windows'
+                : ua.contains('mac os')
+                    ? 'Mac'
+                    : ua.contains('linux')
+                        ? 'Linux'
+                        : '';
+    final app =
+        ua.contains('dart') || ua.contains('okhttp') || ua.contains('myoffice')
+            ? 'App'
+            : ua.contains('edg/')
+                ? 'Edge'
+                : ua.contains('chrome')
+                    ? 'Chrome'
+                    : ua.contains('firefox')
+                        ? 'Firefox'
+                        : ua.contains('safari')
+                            ? 'Safari'
+                            : '';
+    if (os.isEmpty && app.isEmpty) return 'Unknown device';
+    if (app.isEmpty || app == 'App') return os.isEmpty ? 'App' : '$os app';
+    return os.isEmpty ? app : '$app on $os';
   }
 }

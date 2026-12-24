@@ -98,7 +98,7 @@ lib/widgets/month_grid.dart, lib/widgets/period_picker.dart, test/round2_test.da
 (changed in the fix: lib/widgets/brand.dart, lib/widgets/common_widgets.dart, lib/pages/home/home_page.dart, lib/pages/attendance/widgets/punch_tab.dart, lib/pages/attendance/widgets/history_tab.dart)
 
 ## Checks
-flutter analyze: 0 errors, 0 warnings. flutter test: 165 passed. flutter build web: OK.
+flutter analyze: 0 errors, 0 warnings. flutter test: 165 passed (at that time). flutter build web: OK.
 The dev attendance file (test/dev/attendance_page.dart) also compiles when copied over lib.
 
 
@@ -113,4 +113,30 @@ The dev attendance file (test/dev/attendance_page.dart) also compiles when copie
 - **Notifications**: swipe right deletes, swipe left marks read.
 - `api_config.dart` baseUrl and `pubspec.yaml` (`pdf`) match your repo.
 
-flutter analyze: 0 errors, 0 warnings. flutter test: 165 passed.
+flutter analyze: 0 errors, 0 warnings. flutter test: 165 passed (at that time).
+
+
+## Backend batches 53-60 and fixes from testing (23 Dec)
+
+**After copying run `flutter pub get`**: `pubspec.yaml` adds `share_plus` (for sharing referral links), so the app needs a full rebuild, not a hot reload.
+
+- **Temporary password card** (Home): solid background, so the blue header no longer shows through it.
+- **Attendance history** opens as a list; the list / calendar icons stay at the top.
+- **Missed-day request = one item** (batch 53 `paired_correction_id`): Corrections and Team requests show one card with the In and Out times; Withdraw / Approve / Reject act on both.
+- **Plan modules** (batch 54 `plan_access.modules`): modules not in the plan disappear from the sidebar, search, Home (quick actions, rings, My work, punch card, leave) and the bottom bar; empty sidebar groups disappear; rows close up. A 403 MODULE_NOT_IN_PLAN reloads the profile so the menu updates. No block (older server) = everything shown as before.
+- **Sign-in security** (batch 57): 2-step code step on the sign-in card (Resend after 60 s, "Trust this phone for N days" stores the trusted-device token per username); LOCKED message; idle timeout / signed out elsewhere goes straight to sign-in with the server message; `password_change_required` opens Change password once (company rules shown from errors.new_password); Settings -> Sign-in security (2-step switch when the company lets people choose, trusted devices with Forget / Forget all).
+- **Attendance mode** (batch 59 `attendance`): MANUAL mode hides the Punch tab and the Home punch button; selfie skipped when `photo_required` is false; location optional when `location_required` is false; "Marked by HR" tag (with HR's note) on MANUAL / BULK days in the day details and on the punch tab. The monthly register API does not send entry_source, so the tag is not on the list rows.
+- **Gate pass and work diary** (batch 53 `actions.can_review`): Team requests shows Approve / Reject (gate pass) and Verify / Return (work diary) when the server allows; gate passes get a "Waiting for me" filter (`awaiting_me`).
+- **Refer a friend** (batch 60 `referrals/my-link/`): your careers link and a link per open job, with Copy and Share.
+- "Mark attendance" for team leads is not in the app: those APIs are #A (admin website) only.
+- Some edited files were run through `dart format`, so their diff shows line-wrapping changes too; behaviour is unchanged.
+
+flutter analyze: 0 errors, 0 warnings. flutter test: 176 passed (new: test/batch60_test.dart).
+
+## Headers and filters (23 Dec, later)
+
+- Page headers show only the page name. The fixed description line is gone; a subtitle stays only where it carries live info (project name, person, tax year, notice period, step 2 of 2, a returned work log).
+- Inbox: the Notifications / Announcements / Approvals switch moved out of the blue header onto the page, in the same style as every other page's switch.
+- Filter rows (FilterChipsRow) are now plain words with the active one underlined; counts like "All (12)" show the number in lighter text; the row fades at the right edge when it scrolls.
+- A second filter is now a small box with ▾ at the right end of the same row (FilterDropdown), opening a bottom list with a tick. Used for Leave history (year) and Team requests history (request type). It gets a dark border when set to other than the default.
+- flutter analyze: no errors or warnings. flutter test: 176 passed.

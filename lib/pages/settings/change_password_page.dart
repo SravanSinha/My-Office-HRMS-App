@@ -6,7 +6,10 @@ import '../../widgets/common_widgets.dart';
 
 /// Settings > Security > Change password (`accounts/change-password/`).
 class ChangePasswordPage extends StatefulWidget {
-  const ChangePasswordPage({super.key});
+  const ChangePasswordPage({super.key, this.required = false});
+
+  /// Batch 57: opened because the company wants a new password.
+  final bool required;
 
   @override
   State<ChangePasswordPage> createState() => _ChangePasswordPageState();
@@ -38,15 +41,23 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    showAppSnack(context, r.ok ? tr('Password changed') : r.message, error: !r.ok);
-    if (r.ok) Navigator.of(context).pop();
+    // The company's password rules come back under errors.new_password.
+    final why = r.errorLines.isNotEmpty ? r.errorLines.join('\n') : r.message;
+    showAppSnack(context, r.ok ? tr('Password changed') : why, error: !r.ok);
+    if (r.ok) {
+      AuthService.instance.passwordChangeRequired = false;
+      AuthService.instance.fetchProfile();
+      Navigator.of(context).pop();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
     final eye = IconButton(
-      icon: Icon(_show ? Icons.visibility_off_outlined : Icons.visibility_outlined, color: p.textMuted),
+      icon: Icon(
+          _show ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+          color: p.textMuted),
       onPressed: () => setState(() => _show = !_show),
     );
     return PageScaffold(
@@ -56,6 +67,19 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            if (widget.required)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: GlassCard(
+                  key: const ValueKey('password-required'),
+                  color: Color.alphaBlend(
+                      p.warning.withValues(alpha: 0.12), p.surface),
+                  borderColor: p.warning.withValues(alpha: 0.5),
+                  child: Text(
+                      tr('Your company asks you to set a new password.'),
+                      style: context.tt.bodyMedium),
+                ),
+              ),
             GlassCard(
               child: Column(
                 children: [
@@ -75,8 +99,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     obscure: !_show,
                     validator: (v) {
                       final s = v ?? '';
-                      if (s.length < 8) return tr('Use at least 8 characters');
-                      if (s == _old.text) return tr('Choose a different password');
+                      if (s.length < 6) return tr('Use at least 6 characters');
+                      if (s == _old.text)
+                        return tr('Choose a different password');
                       return null;
                     },
                   ),
@@ -88,13 +113,17 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                     obscure: !_show,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),
-                    validator: (v) => v != _new.text ? tr('Passwords do not match') : null,
+                    validator: (v) =>
+                        v != _new.text ? tr('Passwords do not match') : null,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 20),
-            GradientButton(label: tr('Update password'), loading: _busy, onPressed: _busy ? null : _submit),
+            GradientButton(
+                label: tr('Update password'),
+                loading: _busy,
+                onPressed: _busy ? null : _submit),
           ],
         ),
       ),

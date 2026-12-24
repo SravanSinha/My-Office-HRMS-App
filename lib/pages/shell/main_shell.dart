@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/navigation.dart';
+import '../../core/plan_access.dart';
+import '../../services/auth_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/notification_service.dart';
 import '../../services/team_service.dart';
@@ -14,6 +16,7 @@ import '../inbox/inbox_page.dart';
 import '../leave/leave_page.dart';
 import '../payroll/payroll_page.dart';
 import '../profile/profile_extras_pages.dart';
+import '../settings/change_password_page.dart';
 
 /// Signed-in shell: sidebar, tab pages and the bottom bar.
 class AppShell extends StatefulWidget {
@@ -37,12 +40,28 @@ class _AppShellState extends State<AppShell> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctx = appNavigatorKey.currentContext;
       if (mounted && ctx != null) maybeAskForPhoto(ctx);
+      _checkPassword();
     });
+    AuthService.instance.addListener(_checkPassword);
+  }
+
+  bool _askedPassword = false;
+
+  /// Batch 57: the company wants a new password: open Change password once.
+  void _checkPassword() {
+    if (_askedPassword ||
+        !mounted ||
+        !AuthService.instance.passwordChangeRequired) return;
+    _askedPassword = true;
+    final ctx = appNavigatorKey.currentContext;
+    if (ctx != null)
+      pushPage<void>(ctx, const ChangePasswordPage(required: true));
   }
 
   @override
   void dispose() {
     _shell.index.removeListener(_onTab);
+    AuthService.instance.removeListener(_checkPassword);
     PageScaffold.menuHandler = null;
     super.dispose();
   }
@@ -95,7 +114,8 @@ class _AppShellState extends State<AppShell> {
                   : const SizedBox.shrink(),
           ],
         ),
-        bottomNavigationBar: _BottomBar(current: current, onSelect: _shell.goTo),
+        bottomNavigationBar:
+            _BottomBar(current: current, onSelect: _shell.goTo),
       ),
     );
   }
@@ -110,9 +130,14 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     return ListenableBuilder(
-      listenable: Listenable.merge([NotificationCenter.instance, TeamService.instance]),
+      listenable: Listenable.merge([
+        NotificationCenter.instance,
+        TeamService.instance,
+        AuthService.instance
+      ]),
       builder: (context, _) {
-        final inboxBadge = NotificationCenter.instance.unread + (TeamService.instance.isManager ? TeamService.instance.pending : 0);
+        final inboxBadge = NotificationCenter.instance.unread +
+            (TeamService.instance.isManager ? TeamService.instance.pending : 0);
         return Container(
           decoration: BoxDecoration(
             color: p.surface,
@@ -130,17 +155,19 @@ class _BottomBar extends StatelessWidget {
                   child: Row(
                     children: [
                       for (var i = 0; i < NavTab.all.length; i++)
-                        Expanded(
-                          child: _BarItem(
-                            tab: NavTab.all[i],
-                            selected: i == current,
-                            badge: i == NavTab.inbox ? inboxBadge : 0,
-                            onTap: () {
-                              if (i != current) HapticFeedback.selectionClick();
-                              onSelect(i);
-                            },
+                        if (PlanAccess.tab(i))
+                          Expanded(
+                            child: _BarItem(
+                              tab: NavTab.all[i],
+                              selected: i == current,
+                              badge: i == NavTab.inbox ? inboxBadge : 0,
+                              onTap: () {
+                                if (i != current)
+                                  HapticFeedback.selectionClick();
+                                onSelect(i);
+                              },
+                            ),
                           ),
-                        ),
                     ],
                   ),
                 ),
@@ -154,7 +181,11 @@ class _BottomBar extends StatelessWidget {
 }
 
 class _BarItem extends StatelessWidget {
-  const _BarItem({required this.tab, required this.selected, required this.onTap, this.badge = 0});
+  const _BarItem(
+      {required this.tab,
+      required this.selected,
+      required this.onTap,
+      this.badge = 0});
   final NavTab tab;
   final bool selected;
   final VoidCallback onTap;
@@ -175,7 +206,10 @@ class _BarItem extends StatelessWidget {
             curve: Curves.easeOutCubic,
             width: selected ? 28 : 0,
             height: 3,
-            decoration: BoxDecoration(color: p.primary, borderRadius: const BorderRadius.vertical(bottom: Radius.circular(3))),
+            decoration: BoxDecoration(
+                color: p.primary,
+                borderRadius:
+                    const BorderRadius.vertical(bottom: Radius.circular(3))),
           ),
           Center(
             child: Column(
@@ -187,7 +221,8 @@ class _BarItem extends StatelessWidget {
                     AnimatedScale(
                       scale: selected ? 1.08 : 1,
                       duration: const Duration(milliseconds: 200),
-                      child: Icon(selected ? tab.activeIcon : tab.icon, size: 23, color: color),
+                      child: Icon(selected ? tab.activeIcon : tab.icon,
+                          size: 23, color: color),
                     ),
                     if (badge > 0)
                       Positioned(
@@ -195,10 +230,18 @@ class _BarItem extends StatelessWidget {
                         top: -5,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 5),
-                          constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                          constraints:
+                              const BoxConstraints(minWidth: 17, minHeight: 17),
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(9), border: Border.all(color: p.surface, width: 1.5)),
-                          child: Text(badge > 99 ? '99+' : '$badge', style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
+                          decoration: BoxDecoration(
+                              color: p.accent,
+                              borderRadius: BorderRadius.circular(9),
+                              border: Border.all(color: p.surface, width: 1.5)),
+                          child: Text(badge > 99 ? '99+' : '$badge',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800)),
                         ),
                       ),
                   ],
@@ -208,7 +251,10 @@ class _BarItem extends StatelessWidget {
                   tr(tab.label),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 11, fontWeight: selected ? FontWeight.w700 : FontWeight.w600, color: color),
+                  style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: color),
                 ),
               ],
             ),

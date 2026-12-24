@@ -15,12 +15,18 @@ class ApiConfig {
 
   // ---------------------------------------------------------------- accounts
   static const String login = 'accounts/login/';
+  static const String verifyTwoFactor = 'accounts/login/verify-2fa/';
+  static const String resendTwoFactor = 'accounts/login/resend-2fa/';
+  static const String mySecurity = 'accounts/security/my/';
+  static const String myTwoFactor = 'accounts/security/my/two-factor/';
+  static const String myDevicesRevoke = 'accounts/security/my/devices/revoke/';
   static const String sendOtp = 'accounts/send-otp/';
   static const String verifyOtp = 'accounts/verify-otp/';
   static const String forgotPassword = 'accounts/forgot-password/';
   static const String myProfile = 'accounts/my-profile/';
   static const String updateMyProfile = 'accounts/my-profile/update/';
-  static const String myOrganizations = 'accounts/organization/my-organizations/';
+  static const String myOrganizations =
+      'accounts/organization/my-organizations/';
 
   /// JWT refresh (part of the JWT library, referenced in the accounts document).
   static const String tokenRefresh = 'accounts/refresh-token/';
@@ -45,11 +51,13 @@ class ApiConfig {
   static const String punch = 'attendance/punch/';
   static const String myAttendance = 'attendance/my-attendance/';
   static const String attendanceDetail = 'attendance/detail/';
+
   /// Day-by-day grid (scope self) for the attendance and holiday calendars.
   static const String attendanceRegister = 'attendance/register/list/';
   static const String correctionCreate = 'attendance/corrections/create/';
   static const String correctionList = 'attendance/corrections/list/';
-  static const String correctionMissedDay = 'attendance/corrections/missed-day/';
+  static const String correctionMissedDay =
+      'attendance/corrections/missed-day/';
   static const String correctionCancel = 'attendance/corrections/cancel/';
   static const String faceRecognition = 'attendance/face-recognition/';
   static const String myShifts = 'attendance/my-shifts/';
@@ -122,12 +130,17 @@ class ApiConfig {
   static const String chatDelete = 'communications/project-chat/delete/';
 
   // ------------------------------------------------------------ notifications
-  static const String deviceTokenRegister = 'communications/device-token/register/';
+  static const String deviceTokenRegister =
+      'communications/device-token/register/';
   static const String notificationsList = 'communications/notifications/list/';
-  static const String notificationsMarkRead = 'communications/notifications/mark-read/';
-  static const String notificationsMarkAllRead = 'communications/notifications/mark-all-read/';
-  static const String notificationsUnreadCount = 'communications/notifications/unread-count/';
-  static const String notificationsDelete = 'communications/notifications/delete/';
+  static const String notificationsMarkRead =
+      'communications/notifications/mark-read/';
+  static const String notificationsMarkAllRead =
+      'communications/notifications/mark-all-read/';
+  static const String notificationsUnreadCount =
+      'communications/notifications/unread-count/';
+  static const String notificationsDelete =
+      'communications/notifications/delete/';
 
   // ------------------------------------- loans (39), bonus (40), sign-in activity (41)
   static const String loanOptions = 'loans/my/options/';
@@ -146,21 +159,25 @@ class ApiConfig {
   static const String gatePassMarkOut = 'gatepass/my/mark-out/';
   static const String gatePassMarkIn = 'gatepass/my/mark-in/';
   static const String gatePassDetail = 'gatepass/detail/';
-  static const String gatePassList = 'gatepass/list/'; // reporting manager (scope team)
+  static const String gatePassList =
+      'gatepass/list/'; // reporting manager (scope team)
   static const String gatePassReview = 'gatepass/review/';
 
   // ----------------------------------------------------------------- comp-off
   static const String compOffRequest = 'leave/comp-off/request/';
   static const String compOffMy = 'leave/comp-off/my/';
   static const String compOffCancel = 'leave/comp-off/cancel/';
-  static const String compOffList = 'leave/comp-off/list/'; // reporting manager (scope team)
+  static const String compOffList =
+      'leave/comp-off/list/'; // reporting manager (scope team)
 
   // -------------------------------------------------------- optional holidays
-  static const String optionalAvailable = 'calendar/optional-holidays/available/';
+  static const String optionalAvailable =
+      'calendar/optional-holidays/available/';
   static const String optionalRequest = 'calendar/optional-holidays/request/';
   static const String optionalMy = 'calendar/optional-holidays/my/';
   static const String optionalCancel = 'calendar/optional-holidays/cancel/';
-  static const String optionalList = 'calendar/optional-holidays/list/'; // reporting manager (scope team)
+  static const String optionalList =
+      'calendar/optional-holidays/list/'; // reporting manager (scope team)
 
   // --------------------------------------------------------------- income tax
   static const String taxOverview = 'tax/my/overview/';
@@ -175,7 +192,8 @@ class ApiConfig {
   static const String exitResign = 'exits/my/resign/';
   static const String exitWithdraw = 'exits/my/withdraw/';
   static const String exitSettlement = 'exits/my/settlement/';
-  static const String exitList = 'exits/list/'; // reporting manager (scope team)
+  static const String exitList =
+      'exits/list/'; // reporting manager (scope team)
 
   // ----------------------------------------------------- reporting manager
   static const String teamPending = 'approvals/team/pending/';
@@ -185,6 +203,7 @@ class ApiConfig {
   static const String correctionListTeam = 'attendance/corrections/list/';
   static const String swapListTeam = 'attendance/shift-swaps/list/';
   static const String worklogListTeam = 'worklog/list/';
+  static const String worklogReview = 'worklog/review/';
 
   // ---------------------------------------------------------------- expenses
   static const String reimbursementCreate = 'expenses/reimbursements/create/';
@@ -195,6 +214,8 @@ class ApiConfig {
   /// Endpoints that must NOT carry the Authorization header.
   static const Set<String> publicEndpoints = {
     login,
+    verifyTwoFactor,
+    resendTwoFactor,
     sendOtp,
     verifyOtp,
     forgotPassword,
@@ -254,7 +275,9 @@ class ApiConfig {
 
   // ------------------------------------------------- hiring help (batch 46)
   static const String interviewsMy = 'recruitment/interviews/my/';
-  static const String interviewCriteria = 'recruitment/interview-criteria/list/';
+  static const String interviewCriteria =
+      'recruitment/interview-criteria/list/';
   static const String interviewScorecard = 'recruitment/interviews/scorecard/';
   static const String referralsMy = 'recruitment/referrals/my/';
+  static const String referralLink = 'recruitment/referrals/my-link/';
 }

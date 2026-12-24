@@ -50,7 +50,6 @@ class _PerformancePageState extends State<PerformancePage> {
     final team = _isManager;
     return PageScaffold(
       title: 'Performance',
-      subtitle: 'Goals and reviews',
       tabs: team ? SegmentTabs(labels: const ['My review', 'Team'], index: _tab, onChanged: (i) => setState(() => _tab = i)) : null,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),

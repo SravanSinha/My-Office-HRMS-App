@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../config/api_config.dart';
 import '../core/network/api_service.dart';
+import '../models/attendance_model.dart';
 import '../models/team_model.dart';
 import 'auth_service.dart';
 
@@ -46,7 +47,9 @@ class TeamService extends ChangeNotifier {
 
   Future<void> refresh({bool withProfile = false}) async {
     if (AuthService.instance.status != AuthStatus.signedIn) return;
-    if (withProfile || AuthService.instance.user?.raw.containsKey('reporting_manager') != true) {
+    if (withProfile ||
+        AuthService.instance.user?.raw.containsKey('reporting_manager') !=
+            true) {
       await AuthService.instance.fetchProfile();
     }
     if (!isManager) {
@@ -73,7 +76,8 @@ class TeamService extends ChangeNotifier {
     });
     return res.map((d) {
       final counts = <String, int>{};
-      Json.map(res.envelope['counts']).forEach((k, v) => counts[k] = Json.intOf(v) ?? 0);
+      Json.map(res.envelope['counts'])
+          .forEach((k, v) => counts[k] = Json.intOf(v) ?? 0);
       return TeamPending(
         Json.list(d).map((e) => TeamApprovalItem(Json.map(e))).toList(),
         Json.intOf(res.envelope['total']) ?? 0,
@@ -98,8 +102,10 @@ class TeamService extends ChangeNotifier {
 
   /// Approve or reject one item: POST its own review endpoint with its own
   /// request body (the reject note goes into the empty field).
-  Future<ApiResult<dynamic>> review(TeamApprovalItem item, {required bool approve, String note = ''}) async {
-    final res = await _api.post(item.reviewEndpoint, body: item.bodyFor(approve: approve, note: note));
+  Future<ApiResult<dynamic>> review(TeamApprovalItem item,
+      {required bool approve, String note = ''}) async {
+    final res = await _api.post(item.reviewEndpoint,
+        body: item.bodyFor(approve: approve, note: note));
     if (res.ok) refresh();
     return res;
   }
@@ -114,16 +120,44 @@ class TeamService extends ChangeNotifier {
   }
 
   /// Requests of my team in one flow (existing list endpoints with scope team).
-  Future<ApiResult<List<Map<String, dynamic>>>> history(String module, {String? status}) async {
+  Future<ApiResult<List<Map<String, dynamic>>>> history(String module,
+      {String? status}) async {
     final path = _historyEndpoint[module];
     if (path == null) return ApiResult.failure('Unknown request type.');
+    final awaitingMe = status == 'AWAITING_ME';
     final res = await _api.post(path, body: {
       'scope': 'team',
-      if (status != null) 'status': status,
+      // Batch 53: gate passes waiting for my step (reporting managers too).
+      if (awaitingMe)
+        'awaiting_me': true
+      else if (status != null)
+        'status': status,
       'page': 1,
       'page_size': 50,
     });
-    return res.map((d) => Json.list(d).map(Json.map).toList());
+    return res.map((d) {
+      final rows = Json.list(d).map(Json.map).toList();
+      // A missed-day request is one item (batch 53 paired_correction_id).
+      return module == 'ATTENDANCE_REQUEST' ? pairMissedDays(rows) : rows;
+    });
+  }
+
+  /// Batch 53: approve / reject a gate pass, or verify / return a work diary
+  /// entry, straight from the team list (when its actions.can_review is true).
+  Future<ApiResult<dynamic>> reviewFromList(String module, int id,
+      {required bool approve, String note = ''}) async {
+    final ApiResult<dynamic> res = switch (module) {
+      'GATEPASS' => await _api.post(ApiConfig.gatePassReview,
+          body: {'gate_pass_id': id, 'approve': approve, 'note': note}),
+      'WORKLOG' => await _api.post(ApiConfig.worklogReview, body: {
+          'entry_id': id,
+          'action': approve ? 'APPROVE' : 'RETURN',
+          'comment': note
+        }),
+      _ => ApiResult<dynamic>.failure('Not supported.'),
+    };
+    if (res.ok) refresh();
+    return res;
   }
 
   static const Map<String, String> _historyEndpoint = {

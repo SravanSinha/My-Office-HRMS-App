@@ -27,6 +27,7 @@ import '../../widgets/app_drawer.dart' show OrgLogo;
 import 'attention_cards.dart';
 import 'home_sheets.dart';
 import '../team/team_overview_page.dart';
+import '../../core/plan_access.dart';
 
 /// Home tab. ONE call (`reports/dashboard/`) fills everything; the server
 /// decides which widgets the signed-in user may see, so only the widgets in
@@ -54,7 +55,8 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _load();
     DataRefresh.instance.addListener(_onDataChanged);
-    _scroll.addListener(() => _offset.value = _scroll.hasClients ? _scroll.offset : 0);
+    _scroll.addListener(
+        () => _offset.value = _scroll.hasClients ? _scroll.offset : 0);
   }
 
   @override
@@ -96,7 +98,9 @@ class _HomePageState extends State<HomePage> {
     final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: d != null && d.celebrations.count > 0 ? _CelebrationFab(data: d.celebrations) : null,
+      floatingActionButton: d != null && d.celebrations.count > 0
+          ? _CelebrationFab(data: d.celebrations)
+          : null,
       body: Stack(
         children: [
           LogoRefresh(
@@ -104,7 +108,8 @@ class _HomePageState extends State<HomePage> {
             onRefresh: () => _load(silent: true),
             child: CustomScrollView(
               controller: _scroll,
-              physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
               slivers: [
                 // Header and body share one Column so the body paints after
                 // (on top of) the header: in a scroll view, earlier slivers
@@ -140,7 +145,8 @@ class _HomePageState extends State<HomePage> {
                 top: 0,
                 left: 0,
                 right: 0,
-                child: Opacity(opacity: t, child: const _FrostedBar(title: 'Home')),
+                child: Opacity(
+                    opacity: t, child: const _FrostedBar(title: 'Home')),
               );
             },
           ),
@@ -152,20 +158,31 @@ class _HomePageState extends State<HomePage> {
   Widget _body(BuildContext context, DashboardData? d) {
     if (_loading && d == null) return const _HomeSkeleton();
     if (d == null) {
-      return SizedBox(height: 420, child: ErrorView(message: _error ?? tr('Something went wrong'), onRetry: _load));
+      return SizedBox(
+          height: 420,
+          child: ErrorView(
+              message: _error ?? tr('Something went wrong'), onRetry: _load));
     }
     final team = TeamService.instance;
     final sections = <Widget>[
       if (TempPasswordBanner.shouldShow) const TempPasswordBanner(),
-      if (d.today != null) _PunchCard(today: d.today!),
+      if (d.today != null && PlanAccess.on('attendance'))
+        _PunchCard(today: d.today!),
       const NeedsAttention(),
-      if (d.month != null || d.balances.isNotEmpty || d.work != null) _MonthRings(data: d),
-      if (team.isManager && (d.team != null || d.approvals != null)) _TeamStrip(team: d.team, approvals: d.approvals),
-      const _QuickActions(),
-      if (d.work != null) _MyWork(work: d.work!),
-      if (d.balances.isNotEmpty || d.recentLeaves.isNotEmpty) _LeaveSection(balances: d.balances, recent: d.recentLeaves),
+      if ((d.month != null && PlanAccess.on('attendance')) ||
+          (d.balances.isNotEmpty && PlanAccess.on('leave')) ||
+          (d.work != null && PlanAccess.on('projects')))
+        _MonthRings(data: d),
+      if (team.isManager && (d.team != null || d.approvals != null))
+        _TeamStrip(team: d.team, approvals: d.approvals),
+      if (_QuickActions.any) const _QuickActions(),
+      if (d.work != null && _MyWork.any) _MyWork(work: d.work!),
+      if ((d.balances.isNotEmpty || d.recentLeaves.isNotEmpty) &&
+          PlanAccess.on('leave'))
+        _LeaveSection(balances: d.balances, recent: d.recentLeaves),
       if (d.holidays.isNotEmpty) _UpcomingSection(holidays: d.holidays),
-      if (d.announcements.isNotEmpty) _AnnouncementsSection(items: d.announcements),
+      if (d.announcements.isNotEmpty)
+        _AnnouncementsSection(items: d.announcements),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
@@ -176,9 +193,12 @@ class _HomePageState extends State<HomePage> {
             FadeSlideIn(
               delay: Duration(milliseconds: 60 * math.min(i, 6)),
               // These two pad themselves: they draw nothing when not needed.
-              child: sections[i] is NeedsAttention || sections[i] is TempPasswordBanner
+              child: sections[i] is NeedsAttention ||
+                      sections[i] is TempPasswordBanner
                   ? sections[i]
-                  : Padding(padding: const EdgeInsets.only(bottom: 14), child: sections[i]),
+                  : Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: sections[i]),
             ),
         ],
       ),
@@ -210,7 +230,12 @@ class _HomeHeader extends StatelessWidget {
         clipBehavior: Clip.hardEdge,
         child: Stack(
           children: [
-            HeaderRibbon(color: brand ? Colors.white.withValues(alpha: 0.14) : p.primary.withValues(alpha: 0.08), top: top - 10, width: 280),
+            HeaderRibbon(
+                color: brand
+                    ? Colors.white.withValues(alpha: 0.14)
+                    : p.primary.withValues(alpha: 0.08),
+                top: top - 10,
+                width: 280),
             Padding(
               // Gap from the shift chip to the first card: 20px on brand
               // (50 - 44 + 14), 14px on transparent (4 + 10).
@@ -241,33 +266,47 @@ class _HomeHeader extends StatelessWidget {
                   const _OrgLine(),
                   const SizedBox(height: 6),
                   Text(
-                    first.isEmpty ? tr(Fmt.greeting()) : '${tr(Fmt.greeting())}, $first',
+                    first.isEmpty
+                        ? tr(Fmt.greeting())
+                        : '${tr(Fmt.greeting())}, $first',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: context.tt.headlineSmall!.copyWith(color: fg, fontWeight: FontWeight.w800),
+                    style: context.tt.headlineSmall!
+                        .copyWith(color: fg, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 10),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      color: brand ? Colors.white.withValues(alpha: 0.16) : p.primarySoft,
+                      color: brand
+                          ? Colors.white.withValues(alpha: 0.16)
+                          : p.primarySoft,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: brand ? Colors.white.withValues(alpha: 0.24) : p.primary.withValues(alpha: 0.25)),
+                      border: Border.all(
+                          color: brand
+                              ? Colors.white.withValues(alpha: 0.24)
+                              : p.primary.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.schedule_rounded, size: 14, color: brand ? Colors.white : p.primary),
+                        Icon(Icons.schedule_rounded,
+                            size: 14, color: brand ? Colors.white : p.primary),
                         const SizedBox(width: 6),
                         Flexible(
                           child: FitText(
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          shift == null
-                              ? (today?.isDayOff ?? false ? tr('Day off') : tr('No shift assigned'))
-                              : '${shift.name.isEmpty ? tr('Shift') : shift.name} · ${Fmt.clock(shift.start)} – ${Fmt.clock(shift.end)}',
-                          style: context.tt.labelMedium!.copyWith(color: brand ? Colors.white : p.primary, fontWeight: FontWeight.w700),
-                        ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            shift == null
+                                ? (today?.isDayOff ?? false
+                                    ? tr('Day off')
+                                    : tr('No shift assigned'))
+                                : '${shift.name.isEmpty ? tr('Shift') : shift.name} · ${Fmt.clock(shift.start)} – ${Fmt.clock(shift.end)}',
+                            style: context.tt.labelMedium!.copyWith(
+                                color: brand ? Colors.white : p.primary,
+                                fontWeight: FontWeight.w700),
+                          ),
                         ),
                       ],
                     ),
@@ -308,7 +347,10 @@ class _OrgLine extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: brand ? Colors.white.withValues(alpha: 0.5) : p.hairline),
+                  border: Border.all(
+                      color: brand
+                          ? Colors.white.withValues(alpha: 0.5)
+                          : p.hairline),
                 ),
                 child: OrgLogo(name: org.name, url: org.logoUrl, size: 22),
               ),
@@ -318,10 +360,12 @@ class _OrgLine extends StatelessWidget {
                   org.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: context.tt.labelLarge!.copyWith(color: color, fontWeight: FontWeight.w700),
+                  style: context.tt.labelLarge!
+                      .copyWith(color: color, fontWeight: FontWeight.w700),
                 ),
               ),
-              if (multi) Icon(Icons.expand_more_rounded, size: 18, color: color),
+              if (multi)
+                Icon(Icons.expand_more_rounded, size: 18, color: color),
             ],
           ),
         );
@@ -352,10 +396,21 @@ class _FrostedBar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                HeaderIconButton(onBrand: false, tooltip: tr('Menu'), onTap: PageScaffold.menuHandler, child: const BurgerIcon(color: Colors.white)),
+                HeaderIconButton(
+                    onBrand: false,
+                    tooltip: tr('Menu'),
+                    onTap: PageScaffold.menuHandler,
+                    child: const BurgerIcon(color: Colors.white)),
                 const SizedBox(width: 12),
-                Expanded(child: Text(tr(title), style: context.tt.titleMedium!.copyWith(fontWeight: FontWeight.w800))),
-                HeaderIconButton(onBrand: false, icon: Icons.search_rounded, tooltip: tr('Search'), onTap: () => pushPage(context, const MenuSearchPage())),
+                Expanded(
+                    child: Text(tr(title),
+                        style: context.tt.titleMedium!
+                            .copyWith(fontWeight: FontWeight.w800))),
+                HeaderIconButton(
+                    onBrand: false,
+                    icon: Icons.search_rounded,
+                    tooltip: tr('Search'),
+                    onTap: () => pushPage(context, const MenuSearchPage())),
                 const SizedBox(width: 8),
                 const NotificationBell(onBrand: false),
               ],
@@ -442,7 +497,8 @@ class _PunchCardState extends State<_PunchCard> {
     final m = parts.length > 1 ? int.tryParse(parts[1]) : null;
     if (h == null || m == null) return null;
     var t = DateTime(now.year, now.month, now.day, h, m);
-    if (t.isAfter(now.add(const Duration(minutes: 1)))) t = t.subtract(const Duration(days: 1));
+    if (t.isAfter(now.add(const Duration(minutes: 1))))
+      t = t.subtract(const Duration(days: 1));
     return t;
   }
 
@@ -471,8 +527,12 @@ class _PunchCardState extends State<_PunchCard> {
     final t = widget.today;
     final now = DateTime.now();
     final shift = t.shift;
-    final shiftName = shift == null ? tr('No shift assigned') : (shift.name.isEmpty ? 'Shift' : shift.name);
-    final shiftTime = shift == null ? '' : '${Fmt.clock(shift.start)} – ${Fmt.clock(shift.end)}';
+    final shiftName = shift == null
+        ? tr('No shift assigned')
+        : (shift.name.isEmpty ? 'Shift' : shift.name);
+    final shiftTime = shift == null
+        ? ''
+        : '${Fmt.clock(shift.start)} – ${Fmt.clock(shift.end)}';
 
     // Left: ring + what is inside it. Right: details.
     double progress = 0;
@@ -483,19 +543,25 @@ class _PunchCardState extends State<_PunchCard> {
 
     if (t.isOpen) {
       final start = _at(t.checkIn, now) ?? now;
-      final elapsed = now.difference(start).isNegative ? Duration.zero : now.difference(start);
+      final elapsed = now.difference(start).isNegative
+          ? Duration.zero
+          : now.difference(start);
       final total = _shiftMinutes(shift);
       if (total != null && total > 0) {
         progress = elapsed.inMinutes / total;
         final rem = total - elapsed.inMinutes;
-        hint = rem > 0 ? '${Fmt.minutes(rem)} left in shift' : 'Shift done · ${Fmt.minutes(-rem)} extra';
+        hint = rem > 0
+            ? '${Fmt.minutes(rem)} left in shift'
+            : 'Shift done · ${Fmt.minutes(-rem)} extra';
         if (rem <= 0) ring = p.success;
       }
       center = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(_hms(elapsed),
-              style: context.tt.titleMedium?.copyWith(fontFeatures: const [FontFeature.tabularFigures()], fontWeight: FontWeight.w800)),
+              style: context.tt.titleMedium?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                  fontWeight: FontWeight.w800)),
           Text(tr('worked'), style: context.tt.labelSmall),
         ],
       );
@@ -506,7 +572,9 @@ class _PunchCardState extends State<_PunchCard> {
       center = Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(Fmt.minutes((t.workedHours * 60).round()), style: context.tt.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(Fmt.minutes((t.workedHours * 60).round()),
+              style: context.tt.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800)),
           Text(tr('worked'), style: context.tt.labelSmall),
         ],
       );
@@ -514,8 +582,14 @@ class _PunchCardState extends State<_PunchCard> {
     } else if (t.isDayOff) {
       final holiday = (t.dayType ?? '').toUpperCase().contains('HOLIDAY');
       ring = p.accent;
-      center = Icon(holiday ? Icons.celebration_rounded : Icons.weekend_rounded, size: 32, color: p.accent);
+      center = Icon(holiday ? Icons.celebration_rounded : Icons.weekend_rounded,
+          size: 32, color: p.accent);
       hint = holiday ? tr('Public holiday') : tr('Weekly off');
+    } else if (!AttendanceMode.canPunch) {
+      // Batch 59, manual mode: HR marks the day; nothing to punch.
+      ring = p.info;
+      center = Icon(Icons.event_note_rounded, size: 30, color: p.info);
+      hint = tr('HR marks attendance at your company');
     } else {
       ring = p.orange;
       center = Column(
@@ -528,6 +602,7 @@ class _PunchCardState extends State<_PunchCard> {
       hint = shift == null ? null : 'Shift starts ${Fmt.clock(shift.start)}';
       button = tr('Check in now');
     }
+    if (!AttendanceMode.canPunch) button = tr('Open attendance');
 
     final notPunched = t.status == 'NOT_PUNCHED';
     return GlassCard(
@@ -540,8 +615,18 @@ class _PunchCardState extends State<_PunchCard> {
             children: [
               Icon(Icons.today_rounded, size: 16, color: p.textMuted),
               const SizedBox(width: 6),
-              Expanded(child: Text('${tr('Today')} · ${Fmt.weekdayShort(now)}, ${Fmt.dayMonth(now)}', style: context.tt.labelMedium)),
-              StatusChip(status: notPunched ? 'PENDING' : t.status, label: notPunched ? tr('Not punched') : null, dense: true),
+              Expanded(
+                  child: Text(
+                      '${tr('Today')} · ${Fmt.weekdayShort(now)}, ${Fmt.dayMonth(now)}',
+                      style: context.tt.labelMedium)),
+              StatusChip(
+                  status: notPunched ? 'PENDING' : t.status,
+                  label: notPunched
+                      ? (AttendanceMode.canPunch
+                          ? tr('Not punched')
+                          : tr('Not marked yet'))
+                      : null,
+                  dense: true),
             ],
           ),
           const SizedBox(height: 12),
@@ -559,7 +644,8 @@ class _PunchCardState extends State<_PunchCard> {
                         tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
                         duration: const Duration(milliseconds: 700),
                         curve: Curves.easeOutCubic,
-                        builder: (context, v, _) => CustomPaint(painter: _RingPainter(v, ring, p.glassBorder)),
+                        builder: (context, v, _) => CustomPaint(
+                            painter: _RingPainter(v, ring, p.glassBorder)),
                       ),
                     ),
                     center,
@@ -571,15 +657,24 @@ class _PunchCardState extends State<_PunchCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(shiftName, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    if (shiftTime.isNotEmpty) Text(shiftTime, style: context.tt.bodySmall),
+                    Text(shiftName,
+                        style: context.tt.titleSmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                    if (shiftTime.isNotEmpty)
+                      Text(shiftTime, style: context.tt.bodySmall),
                     const SizedBox(height: 10),
-                    _punchRow(Icons.login_rounded, tr('In'), t.checkIn, p.success),
+                    _punchRow(
+                        Icons.login_rounded, tr('In'), t.checkIn, p.success),
                     const SizedBox(height: 6),
-                    _punchRow(Icons.logout_rounded, tr('Out'), t.checkOut, p.orange),
+                    _punchRow(
+                        Icons.logout_rounded, tr('Out'), t.checkOut, p.orange),
                     if (hint != null) ...[
                       const SizedBox(height: 8),
-                      Text(hint, style: context.tt.labelSmall?.copyWith(color: ring), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(hint,
+                          style: context.tt.labelSmall?.copyWith(color: ring),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
                     ],
                     if (t.remote || t.lateMinutes > 0) ...[
                       const SizedBox(height: 8),
@@ -587,9 +682,18 @@ class _PunchCardState extends State<_PunchCard> {
                         spacing: 6,
                         runSpacing: 4,
                         children: [
-                          if (t.remote) const StatusChip(status: 'REMOTE', label: 'Remote', kind: StatusKind.info, dense: true),
+                          if (t.remote)
+                            const StatusChip(
+                                status: 'REMOTE',
+                                label: 'Remote',
+                                kind: StatusKind.info,
+                                dense: true),
                           if (t.lateMinutes > 0)
-                            StatusChip(status: 'LATE', label: 'Late ${Fmt.minutes(t.lateMinutes)}', kind: StatusKind.warning, dense: true),
+                            StatusChip(
+                                status: 'LATE',
+                                label: 'Late ${Fmt.minutes(t.lateMinutes)}',
+                                kind: StatusKind.warning,
+                                dense: true),
                         ],
                       ),
                     ],
@@ -601,7 +705,9 @@ class _PunchCardState extends State<_PunchCard> {
           const SizedBox(height: 14),
           GradientButton(
             label: button,
-            leading: (c) => ScanFaceIcon(size: 20, color: c),
+            leading: AttendanceMode.canPunch
+                ? (c) => ScanFaceIcon(size: 20, color: c)
+                : null,
             height: 44,
             onPressed: () => ShellController.instance.goTo(NavTab.attendance),
           ),
@@ -616,7 +722,9 @@ class _PunchCardState extends State<_PunchCard> {
         Container(
           width: 24,
           height: 24,
-          decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(8)),
+          decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(8)),
           child: Icon(icon, size: 14, color: color),
         ),
         const SizedBox(width: 8),
@@ -669,7 +777,8 @@ class _RingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _RingPainter old) => old.value != value || old.color != color || old.track != track;
+  bool shouldRepaint(covariant _RingPainter old) =>
+      old.value != value || old.color != color || old.track != track;
 }
 
 // =============================================================================
@@ -684,28 +793,41 @@ class _MonthRings extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final m = data.month;
-    final counted = m == null ? 0 : m.present + m.absent + m.onLeave + m.halfDays;
-    final attendance = m == null || counted == 0 ? 0.0 : (m.present + m.halfDays * 0.5) / counted;
+    final counted =
+        m == null ? 0 : m.present + m.absent + m.onLeave + m.halfDays;
+    final attendance = m == null || counted == 0
+        ? 0.0
+        : (m.present + m.halfDays * 0.5) / counted;
     final allocated = data.balances.fold<double>(0, (a, b) => a + b.allocated);
     final available = data.balances.fold<double>(0, (a, b) => a + b.available);
     final tasks = data.work?.tasksDue ?? const <DashTask>[];
     final overdue = tasks.where((t) => t.overdue).length;
 
-    Widget ring(String label, double value, Color color, Widget center, VoidCallback onTap) => SizedBox(
+    Widget ring(String label, double value, Color color, Widget center,
+            VoidCallback onTap) =>
+        SizedBox(
           width: 88,
           child: PressScale(
             onTap: onTap,
             child: Column(
               children: [
-                ProgressRing(value: value.clamp(0.0, 1.0), size: 72, stroke: 7, color: color, center: center),
+                ProgressRing(
+                    value: value.clamp(0.0, 1.0),
+                    size: 72,
+                    stroke: 7,
+                    color: color,
+                    center: center),
                 const SizedBox(height: 8),
-                Text(tr(label), style: context.tt.labelMedium, textAlign: TextAlign.center),
+                Text(tr(label),
+                    style: context.tt.labelMedium, textAlign: TextAlign.center),
               ],
             ),
           ),
         );
 
-    final big = context.tt.titleSmall!.copyWith(fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()]);
+    final big = context.tt.titleSmall!.copyWith(
+        fontWeight: FontWeight.w800,
+        fontFeatures: const [FontFeature.tabularFigures()]);
     return GlassCard(
       padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
       child: Column(
@@ -715,32 +837,62 @@ class _MonthRings extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, bottom: 12),
             child: SplitRow(
               left: Text(tr('This month'), style: context.tt.titleSmall),
-              right: Text(tr('Tap for details'), style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
+              right: Text(tr('Tap for details'),
+                  style: context.tt.labelSmall!.copyWith(color: p.textMuted)),
             ),
           ),
           LayoutBuilder(builder: (context, box) {
             final rings = <Widget>[
-              if (m != null)
-                ring('Attendance', attendance, p.success, Text('${(attendance * 100).round()}%', style: big),
+              if (m != null && PlanAccess.on('attendance'))
+                ring(
+                    'Attendance',
+                    attendance,
+                    p.success,
+                    Text('${(attendance * 100).round()}%', style: big),
                     () => showAttendanceMonthSheet(context, m)),
-              if (data.balances.isNotEmpty)
-                ring('Leave left', allocated <= 0 ? 0 : available / allocated, p.primary, Text(Fmt.days(available).split(' ').first, style: big),
-                    () => showLeaveBalanceSheet(context, data.balances, data.recentLeaves)),
-              if (data.work != null)
-                ring('Tasks due', tasks.isEmpty ? 1 : 1 - overdue / tasks.length, overdue > 0 ? p.danger : p.violet, Text('${tasks.length}', style: big),
+              if (data.balances.isNotEmpty && PlanAccess.on('leave'))
+                ring(
+                    'Leave left',
+                    allocated <= 0 ? 0 : available / allocated,
+                    p.primary,
+                    Text(Fmt.days(available).split(' ').first, style: big),
+                    () => showLeaveBalanceSheet(
+                        context, data.balances, data.recentLeaves)),
+              if (data.work != null && PlanAccess.on('projects'))
+                ring(
+                    'Tasks due',
+                    tasks.isEmpty ? 1 : 1 - overdue / tasks.length,
+                    overdue > 0 ? p.danger : p.violet,
+                    Text('${tasks.length}', style: big),
                     () => showTasksSheet(context, tasks)),
-              if (m != null && m.lateDays > 0)
-                ring('Late days', counted == 0 ? 0 : m.lateDays / counted, p.warning, Text('${m.lateDays}', style: big),
+              if (m != null && m.lateDays > 0 && PlanAccess.on('attendance'))
+                ring(
+                    'Late days',
+                    counted == 0 ? 0 : m.lateDays / counted,
+                    p.warning,
+                    Text('${m.lateDays}', style: big),
                     () => showAttendanceMonthSheet(context, m)),
-              if (m != null && m.overtimeHours > 0)
-                ring('Overtime', 1, p.info, Text(m.overtimeHours.toStringAsFixed(m.overtimeHours % 1 == 0 ? 0 : 1), style: big),
+              if (m != null &&
+                  m.overtimeHours > 0 &&
+                  PlanAccess.on('attendance'))
+                ring(
+                    'Overtime',
+                    1,
+                    p.info,
+                    Text(
+                        m.overtimeHours
+                            .toStringAsFixed(m.overtimeHours % 1 == 0 ? 0 : 1),
+                        style: big),
                     () => showAttendanceMonthSheet(context, m)),
             ];
             // Spread evenly when they fit; scroll sideways when there are more.
             if (rings.length * 88 <= box.maxWidth) {
-              return Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: rings);
+              return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceAround,
+                  children: rings);
             }
-            return SingleChildScrollView(scrollDirection: Axis.horizontal, child: Row(children: rings));
+            return SingleChildScrollView(
+                scrollDirection: Axis.horizontal, child: Row(children: rings));
           }),
         ],
       ),
@@ -761,12 +913,19 @@ class _TeamStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.pal;
     final t = team;
-    final pending = TeamService.instance.pending > 0 ? TeamService.instance.pending : (approvals?.total ?? 0);
+    final pending = TeamService.instance.pending > 0
+        ? TeamService.instance.pending
+        : (approvals?.total ?? 0);
     Widget stat(String label, int v, Color c) => Expanded(
           child: Column(
             children: [
-              Text('$v', style: context.tt.titleMedium!.copyWith(color: c, fontWeight: FontWeight.w800)),
-              FitText(tr(label), style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+              Text('$v',
+                  style: context.tt.titleMedium!
+                      .copyWith(color: c, fontWeight: FontWeight.w800)),
+              FitText(tr(label),
+                  style: context.tt.labelSmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
             ],
           ),
         );
@@ -777,10 +936,15 @@ class _TeamStrip extends StatelessWidget {
         children: [
           Row(
             children: [
-              IconTile(icon: Icons.groups_2_rounded, color: p.primary, size: 34),
+              IconTile(
+                  icon: Icons.groups_2_rounded, color: p.primary, size: 34),
               const SizedBox(width: 10),
-              Expanded(child: Text(tr('My team today'), style: context.tt.titleSmall)),
-              TextButton(onPressed: () => pushPage(context, const MyTeamPage()), child: Text(tr('View team'))),
+              Expanded(
+                  child:
+                      Text(tr('My team today'), style: context.tt.titleSmall)),
+              TextButton(
+                  onPressed: () => pushPage(context, const MyTeamPage()),
+                  child: Text(tr('View team'))),
             ],
           ),
           if (t != null) ...[
@@ -799,7 +963,8 @@ class _TeamStrip extends StatelessWidget {
             PressScale(
               onTap: ShellController.instance.openApprovals,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
                   color: p.accent.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(12),
@@ -807,12 +972,17 @@ class _TeamStrip extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.pending_actions_rounded, color: p.accent, size: 20),
+                    Icon(Icons.pending_actions_rounded,
+                        color: p.accent, size: 20),
                     const SizedBox(width: 10),
                     Expanded(
-                      child: Text('$pending ${tr('requests waiting for you')}', style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w700)),
+                      child: Text('$pending ${tr('requests waiting for you')}',
+                          style: context.tt.bodyMedium!
+                              .copyWith(fontWeight: FontWeight.w700)),
                     ),
-                    Text(tr('Review'), style: context.tt.labelLarge!.copyWith(color: p.accent, fontWeight: FontWeight.w800)),
+                    Text(tr('Review'),
+                        style: context.tt.labelLarge!.copyWith(
+                            color: p.accent, fontWeight: FontWeight.w800)),
                     Icon(Icons.chevron_right_rounded, color: p.accent),
                   ],
                 ),
@@ -832,10 +1002,15 @@ class _TeamStrip extends StatelessWidget {
 class _QuickActions extends StatelessWidget {
   const _QuickActions();
 
+  static bool get any =>
+      ['leave', 'expenses', 'gatepass', 'helpdesk'].any(PlanAccess.on);
+
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    Widget action(IconData icon, String label, Color color, VoidCallback onTap) => Expanded(
+    Widget action(
+            IconData icon, String label, Color color, VoidCallback onTap) =>
+        Expanded(
           child: PressScale(
             onTap: onTap,
             child: Column(
@@ -852,18 +1027,30 @@ class _QuickActions extends StatelessWidget {
                   child: Icon(icon, color: color, size: 24),
                 ),
                 const SizedBox(height: 8),
-                Text(tr(label), style: context.tt.labelMedium, textAlign: TextAlign.center, maxLines: 2),
+                Text(tr(label),
+                    style: context.tt.labelMedium,
+                    textAlign: TextAlign.center,
+                    maxLines: 2),
               ],
             ),
           ),
         );
+    // Only modules in the plan; the rest share the row evenly.
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        action(Icons.event_available_rounded, 'Apply leave', p.primary, ShellController.instance.applyLeave),
-        action(Icons.receipt_long_rounded, 'Claim', p.success, () => pushPage(context, const ClaimFormPage())),
-        action(Icons.badge_outlined, 'Gate pass', p.accent, () => pushPage(context, const GatePassPage())),
-        action(Icons.support_agent_rounded, 'Helpdesk', p.violet, () => pushPage(context, const TicketFormPage())),
+        if (PlanAccess.on('leave'))
+          action(Icons.event_available_rounded, 'Apply leave', p.primary,
+              ShellController.instance.applyLeave),
+        if (PlanAccess.on('expenses'))
+          action(Icons.receipt_long_rounded, 'Claim', p.success,
+              () => pushPage(context, const ClaimFormPage())),
+        if (PlanAccess.on('gatepass'))
+          action(Icons.badge_outlined, 'Gate pass', p.accent,
+              () => pushPage(context, const GatePassPage())),
+        if (PlanAccess.on('helpdesk'))
+          action(Icons.support_agent_rounded, 'Helpdesk', p.violet,
+              () => pushPage(context, const TicketFormPage())),
       ],
     );
   }
@@ -875,12 +1062,16 @@ class _QuickActions extends StatelessWidget {
 
 class _MyWork extends StatelessWidget {
   const _MyWork({required this.work});
+
+  static bool get any => ['projects', 'helpdesk', 'assets'].any(PlanAccess.on);
   final DashWork work;
 
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    Widget tile(IconData icon, String label, int value, Color color, VoidCallback onTap) => Expanded(
+    Widget tile(IconData icon, String label, int value, Color color,
+            VoidCallback onTap) =>
+        Expanded(
           child: GlassCard(
             onTap: onTap,
             padding: const EdgeInsets.all(12),
@@ -889,8 +1080,15 @@ class _MyWork extends StatelessWidget {
               children: [
                 IconTile(icon: icon, color: color, size: 32),
                 const SizedBox(height: 10),
-                CountUpText(value: value.toDouble(), format: (v) => '${v.round()}', style: context.tt.titleLarge!.copyWith(fontWeight: FontWeight.w800)),
-                FitText(tr(label), style: context.tt.labelSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                CountUpText(
+                    value: value.toDouble(),
+                    format: (v) => '${v.round()}',
+                    style: context.tt.titleLarge!
+                        .copyWith(fontWeight: FontWeight.w800)),
+                FitText(tr(label),
+                    style: context.tt.labelSmall,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
               ],
             ),
           ),
@@ -902,52 +1100,88 @@ class _MyWork extends StatelessWidget {
         SectionHeader(title: tr('My work')),
         Row(
           children: [
-            tile(Icons.task_alt_rounded, 'Tasks due', work.tasksDue.length, p.primary, () => pushPage(context, const ProjectsPage(initialTab: 1))),
-            const SizedBox(width: 10),
-            tile(Icons.support_agent_rounded, 'Open tickets', work.openTickets, p.violet, () => pushPage(context, const HelpdeskPage())),
-            const SizedBox(width: 10),
-            tile(Icons.devices_other_rounded, 'Assets', work.assetsHeld, p.accent, () => pushPage(context, const MyAssetsPage())),
+            for (final t in [
+              if (PlanAccess.on('projects'))
+                tile(
+                    Icons.task_alt_rounded,
+                    'Tasks due',
+                    work.tasksDue.length,
+                    p.primary,
+                    () => pushPage(context, const ProjectsPage(initialTab: 1))),
+              if (PlanAccess.on('helpdesk'))
+                tile(
+                    Icons.support_agent_rounded,
+                    'Open tickets',
+                    work.openTickets,
+                    p.violet,
+                    () => pushPage(context, const HelpdeskPage())),
+              if (PlanAccess.on('assets'))
+                tile(Icons.devices_other_rounded, 'Assets', work.assetsHeld,
+                    p.accent, () => pushPage(context, const MyAssetsPage())),
+            ].indexed) ...[
+              if (t.$1 > 0) const SizedBox(width: 10),
+              t.$2,
+            ],
           ],
         ),
-        if (tasks.isNotEmpty) ...[
+        if (tasks.isNotEmpty && PlanAccess.on('projects')) ...[
           const SizedBox(height: 10),
           _Expandable(
             total: tasks.length,
             builder: (shown) => GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            child: Column(
-              children: [
-                for (var i = 0; i < shown; i++) ...[
-                  if (i > 0) Divider(height: 1, color: p.hairline),
-                  InkWell(
-                    onTap: () => pushPage(context, TaskDetailPage(taskId: tasks[i].id)),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        children: [
-                          Container(width: 4, height: 32, decoration: BoxDecoration(color: tasks[i].overdue ? p.danger : p.primary, borderRadius: BorderRadius.circular(4))),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(tasks[i].title, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis),
-                                Text(tasks[i].project, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              ],
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              child: Column(
+                children: [
+                  for (var i = 0; i < shown; i++) ...[
+                    if (i > 0) Divider(height: 1, color: p.hairline),
+                    InkWell(
+                      onTap: () => pushPage(
+                          context, TaskDetailPage(taskId: tasks[i].id)),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Row(
+                          children: [
+                            Container(
+                                width: 4,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                    color:
+                                        tasks[i].overdue ? p.danger : p.primary,
+                                    borderRadius: BorderRadius.circular(4))),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(tasks[i].title,
+                                      style: context.tt.bodyMedium!.copyWith(
+                                          fontWeight: FontWeight.w600),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis),
+                                  Text(tasks[i].project,
+                                      style: context.tt.bodySmall,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis),
+                                ],
+                              ),
                             ),
-                          ),
-                          Text(
-                            tasks[i].overdue ? tr('Overdue') : Fmt.dayMonth(tasks[i].dueDate),
-                            style: context.tt.labelMedium!.copyWith(color: tasks[i].overdue ? p.danger : p.textMuted, fontWeight: FontWeight.w700),
-                          ),
-                        ],
+                            Text(
+                              tasks[i].overdue
+                                  ? tr('Overdue')
+                                  : Fmt.dayMonth(tasks[i].dueDate),
+                              style: context.tt.labelMedium!.copyWith(
+                                  color:
+                                      tasks[i].overdue ? p.danger : p.textMuted,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           ),
         ],
       ],
@@ -971,7 +1205,10 @@ class _LeaveSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: tr('Leave balance'), action: tr('Apply'), onAction: ShellController.instance.applyLeave),
+        SectionHeader(
+            title: tr('Leave balance'),
+            action: tr('Apply'),
+            onAction: ShellController.instance.applyLeave),
         if (balances.isNotEmpty)
           SizedBox(
             height: 112,
@@ -991,11 +1228,15 @@ class _LeaveSection extends StatelessWidget {
                     child: Row(
                       children: [
                         ProgressRing(
-                          value: b.allocated <= 0 ? 0 : (b.available / b.allocated).clamp(0.0, 1.0),
+                          value: b.allocated <= 0
+                              ? 0
+                              : (b.available / b.allocated).clamp(0.0, 1.0),
                           size: 48,
                           stroke: 5,
                           color: c,
-                          center: Text(Fmt.days(b.available).split(' ').first, style: context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w800)),
+                          center: Text(Fmt.days(b.available).split(' ').first,
+                              style: context.tt.labelLarge!
+                                  .copyWith(fontWeight: FontWeight.w800)),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -1008,8 +1249,12 @@ class _LeaveSection extends StatelessWidget {
                                 mainAxisSize: MainAxisSize.min,
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(b.leaveType, style: context.tt.labelLarge, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                  Text('${tr('of')} ${Fmt.days(b.allocated)}', style: context.tt.labelSmall),
+                                  Text(b.leaveType,
+                                      style: context.tt.labelLarge,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis),
+                                  Text('${tr('of')} ${Fmt.days(b.allocated)}',
+                                      style: context.tt.labelSmall),
                                 ],
                               ),
                             ),
@@ -1027,32 +1272,36 @@ class _LeaveSection extends StatelessWidget {
           _Expandable(
             total: recent.length,
             builder: (shown) => GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Column(
-              children: [
-                for (var i = 0; i < shown; i++) ...[
-                  if (i > 0) Divider(height: 1, color: p.hairline),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(recent[i].leaveType, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
-                              Text('${Fmt.dayMonth(recent[i].from)} – ${Fmt.dayMonth(recent[i].to)} · ${Fmt.days(recent[i].days)}', style: context.tt.bodySmall),
-                            ],
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < shown; i++) ...[
+                    if (i > 0) Divider(height: 1, color: p.hairline),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(recent[i].leaveType,
+                                    style: context.tt.bodyMedium!
+                                        .copyWith(fontWeight: FontWeight.w600)),
+                                Text(
+                                    '${Fmt.dayMonth(recent[i].from)} – ${Fmt.dayMonth(recent[i].to)} · ${Fmt.days(recent[i].days)}',
+                                    style: context.tt.bodySmall),
+                              ],
+                            ),
                           ),
-                        ),
-                        StatusChip(status: recent[i].status, dense: true),
-                      ],
+                          StatusChip(status: recent[i].status, dense: true),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           ),
         ],
       ],
@@ -1074,51 +1323,78 @@ class _UpcomingSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: tr('Upcoming'), action: tr('Calendar'), onAction: () => pushPage(context, const CalendarPage())),
+        SectionHeader(
+            title: tr('Upcoming'),
+            action: tr('Calendar'),
+            onAction: () => pushPage(context, const CalendarPage())),
         if (holidays.isNotEmpty)
           _Expandable(
             total: holidays.length,
             builder: (shown) => GlassCard(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            child: Column(
-              children: [
-                for (var i = 0; i < shown; i++) ...[
-                  if (i > 0) Divider(height: 1, color: p.hairline),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(color: p.accent.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text('${holidays[i].day?.day ?? ''}', style: context.tt.titleSmall!.copyWith(color: p.accent, fontWeight: FontWeight.w800, height: 1)),
-                              Text(holidays[i].day == null ? '' : Fmt.monthShort(holidays[i].day!.month).toUpperCase(),
-                                  style: context.tt.labelSmall!.copyWith(color: p.accent, fontSize: 9.5, fontWeight: FontWeight.w700)),
-                            ],
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              child: Column(
+                children: [
+                  for (var i = 0; i < shown; i++) ...[
+                    if (i > 0) Divider(height: 1, color: p.hairline),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                                color: p.accent.withValues(alpha: 0.12),
+                                borderRadius: BorderRadius.circular(12)),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text('${holidays[i].day?.day ?? ''}',
+                                    style: context.tt.titleSmall!.copyWith(
+                                        color: p.accent,
+                                        fontWeight: FontWeight.w800,
+                                        height: 1)),
+                                Text(
+                                    holidays[i].day == null
+                                        ? ''
+                                        : Fmt.monthShort(holidays[i].day!.month)
+                                            .toUpperCase(),
+                                    style: context.tt.labelSmall!.copyWith(
+                                        color: p.accent,
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w700)),
+                              ],
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(holidays[i].name, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600)),
-                              Text(holidays[i].day == null ? '' : Fmt.weekdayShort(holidays[i].day!), style: context.tt.bodySmall),
-                            ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(holidays[i].name,
+                                    style: context.tt.bodyMedium!
+                                        .copyWith(fontWeight: FontWeight.w600)),
+                                Text(
+                                    holidays[i].day == null
+                                        ? ''
+                                        : Fmt.weekdayShort(holidays[i].day!),
+                                    style: context.tt.bodySmall),
+                              ],
+                            ),
                           ),
-                        ),
-                        if (holidays[i].isOptional) StatusChip(status: 'OPTIONAL', label: tr('Optional'), kind: StatusKind.info, dense: true),
-                      ],
+                          if (holidays[i].isOptional)
+                            StatusChip(
+                                status: 'OPTIONAL',
+                                label: tr('Optional'),
+                                kind: StatusKind.info,
+                                dense: true),
+                        ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
           ),
       ],
     );
@@ -1132,7 +1408,8 @@ class _CelebrationSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget person(DashPerson e, {required bool anniversary}) {
-      final line = [e.designation, e.department].where((x) => x.isNotEmpty).join(' · ');
+      final line =
+          [e.designation, e.department].where((x) => x.isNotEmpty).join(' · ');
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
@@ -1143,21 +1420,34 @@ class _CelebrationSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(e.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                  if (line.isNotEmpty) Text(line, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  Text(e.name,
+                      style: context.tt.titleSmall,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis),
+                  if (line.isNotEmpty)
+                    Text(line,
+                        style: context.tt.bodySmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
                 ],
               ),
             ),
             if (anniversary)
-              StatusChip(status: 'YEARS', label: e.years == 1 ? '1 year' : '${e.years} years', kind: StatusKind.info, dense: true)
+              StatusChip(
+                  status: 'YEARS',
+                  label: e.years == 1 ? '1 year' : '${e.years} years',
+                  kind: StatusKind.info,
+                  dense: true)
             else
-              Icon(Icons.cake_rounded, color: const Color(0xFFFF5FA2), size: 22),
+              Icon(Icons.cake_rounded,
+                  color: const Color(0xFFFF5FA2), size: 22),
           ],
         ),
       );
     }
 
-    Widget group(String title, IconData icon, Color color, List<DashPerson> list, bool anniversary) {
+    Widget group(String title, IconData icon, Color color,
+        List<DashPerson> list, bool anniversary) {
       if (list.isEmpty) return const SizedBox.shrink();
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1188,8 +1478,14 @@ class _CelebrationSheet extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  group(tr('Birthdays'), Icons.cake_rounded, const Color(0xFFFF5FA2), data.birthdays, false),
-                  group(tr('Work anniversaries'), Icons.workspace_premium_rounded, const Color(0xFFFFC857), data.anniversaries, true),
+                  group(tr('Birthdays'), Icons.cake_rounded,
+                      const Color(0xFFFF5FA2), data.birthdays, false),
+                  group(
+                      tr('Work anniversaries'),
+                      Icons.workspace_premium_rounded,
+                      const Color(0xFFFFC857),
+                      data.anniversaries,
+                      true),
                 ],
               ),
             ),
@@ -1214,31 +1510,48 @@ class _AnnouncementsSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(title: tr('Announcements'), action: tr('View all'), onAction: () => pushPage(context, const AnnouncementsPage())),
+        SectionHeader(
+            title: tr('Announcements'),
+            action: tr('View all'),
+            onAction: () => pushPage(context, const AnnouncementsPage())),
         _Expandable(
           total: items.length,
           builder: (shown) => Column(
             children: [
               for (final a in items.take(shown))
                 Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: GlassCard(
-              onTap: () => pushPage(context, AnnouncementsPage(focusId: a.id)),
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  IconTile(
-                    icon: a.isPinned ? Icons.push_pin_rounded : Icons.campaign_rounded,
-                    color: a.priority == 'HIGH' || a.priority == 'URGENT' ? p.danger : p.primary,
-                    size: 36,
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: GlassCard(
+                    onTap: () =>
+                        pushPage(context, AnnouncementsPage(focusId: a.id)),
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        IconTile(
+                          icon: a.isPinned
+                              ? Icons.push_pin_rounded
+                              : Icons.campaign_rounded,
+                          color: a.priority == 'HIGH' || a.priority == 'URGENT'
+                              ? p.danger
+                              : p.primary,
+                          size: 36,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                            child: Text(a.title,
+                                style: context.tt.bodyMedium!
+                                    .copyWith(fontWeight: FontWeight.w600),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis)),
+                        if (a.priority == 'HIGH' || a.priority == 'URGENT')
+                          StatusChip(
+                              status: a.priority,
+                              kind: StatusKind.danger,
+                              dense: true),
+                      ],
+                    ),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(a.title, style: context.tt.bodyMedium!.copyWith(fontWeight: FontWeight.w600), maxLines: 2, overflow: TextOverflow.ellipsis)),
-                  if (a.priority == 'HIGH' || a.priority == 'URGENT') StatusChip(status: a.priority, kind: StatusKind.danger, dense: true),
-                ],
-              ),
-            ),
-          ),
+                ),
             ],
           ),
         ),
@@ -1270,21 +1583,31 @@ class _ExpandableState extends State<_Expandable> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AnimatedSize(duration: const Duration(milliseconds: 240), curve: Curves.easeOutCubic, alignment: Alignment.topCenter, child: widget.builder(shown)),
+        AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.topCenter,
+            child: widget.builder(shown)),
         if (more)
           Center(
             child: TextButton.icon(
               onPressed: () => setState(() => _all = !_all),
-              icon: Icon(_all ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: p.primary, size: 18),
-              label: Text(_all ? tr('Show less') : '${tr('Show all')} (${widget.total})',
-                  style: context.tt.labelLarge!.copyWith(color: p.primary, fontWeight: FontWeight.w700)),
+              icon: Icon(
+                  _all ? Icons.expand_less_rounded : Icons.expand_more_rounded,
+                  color: p.primary,
+                  size: 18),
+              label: Text(
+                  _all
+                      ? tr('Show less')
+                      : '${tr('Show all')} (${widget.total})',
+                  style: context.tt.labelLarge!
+                      .copyWith(color: p.primary, fontWeight: FontWeight.w700)),
             ),
           ),
       ],
     );
   }
 }
-
 
 /// Floating celebrations button (birthdays and work anniversaries today).
 /// Shows the count until opened once today, then shrinks to a small dot.
@@ -1343,12 +1666,19 @@ class _CelebrationFabState extends State<_CelebrationFab> {
             color: p.surface,
             shape: BoxShape.circle,
             border: Border.all(color: pink.withValues(alpha: 0.35), width: 1.5),
-            boxShadow: [BoxShadow(color: pink.withValues(alpha: 0.25), blurRadius: 18, offset: const Offset(0, 6))],
+            boxShadow: [
+              BoxShadow(
+                  color: pink.withValues(alpha: 0.25),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6))
+            ],
           ),
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              Center(child: Icon(Icons.cake_rounded, size: _seen ? 20 : 24, color: pink)),
+              Center(
+                  child: Icon(Icons.cake_rounded,
+                      size: _seen ? 20 : 24, color: pink)),
               Positioned(
                 top: -2,
                 right: -2,
@@ -1359,7 +1689,10 @@ class _CelebrationFabState extends State<_CelebrationFab> {
                           key: const ValueKey('dot'),
                           width: 10,
                           height: 10,
-                          decoration: BoxDecoration(color: pink, shape: BoxShape.circle, border: Border.all(color: p.surface, width: 2)),
+                          decoration: BoxDecoration(
+                              color: pink,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: p.surface, width: 2)),
                         )
                       : Container(
                           key: const ValueKey('count'),
@@ -1367,8 +1700,15 @@ class _CelebrationFabState extends State<_CelebrationFab> {
                           height: 20,
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           alignment: Alignment.center,
-                          decoration: BoxDecoration(color: pink, borderRadius: BorderRadius.circular(10), border: Border.all(color: p.surface, width: 2)),
-                          child: Text('${widget.data.count}', style: const TextStyle(color: Colors.white, fontSize: 10.5, fontWeight: FontWeight.w800)),
+                          decoration: BoxDecoration(
+                              color: pink,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: p.surface, width: 2)),
+                          child: Text('${widget.data.count}',
+                              style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800)),
                         ),
                 ),
               ),

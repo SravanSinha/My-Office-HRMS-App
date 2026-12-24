@@ -257,7 +257,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: _editing ? 'Edit entry' : 'Add work',
-      subtitle: _editing && widget.entry!.isReturned ? 'Fix what was returned, then submit again' : 'What did you work on?',
+      subtitle: _editing && widget.entry!.isReturned ? 'Fix what was returned, then submit again' : null,
       child: FutureBuilder<ApiResult<_FormData>>(
         future: _loadF,
         builder: (context, snap) {

@@ -21,7 +21,6 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Tax worksheet',
-      subtitle: 'How your TDS is worked out',
       child: ApiLoader<TaxComparison>(
         loader: () => TaxService.instance.worksheet(taxYear: widget.taxYear),
         builder: (context, c, refresh) {

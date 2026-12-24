@@ -18,7 +18,8 @@ class TempPasswordBanner extends StatefulWidget {
 
   static bool dismissed = false;
 
-  static bool get shouldShow => !dismissed && (AuthService.instance.user?.passwordIsTemporary ?? false);
+  static bool get shouldShow =>
+      !dismissed && (AuthService.instance.user?.passwordIsTemporary ?? false);
 
   @override
   State<TempPasswordBanner> createState() => _TempPasswordBannerState();
@@ -41,7 +42,11 @@ class _TempPasswordBannerState extends State<TempPasswordBanner> {
           key: const ValueKey('temp-password'),
           padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
           borderColor: p.warning.withValues(alpha: 0.5),
-          gradient: LinearGradient(colors: [p.warning.withValues(alpha: 0.14), p.warning.withValues(alpha: 0.04)]),
+          // Solid: the card can sit over the header, which must not show through.
+          gradient: LinearGradient(colors: [
+            Color.alphaBlend(p.warning.withValues(alpha: 0.14), p.surface),
+            Color.alphaBlend(p.warning.withValues(alpha: 0.04), p.surface),
+          ]),
           child: Row(
             children: [
               TintIcon(icon: Icons.key_rounded, color: p.warning, size: 40),
@@ -50,13 +55,16 @@ class _TempPasswordBannerState extends State<TempPasswordBanner> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(tr("You're using a temporary password"), style: context.tt.titleSmall),
-                    Text(tr('Set your own to keep your account safe.'), style: context.tt.bodySmall),
+                    Text(tr("You're using a temporary password"),
+                        style: context.tt.titleSmall),
+                    Text(tr('Set your own to keep your account safe.'),
+                        style: context.tt.bodySmall),
                     const SizedBox(height: 4),
                     GestureDetector(
                       onTap: _change,
-                      child:
-                          Text('${tr('Change password')} →', style: context.tt.labelMedium!.copyWith(color: p.primary, fontWeight: FontWeight.w700)),
+                      child: Text('${tr('Change password')} →',
+                          style: context.tt.labelMedium!.copyWith(
+                              color: p.primary, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
@@ -65,7 +73,8 @@ class _TempPasswordBannerState extends State<TempPasswordBanner> {
                 icon: Icons.close_rounded,
                 size: 32,
                 tooltip: 'Close',
-                onTap: () => setState(() => TempPasswordBanner.dismissed = true),
+                onTap: () =>
+                    setState(() => TempPasswordBanner.dismissed = true),
               ),
             ],
           ),
@@ -123,7 +132,9 @@ class _NeedsAttentionState extends State<NeedsAttention> {
           'docs',
           Icons.assignment_late_rounded,
           p.warning,
-          _g.documentsToAck == 1 ? tr('1 document to acknowledge') : '${_g.documentsToAck} ${tr('documents to acknowledge')}',
+          _g.documentsToAck == 1
+              ? tr('1 document to acknowledge')
+              : '${_g.documentsToAck} ${tr('documents to acknowledge')}',
           _g.firstDocumentToAck?.title ?? tr('From HR'),
           const MyDocumentsPage(),
         ),
@@ -145,14 +156,18 @@ class _NeedsAttentionState extends State<NeedsAttention> {
           _g.openSurveys > 1
               ? '${_g.openSurveys} ${tr('open')}'
               : '${_g.firstOpenSurvey!.questionCount} ${_g.firstOpenSurvey!.questionCount == 1 ? tr('question') : tr('questions')}',
-          _g.openSurveys > 1 ? const SurveysPage() : SurveyDetailPage(surveyId: _g.firstOpenSurvey!.id),
+          _g.openSurveys > 1
+              ? const SurveysPage()
+              : SurveyDetailPage(surveyId: _g.firstOpenSurvey!.id),
         ),
       if (_g.interviewsDue > 0)
         (
           'interviews',
           Icons.record_voice_over_rounded,
           p.info,
-          _g.interviewsDue == 1 ? tr('1 scorecard to fill') : '${_g.interviewsDue} ${tr('scorecards to fill')}',
+          _g.interviewsDue == 1
+              ? tr('1 scorecard to fill')
+              : '${_g.interviewsDue} ${tr('scorecards to fill')}',
           tr('Candidates you interviewed'),
           const MyInterviewsPage(),
         ),
@@ -166,7 +181,8 @@ class _NeedsAttentionState extends State<NeedsAttention> {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 8),
-              child: Text(tr('Needs your attention'), style: context.tt.titleMedium),
+              child: Text(tr('Needs your attention'),
+                  style: context.tt.titleMedium),
             ),
             GlassCard(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
@@ -177,7 +193,8 @@ class _NeedsAttentionState extends State<NeedsAttention> {
                     Dismissible(
                       key: ValueKey('att-${cards[i].$1}'),
                       direction: DismissDirection.endToStart,
-                      onDismissed: (_) => setState(() => closed.add(cards[i].$1)),
+                      onDismissed: (_) =>
+                          setState(() => closed.add(cards[i].$1)),
                       background: Container(
                         alignment: Alignment.centerRight,
                         padding: const EdgeInsets.only(right: 12),
@@ -189,18 +206,28 @@ class _NeedsAttentionState extends State<NeedsAttention> {
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           child: Row(
                             children: [
-                              TintIcon(icon: cards[i].$2, color: cards[i].$3, size: 38),
+                              TintIcon(
+                                  icon: cards[i].$2,
+                                  color: cards[i].$3,
+                                  size: 38),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(cards[i].$4, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                                    Text(cards[i].$5, style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    Text(cards[i].$4,
+                                        style: context.tt.titleSmall,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis),
+                                    Text(cards[i].$5,
+                                        style: context.tt.bodySmall,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis),
                                   ],
                                 ),
                               ),
-                              Icon(Icons.chevron_right_rounded, color: p.textMuted, size: 20),
+                              Icon(Icons.chevron_right_rounded,
+                                  color: p.textMuted, size: 20),
                             ],
                           ),
                         ),

@@ -122,7 +122,6 @@ class _GatePassPageState extends State<GatePassPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Gate pass',
-      subtitle: 'Permission to step out during work hours',
       actions: [FilterAction(count: _dates.count, onTap: _openFilters)],
       floatingActionButton: GradientFab(label: 'New pass', icon: Icons.exit_to_app_rounded, onPressed: _new),
       child: ApiLoader<GatePassList>(

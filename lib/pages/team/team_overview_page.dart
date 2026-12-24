@@ -37,7 +37,6 @@ class _MyTeamPageState extends State<MyTeamPage> {
     final p = context.pal;
     return PageScaffold(
       title: 'My team',
-      subtitle: 'People who report to you',
       child: ApiLoader<TeamData>(
         loader: () => TeamService.instance.myTeam(),
         builder: (context, data, refresh) {

@@ -48,7 +48,6 @@ class _SignInActivityPageState extends State<SignInActivityPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Activity log',
-      subtitle: 'Sign-ins and changes to your account',
       actions: [FilterAction(count: _filter.count, onTap: _openFilter)],
       child: ApiLoader<List<SignInEvent>>(
         loader: () => ActivityService.instance.recent(),

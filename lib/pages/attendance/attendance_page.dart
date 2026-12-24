@@ -6,6 +6,7 @@ import 'package:geolocator/geolocator.dart';
 import '../../core/navigation.dart';
 import '../../core/network/api_service.dart';
 import '../../core/permissions/permission_service.dart';
+import '../../core/plan_access.dart';
 import '../../core/theme/app_theme.dart';
 import '../../models/attendance_model.dart';
 import '../../services/attendance_service.dart';
@@ -47,23 +48,27 @@ class _AttendancePageState extends State<AttendancePage> {
 
   @override
   Widget build(BuildContext context) {
+    // Batch 59: in manual mode HR enters attendance, so there is no Punch tab.
+    final canPunch = AttendanceMode.canPunch;
+    final labels = [if (canPunch) 'Punch', 'History', 'Corrections'];
+    final tab = _tab.clamp(0, labels.length - 1);
+    final onCorrections = labels[tab] == 'Corrections';
     return PageScaffold(
       isTab: true,
       title: 'Attendance',
-      subtitle: 'Punch, history and corrections',
-      floatingActionButton: _tab == 2
+      floatingActionButton: onCorrections
           ? GradientFab(
-          label: 'New request',
-          icon: Icons.add_rounded,
-          onPressed: _newCorrection)
+              label: 'New request',
+              icon: Icons.add_rounded,
+              onPressed: _newCorrection)
           : null,
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
             child: SegmentTabs(
-              labels: const ['Punch', 'History', 'Corrections'],
-              index: _tab,
+              labels: labels,
+              index: tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
           ),
@@ -71,10 +76,10 @@ class _AttendancePageState extends State<AttendancePage> {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 250),
               child: KeyedSubtree(
-                key: ValueKey('$_tab$_epoch'),
-                child: switch (_tab) {
-                  0 => PunchTab(punchSheet: (_) => const _PunchSheet()),
-                  1 => const HistoryTab(onCorrect: showCorrectionSheet),
+                key: ValueKey('${labels[tab]}$_epoch'),
+                child: switch (labels[tab]) {
+                  'Punch' => PunchTab(punchSheet: (_) => const _PunchSheet()),
+                  'History' => const HistoryTab(onCorrect: showCorrectionSheet),
                   _ => const CorrectionsTab(),
                 },
               ),
@@ -127,8 +132,10 @@ class _PunchSheetState extends State<_PunchSheet> {
         throw const LocationException(
             'Location services are turned off. Please enable them and try again.');
       }
-      if (!await PermissionService.instance.ensure(context, AppPermission.location)) {
-        throw const LocationException('Location is needed to punch. Allow it and try again.');
+      if (!await PermissionService.instance
+          .ensure(context, AppPermission.location)) {
+        throw const LocationException(
+            'Location is needed to punch. Allow it and try again.');
       }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied)
@@ -197,18 +204,23 @@ class _PunchSheetState extends State<_PunchSheet> {
     });
   }
 
+  /// Batch 59: the company may not need a selfie or a location.
+  bool get _needPhoto => AttendanceMode.photoRequired;
+  bool get _needLocation => AttendanceMode.locationRequired;
+
   Future<void> _submit() async {
     final pos = _pos;
     final selfie = _selfie;
-    if (pos == null || selfie == null) return;
+    if ((pos == null && _needLocation) || (selfie == null && _needPhoto))
+      return;
     setState(() {
       _busy = true;
       _result = null;
     });
     final r = await _service.punch(
-      latitude: pos.latitude,
-      longitude: pos.longitude,
-      accuracy: pos.accuracy,
+      latitude: pos?.latitude,
+      longitude: pos?.longitude,
+      accuracy: pos?.accuracy,
       selfiePath: selfie,
     );
     if (!mounted) return;
@@ -226,15 +238,18 @@ class _PunchSheetState extends State<_PunchSheet> {
   @override
   Widget build(BuildContext context) {
     final p = context.pal;
-    final ready = _pos != null && _selfie != null;
+    final ready = (_pos != null || !_needLocation) &&
+        (_selfie != null || !_needPhoto) &&
+        !(_locating && _needLocation);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         _locationTile(context),
         const SizedBox(height: 12),
-        _selfieTile(context),
-        if (_selfie != null) ...[
+        // No selfie needed: the camera step is left out.
+        if (_needPhoto) _selfieTile(context),
+        if (_selfie != null && _needPhoto) ...[
           const SizedBox(height: 12),
           SoftButton(
             label: _faceBusy ? 'Checking…' : 'Check face match (optional)',
@@ -261,7 +276,11 @@ class _PunchSheetState extends State<_PunchSheet> {
           Padding(
             padding: const EdgeInsets.only(top: 10),
             child: Text(
-              'Wait for your location and take a selfie to continue.',
+              _needPhoto && _needLocation
+                  ? 'Wait for your location and take a selfie to continue.'
+                  : _needPhoto
+                      ? 'Take a selfie to continue.'
+                      : 'Wait for your location to continue.',
               textAlign: TextAlign.center,
               style: context.tt.bodySmall!.copyWith(color: p.textMuted),
             ),
@@ -287,7 +306,14 @@ class _PunchSheetState extends State<_PunchSheet> {
       leading = Icon(Icons.my_location_rounded, color: p.success);
       title = 'Location captured';
       sub =
-      '${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}  ·  ±${pos.accuracy.toStringAsFixed(0)} m';
+          '${pos.latitude.toStringAsFixed(5)}, ${pos.longitude.toStringAsFixed(5)}  ·  ±${pos.accuracy.toStringAsFixed(0)} m';
+      action =
+          AppIconButton(icon: Icons.refresh_rounded, size: 38, onTap: _locate);
+    } else if (!_needLocation) {
+      // Optional at this company: a missing location does not block the punch.
+      leading = Icon(Icons.location_off_rounded, color: p.textMuted);
+      title = 'Location not captured';
+      sub = 'Optional at your company. You can punch without it.';
       action =
           AppIconButton(icon: Icons.refresh_rounded, size: 38, onTap: _locate);
     } else {
@@ -371,7 +397,8 @@ class _PunchSheetState extends State<_PunchSheet> {
 }
 
 /// Opens the correction form. Returns the backend success message, or null.
-Future<String?> showCorrectionSheet(BuildContext context, {AttendanceRecord? record, DateTime? missedDate}) {
+Future<String?> showCorrectionSheet(BuildContext context,
+    {AttendanceRecord? record, DateTime? missedDate}) {
   return showAppSheet<String>(
     context,
     title: 'Request correction',
@@ -429,7 +456,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
   /// A missed day only makes sense for a day without any punch.
   bool get _canMissed =>
       widget.record == null ||
-          (widget.record!.checkIn == null && widget.record!.checkOut == null);
+      (widget.record!.checkIn == null && widget.record!.checkOut == null);
 
   @override
   void initState() {
@@ -476,7 +503,8 @@ class _CorrectionFormState extends State<_CorrectionForm> {
     if (dt.isAfter(DateTime.now())) return 'This time is in the future.';
     final days = _allowedDays(rec);
     final d = _dayOnly(dt);
-    if (days != null && (d.isBefore(days.$1) || d.isAfter(days.$2))) return _daysHint(rec);
+    if (days != null && (d.isBefore(days.$1) || d.isAfter(days.$2)))
+      return _daysHint(rec);
     if (rec == null) return null;
     final cin = rec.checkIn?.toLocal(), cout = rec.checkOut?.toLocal();
     if (_field == 'CHECK_IN' && cout != null && !dt.isBefore(cout)) {
@@ -529,7 +557,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       if (night == true) {
         final next = first.add(const Duration(days: 1));
         if (next.isAfter(last)) last = next;
-      } else if (night == null && start == null && end == null && last == first) {
+      } else if (night == null &&
+          start == null &&
+          end == null &&
+          last == first) {
         // No shift times to go by: allow the next day so overnight work is not blocked.
         last = first.add(const Duration(days: 1));
       }
@@ -570,15 +601,19 @@ class _CorrectionFormState extends State<_CorrectionForm> {
         cout != null &&
         _dayOnly(cout).isAfter(DateTime(day.year, day.month, day.day + 1))) {
       _fieldErrors['out'] =
-      'Check out can be at most the next day (overnight shift).';
+          'Check out can be at most the next day (overnight shift).';
     }
     if (cout != null && cout.isAfter(DateTime.now())) {
       _fieldErrors['out'] = 'Check out cannot be in the future.';
     }
     final problem = day == null ? null : _ctx?.missedDayProblem(day);
     if (problem != null) _fieldErrors['date'] = problem;
-    if (day != null && cout != null && _overnight(day) == false && _dayOnly(cout) != day) {
-      _fieldErrors['out'] = 'Your shift ends the same day, so check out must be on ${Fmt.date(day)}.';
+    if (day != null &&
+        cout != null &&
+        _overnight(day) == false &&
+        _dayOnly(cout) != day) {
+      _fieldErrors['out'] =
+          'Your shift ends the same day, so check out must be on ${Fmt.date(day)}.';
     }
     if (_reason.text.trim().isEmpty)
       _fieldErrors['reason'] = 'Please explain what went wrong';
@@ -613,12 +648,17 @@ class _CorrectionFormState extends State<_CorrectionForm> {
     final ctx = _ctx;
     final night = day == null ? null : _overnight(day);
     // Check out: the same day, or the next day for an overnight shift (or when the shift is unknown).
-    var lastOut = day == null ? today : (night == false ? day : DateTime(day.year, day.month, day.day + 1));
+    var lastOut = day == null
+        ? today
+        : (night == false ? day : DateTime(day.year, day.month, day.day + 1));
     if (lastOut.isAfter(today)) lastOut = today;
-    final problem = day == null || ctx == null ? null : ctx.missedDayProblem(day);
+    final problem =
+        day == null || ctx == null ? null : ctx.missedDayProblem(day);
     final yesterday = today.subtract(const Duration(days: 1));
     final anyDay = ctx == null ||
-        AttendanceRules.firstSelectable(yesterday, AttendanceRules.windowStart, yesterday, ctx.isMissable) != null;
+        AttendanceRules.firstSelectable(yesterday, AttendanceRules.windowStart,
+                yesterday, ctx.isMissable) !=
+            null;
     return [
       GlassCard(
         padding: const EdgeInsets.all(14),
@@ -664,7 +704,8 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       if (day == null)
         GlassCard(
           padding: const EdgeInsets.all(14),
-          child: Text('Choose the missed day first.', style: context.tt.bodyMedium),
+          child: Text('Choose the missed day first.',
+              style: context.tt.bodyMedium),
         )
       else if (problem == null) ...[
         DateTimeField(
@@ -677,8 +718,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           onChanged: (d) => setState(() {
             _newIn = d;
             _fieldErrors.remove('in');
-            if (d.isAfter(DateTime.now())) _fieldErrors['in'] = 'This time is in the future.';
-            if (_newOut != null && !_newOut!.isAfter(d)) _fieldErrors['out'] = 'Check out must be later than check in.';
+            if (d.isAfter(DateTime.now()))
+              _fieldErrors['in'] = 'This time is in the future.';
+            if (_newOut != null && !_newOut!.isAfter(d))
+              _fieldErrors['out'] = 'Check out must be later than check in.';
           }),
         ),
         const SizedBox(height: 14),
@@ -686,7 +729,9 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           label: 'Check out',
           value: _newOut,
           errorText: _fieldErrors['out'],
-          helperText: lastOut.isAfter(day) ? 'Can be ${Fmt.date(day)} or ${Fmt.date(lastOut)} (overnight shift).' : null,
+          helperText: lastOut.isAfter(day)
+              ? 'Can be ${Fmt.date(day)} or ${Fmt.date(lastOut)} (overnight shift).'
+              : null,
           firstDate: day,
           lastDate: lastOut,
           initialPickerDate: day,
@@ -727,7 +772,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
     }
     if (_reason.text.trim().isEmpty)
       _fieldErrors['reason'] = 'Please explain what went wrong';
-    if (_fieldErrors.isNotEmpty || rec == null || newValue == null || _blocked) {
+    if (_fieldErrors.isNotEmpty ||
+        rec == null ||
+        newValue == null ||
+        _blocked) {
       setState(() {});
       return;
     }
@@ -794,10 +842,11 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                     padding: const EdgeInsets.only(bottom: 14),
                     child: ApiBanner.result(r));
               final sorted = [
-                ...r.data!.where((a) => a.workDate == null || AttendanceRules.inWindow(a.workDate!.toLocal())),
-              ]..sort((a, b) =>
-                  (b.workDate ?? DateTime(2000))
-                      .compareTo(a.workDate ?? DateTime(2000)));
+                ...r.data!.where((a) =>
+                    a.workDate == null ||
+                    AttendanceRules.inWindow(a.workDate!.toLocal())),
+              ]..sort((a, b) => (b.workDate ?? DateTime(2000))
+                  .compareTo(a.workDate ?? DateTime(2000)));
               return Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: PickerField<int>(
@@ -860,7 +909,10 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                 PickerOption(
                   value: o.$1,
                   label: o.$2,
-                  subtitle: rec != null && (_ctx?.isPending(rec.id, o.$1) ?? false) ? 'Already requested, waiting for review' : null,
+                  subtitle:
+                      rec != null && (_ctx?.isPending(rec.id, o.$1) ?? false)
+                          ? 'Already requested, waiting for review'
+                          : null,
                 ),
             ],
             onChanged: (v) => setState(() {
@@ -882,7 +934,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                   PickerOption(
                       value: pu.id,
                       label:
-                      '${pu.isCheckIn ? 'Check in' : 'Check out'} · ${Fmt.time(pu.punchedAt)}'),
+                          '${pu.isCheckIn ? 'Check in' : 'Check out'} · ${Fmt.time(pu.punchedAt)}'),
               ],
               onChanged: (v) => setState(() => _punchId = v),
             ),
@@ -982,7 +1034,9 @@ class _LockNote extends StatelessWidget {
     final p = context.pal;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: p.warning.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(AppRadius.md)),
+      decoration: BoxDecoration(
+          color: p.warning.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(AppRadius.md)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

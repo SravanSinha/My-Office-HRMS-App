@@ -29,7 +29,6 @@ class _SurveysPageState extends State<SurveysPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Polls and surveys',
-      subtitle: 'Have your say',
       tabs: SegmentTabs(labels: const ['Open', 'Closed'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
       child: ApiLoader<List<Survey>>(
         reloadKey: '$_tab-$_epoch',

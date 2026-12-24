@@ -94,7 +94,6 @@ class _LeavePageState extends State<LeavePage> {
     return PageScaffold(
       isTab: true,
       title: 'Leave',
-      subtitle: 'Balances and applications',
       floatingActionButton: compOffTab
           ? GradientFab(label: 'Request', icon: Icons.more_time_rounded, onPressed: _requestCompOff)
           : GradientFab(label: 'Apply', icon: Icons.add_rounded, onPressed: _apply),
@@ -331,15 +330,20 @@ class _ApplicationsTabState extends State<_ApplicationsTab> {
 
         return Column(
           children: [
-            FilterChipsRow<String>(options: _filters, selected: _status, onSelected: (v) => setState(() => _status = v)),
-            if (yearList.length > 1) ...[
-              const SizedBox(height: 8),
-              FilterChipsRow<int>(
-                options: [for (final y in yearList) PickerOption(value: y, label: '$y')],
-                selected: year ?? yearList.first,
-                onSelected: (v) => setState(() => _year = v),
-              ),
-            ],
+            FilterChipsRow<String>(
+              options: _filters,
+              selected: _status,
+              onSelected: (v) => setState(() => _status = v),
+              trailing: yearList.length > 1
+                  ? FilterDropdown<int>(
+                      title: 'Year',
+                      options: [for (final y in yearList) PickerOption(value: y, label: '$y')],
+                      selected: year ?? yearList.first,
+                      onSelected: (v) => setState(() => _year = v),
+                      allValue: yearList.first,
+                    )
+                  : null,
+            ),
             const SizedBox(height: 10),
             Expanded(
               child: RefreshIndicator(

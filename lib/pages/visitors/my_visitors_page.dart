@@ -36,7 +36,6 @@ class _MyVisitorsPageState extends State<MyVisitorsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My visitors',
-      subtitle: 'Visitors you are hosting',
       child: Column(
         children: [
           FilterChipsRow<String>(

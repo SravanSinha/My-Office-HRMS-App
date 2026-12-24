@@ -67,12 +67,15 @@ abstract class JsonModel {
   final Map<String, dynamic> raw;
 
   String? str(String key) => Json.str(raw[key]);
-  String text(String key, [String fallback = '']) => Json.str(raw[key]) ?? fallback;
+  String text(String key, [String fallback = '']) =>
+      Json.str(raw[key]) ?? fallback;
   int? intOrNull(String key) => Json.intOf(raw[key]);
   int intOr(String key, [int fallback = 0]) => Json.intOf(raw[key]) ?? fallback;
   double? dblOrNull(String key) => Json.dblOf(raw[key]);
-  double dbl(String key, [double fallback = 0]) => Json.dblOf(raw[key]) ?? fallback;
-  bool flag(String key, [bool fallback = false]) => Json.boolOf(raw[key], fallback);
+  double dbl(String key, [double fallback = 0]) =>
+      Json.dblOf(raw[key]) ?? fallback;
+  bool flag(String key, [bool fallback = false]) =>
+      Json.boolOf(raw[key], fallback);
   DateTime? date(String key) => Json.date(raw[key]);
   Map<String, dynamic> obj(String key) => Json.map(raw[key]);
   List<dynamic> arr(String key) => Json.list(raw[key]);
@@ -87,7 +90,8 @@ class UploadFile {
 
 /// A binary file returned by the server (e.g. a payslip PDF).
 class DownloadedFile {
-  const DownloadedFile({required this.bytes, required this.fileName, required this.contentType});
+  const DownloadedFile(
+      {required this.bytes, required this.fileName, required this.contentType});
   final List<int> bytes;
   final String fileName;
   final String contentType;
@@ -197,7 +201,8 @@ class ApiService {
 
   /// Tests only: answer requests from a fake adapter instead of the network.
   @visibleForTesting
-  set testAdapter(HttpClientAdapter adapter) => _dio.httpClientAdapter = adapter;
+  set testAdapter(HttpClientAdapter adapter) =>
+      _dio.httpClientAdapter = adapter;
 
   late final Dio _dio;
 
@@ -231,14 +236,25 @@ class ApiService {
 
   /// POST [path] with a JSON [body] and expect a binary file back (a PDF).
   /// A JSON error body is turned into a normal failure with the backend message.
-  Future<ApiResult<DownloadedFile>> postFile(String path, {Map<String, dynamic>? body}) {
+  Future<ApiResult<DownloadedFile>> postFile(String path,
+      {Map<String, dynamic>? body}) {
     return _withRefresh<DownloadedFile>(path, () => _sendFile(path, body));
   }
 
   /// Runs [send]; on a 401 refreshes the tokens once and retries once.
-  Future<ApiResult<T>> _withRefresh<T>(String path, Future<ApiResult<T>> Function() send) async {
+  Future<ApiResult<T>> _withRefresh<T>(
+      String path, Future<ApiResult<T>> Function() send) async {
     final usedToken = accessToken;
     var result = await send();
+    // Batch 57: signed out by the server (idle too long, or "sign out
+    // everywhere"). Refreshing cannot help: back to sign-in with its message.
+    if (result.statusCode == 401 &&
+        !_isPublic(path) &&
+        accessToken != null &&
+        isSignedOutByServer(result.rawData)) {
+      _expire(result.message);
+      return result;
+    }
     if (result.statusCode == 401 && !_isPublic(path) && accessToken != null) {
       // Another request may already have refreshed while this one was in
       // flight: then just retry with the new token instead of refreshing again
@@ -263,20 +279,50 @@ class ApiService {
     }
     // Company suspended or closed: every company call answers 403 with
     // data.organization_status. Sign out with the server's message.
-    if (result.statusCode == 403 && !_isPublic(path) && accessToken != null && isOrganizationBlocked(result.rawData)) {
+    if (result.statusCode == 403 &&
+        !_isPublic(path) &&
+        accessToken != null &&
+        isOrganizationBlocked(result.rawData)) {
       _expire(result.message);
+    }
+    // Batch 54: a module left the plan while the app was open: reload the
+    // profile so its screens disappear. The page shows the message as usual.
+    if (result.statusCode == 403 &&
+        !_isPublic(path) &&
+        isModuleRefused(result.rawData)) {
+      onModuleRefused?.call();
     }
     return result;
   }
 
-  Future<ApiResult<DownloadedFile>> _sendFile(String path, Map<String, dynamic>? body) async {
+  /// Called when the server answers 403 MODULE_NOT_IN_PLAN / MODULE_NOT_AVAILABLE.
+  void Function()? onModuleRefused;
+
+  /// The data.reason of an error envelope, upper case ('' when none).
+  static String reasonOf(dynamic raw) =>
+      raw is Map ? (Json.str(raw['reason']) ?? '').toUpperCase() : '';
+
+  static bool isSignedOutByServer(dynamic raw) =>
+      const {'IDLE_TIMEOUT', 'SIGNED_OUT'}.contains(reasonOf(raw));
+
+  static bool isModuleRefused(dynamic raw) => const {
+        'MODULE_NOT_IN_PLAN',
+        'MODULE_NOT_AVAILABLE'
+      }.contains(reasonOf(raw));
+
+  Future<ApiResult<DownloadedFile>> _sendFile(
+      String path, Map<String, dynamic>? body) async {
     try {
-      final headers = <String, dynamic>{'Accept': 'application/pdf, application/json'};
+      final headers = <String, dynamic>{
+        'Accept': 'application/pdf, application/json'
+      };
       if (!_isPublic(path) && accessToken != null) {
         headers['Authorization'] = 'Bearer $accessToken';
       }
       final map = <String, dynamic>{...?body};
-      if (organizationId != null && !path.startsWith('accounts/') && !map.containsKey('organization_id')) {
+      if (organizationId != null &&
+          !path.startsWith('accounts/') &&
+          !map.containsKey('organization_id')) {
         map['organization_id'] = organizationId;
       }
       final res = await _dio.post<List<int>>(
@@ -290,15 +336,24 @@ class ApiService {
       );
       final code = res.statusCode ?? 0;
       final bytes = res.data ?? const <int>[];
-      final type = (res.headers.value(Headers.contentTypeHeader) ?? '').toLowerCase();
-      final looksPdf = bytes.length > 4 && bytes[0] == 0x25 && bytes[1] == 0x50 && bytes[2] == 0x44 && bytes[3] == 0x46;
+      final type =
+          (res.headers.value(Headers.contentTypeHeader) ?? '').toLowerCase();
+      final looksPdf = bytes.length > 4 &&
+          bytes[0] == 0x25 &&
+          bytes[1] == 0x50 &&
+          bytes[2] == 0x44 &&
+          bytes[3] == 0x46;
       if (code >= 200 && code < 300 && (type.contains('pdf') || looksPdf)) {
-        final name = _fileNameFrom(res.headers.value('content-disposition')) ?? 'Payslip.pdf';
+        final name = _fileNameFrom(res.headers.value('content-disposition')) ??
+            'Payslip.pdf';
         return ApiResult<DownloadedFile>(
           ok: true,
           statusCode: code,
           message: 'Done.',
-          data: DownloadedFile(bytes: bytes, fileName: name, contentType: type.isEmpty ? 'application/pdf' : type),
+          data: DownloadedFile(
+              bytes: bytes,
+              fileName: name,
+              contentType: type.isEmpty ? 'application/pdf' : type),
         );
       }
       // Not a file: the server sent the normal JSON envelope (usually an error).
@@ -306,11 +361,15 @@ class ApiService {
         final decoded = jsonDecode(utf8.decode(bytes, allowMalformed: true));
         if (decoded is Map) {
           final m = Map<String, dynamic>.from(decoded);
-          final ok = code >= 200 && code < 300 && (m['status'] is bool ? m['status'] as bool : true);
+          final ok = code >= 200 &&
+              code < 300 &&
+              (m['status'] is bool ? m['status'] as bool : true);
           return ApiResult<DownloadedFile>(
             ok: false,
             statusCode: code,
-            message: ok ? 'The server did not send a PDF.' : _messageOf(m, code, false),
+            message: ok
+                ? 'The server did not send a PDF.'
+                : _messageOf(m, code, false),
             rawData: m['data'],
             errors: Json.map(m['errors']),
           );
@@ -319,11 +378,14 @@ class ApiService {
       return ApiResult<DownloadedFile>(
         ok: false,
         statusCode: code,
-        message: code >= 500 ? 'The server ran into a problem. Please try again.' : 'Unexpected response from the server.',
+        message: code >= 500
+            ? 'The server ran into a problem. Please try again.'
+            : 'Unexpected response from the server.',
       );
     } on DioException catch (e) {
       final r = _fromDioError(e);
-      return ApiResult<DownloadedFile>(ok: false, statusCode: r.statusCode, message: r.message);
+      return ApiResult<DownloadedFile>(
+          ok: false, statusCode: r.statusCode, message: r.message);
     } catch (_) {
       return ApiResult.failure('Something went wrong. Please try again.');
     }
@@ -332,9 +394,12 @@ class ApiService {
   /// File name from a Content-Disposition header (`filename="x.pdf"`).
   String? _fileNameFrom(String? header) {
     if (header == null) return null;
-    final star = RegExp(r"filename\*\s*=\s*[^']*'[^']*'([^;]+)", caseSensitive: false).firstMatch(header);
+    final star =
+        RegExp(r"filename\*\s*=\s*[^']*'[^']*'([^;]+)", caseSensitive: false)
+            .firstMatch(header);
     if (star != null) return Uri.decodeComponent(star.group(1)!.trim());
-    final plain = RegExp(r'filename\s*=\s*"?([^";]+)"?', caseSensitive: false).firstMatch(header);
+    final plain = RegExp(r'filename\s*=\s*"?([^";]+)"?', caseSensitive: false)
+        .firstMatch(header);
     final name = plain?.group(1)?.trim();
     return name == null || name.isEmpty ? null : name;
   }
@@ -363,7 +428,8 @@ class ApiService {
         for (final f in files) {
           final name = f.path.split(RegExp(r'[\\/]')).last;
           form.files.add(
-            MapEntry(f.field, await MultipartFile.fromFile(f.path, filename: name)),
+            MapEntry(
+                f.field, await MultipartFile.fromFile(f.path, filename: name)),
           );
         }
         payload = form;
@@ -426,7 +492,9 @@ class ApiService {
     final errors = Json.map(m['errors']);
     if (errors.isNotEmpty) {
       final first = errors.values.first;
-      return first is List && first.isNotEmpty ? first.first.toString() : first.toString();
+      return first is List && first.isNotEmpty
+          ? first.first.toString()
+          : first.toString();
     }
     return 'Request failed (HTTP $code).';
   }
@@ -436,9 +504,11 @@ class ApiService {
       case DioExceptionType.connectionTimeout:
       case DioExceptionType.sendTimeout:
       case DioExceptionType.receiveTimeout:
-        return ApiResult.failure('The server took too long to respond. Please try again.');
+        return ApiResult.failure(
+            'The server took too long to respond. Please try again.');
       default:
-        return ApiResult.failure('Unable to reach the server. Please check your internet connection.');
+        return ApiResult.failure(
+            'Unable to reach the server. Please check your internet connection.');
     }
   }
 
@@ -452,7 +522,8 @@ class ApiService {
     if (token == null || token.isEmpty) {
       return Future.value(const _RefreshOutcome(_RefreshKind.rejected, null));
     }
-    return _refreshInFlight ??= _doRefresh(token).whenComplete(() => _refreshInFlight = null);
+    return _refreshInFlight ??=
+        _doRefresh(token).whenComplete(() => _refreshInFlight = null);
   }
 
   /// POST accounts/refresh-token/ with {"refresh": ...}. Both tokens in the
@@ -469,7 +540,8 @@ class ApiService {
       if (code >= 200 && code < 300) {
         final inner = Json.map(root['data']);
         final access = Json.str(inner['access']) ?? Json.str(root['access']);
-        final newRefresh = Json.str(inner['refresh']) ?? Json.str(root['refresh']);
+        final newRefresh =
+            Json.str(inner['refresh']) ?? Json.str(root['refresh']);
         if (access != null) {
           accessToken = access;
           if (newRefresh != null) refreshToken = newRefresh;
@@ -480,11 +552,13 @@ class ApiService {
       }
       if (code == 400 || code == 401 || code == 403) {
         // Invalid, expired or already-rotated refresh token, or inactive user.
-        return _RefreshOutcome(_RefreshKind.rejected, Json.str(root['message']));
+        return _RefreshOutcome(
+            _RefreshKind.rejected, Json.str(root['message']));
       }
       return const _RefreshOutcome(_RefreshKind.unreachable, null); // 5xx etc.
     } catch (_) {
-      return const _RefreshOutcome(_RefreshKind.unreachable, null); // offline / timeout
+      return const _RefreshOutcome(
+          _RefreshKind.unreachable, null); // offline / timeout
     }
   }
 

@@ -91,7 +91,6 @@ class _TaxPageState extends State<TaxPage> {
     final now = currentTaxYearStart();
     return PageScaffold(
       title: 'Income tax',
-      subtitle: 'Regime, declarations and TDS',
       child: Column(
         children: [
           FilterChipsRow<int>(

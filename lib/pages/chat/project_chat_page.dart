@@ -256,7 +256,6 @@ class _ProjectChatPageState extends State<ProjectChatPage> with WidgetsBindingOb
   Widget build(BuildContext context) {
     return PageScaffold(
       title: widget.projectName,
-      subtitle: 'Project chat',
       child: Column(
         children: [
           Expanded(child: _body(context)),

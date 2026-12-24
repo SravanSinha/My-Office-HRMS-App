@@ -85,7 +85,6 @@ class _ExitPageState extends State<ExitPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Resignation',
-      subtitle: 'Your exit and settlement',
       child: ApiLoader<ExitStatusData>(
         reloadKey: _epoch,
         loader: () => ExitService.instance.status(),

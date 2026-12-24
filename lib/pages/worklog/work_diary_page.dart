@@ -265,7 +265,6 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
     final filtering = _filter.count > 0;
     return PageScaffold(
       title: 'Work diary',
-      subtitle: 'Log what you worked on each day',
       actions: [
         FilterAction(count: _filter.count, onTap: _openFilter),
       ],
@@ -1050,7 +1049,6 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
       },
       child: PageScaffold(
         title: 'Work entry',
-        subtitle: 'Details and history',
         child: ApiLoader<WorkEntryDetail>(
           reloadKey: _epoch,
           loader: () => WorklogService.instance.detail(widget.entryId),

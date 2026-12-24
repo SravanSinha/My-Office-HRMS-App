@@ -104,9 +104,8 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: widget.isTab ? 'Inbox' : 'Announcements',
-      subtitle: widget.isTab ? null : 'News from your organization',
       isTab: widget.isTab,
-      bottom: widget.headerBottom,
+      tabs: widget.headerBottom,
       child: Column(
         children: [
           FilterChipsRow<String>(

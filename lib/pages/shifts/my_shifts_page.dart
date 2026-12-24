@@ -23,7 +23,6 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'My shifts',
-      subtitle: 'Timings and grace periods',
       actions: [
         AppIconButton(
           icon: Icons.swap_horiz_rounded,

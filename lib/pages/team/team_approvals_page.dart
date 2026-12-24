@@ -6,6 +6,7 @@ import '../../widgets/form_widgets.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
+import '../../models/attendance_model.dart';
 import '../../models/team_model.dart';
 import '../../services/team_service.dart';
 
@@ -23,8 +24,10 @@ const Map<String, (String, IconData)> teamFlows = {
   'BONUS': ('Bonus payout', Icons.card_giftcard_rounded),
 };
 
-String flowLabel(String module) => teamFlows[module]?.$1 ?? Fmt.humanize(module);
-IconData flowIcon(String module) => teamFlows[module]?.$2 ?? Icons.approval_rounded;
+String flowLabel(String module) =>
+    teamFlows[module]?.$1 ?? Fmt.humanize(module);
+IconData flowIcon(String module) =>
+    teamFlows[module]?.$2 ?? Icons.approval_rounded;
 
 // =============================================================================
 // Team approvals
@@ -72,13 +75,15 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
       note = n;
     }
     setState(() => _busyKey = _key(item));
-    final r = await TeamService.instance.review(item, approve: approve, note: note);
+    final r =
+        await TeamService.instance.review(item, approve: approve, note: note);
     if (!mounted) return;
     setState(() => _busyKey = null);
     showAppSnack(context, r.message, error: !r.ok);
     if (r.ok) {
       DataRefresh.instance.bump();
-      setState(() => _epoch++); // with two levels the item leaves the list after my step
+      setState(() =>
+          _epoch++); // with two levels the item leaves the list after my step
     }
   }
 
@@ -86,9 +91,8 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: widget.isTab ? 'Inbox' : 'Team approvals',
-      subtitle: widget.isTab ? null : 'Requests waiting for you',
       isTab: widget.isTab,
-      bottom: widget.headerBottom,
+      tabs: widget.headerBottom,
       actions: [
         AppIconButton(
           icon: Icons.history_rounded,
@@ -102,8 +106,11 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
         loader: () => TeamService.instance.pendingItems(),
         builder: (context, data, refresh) {
           final modules = data.counts.keys.toList();
-          final selected = _module == 'ALL' || modules.contains(_module) ? _module : 'ALL';
-          final shown = data.items.where((i) => selected == 'ALL' || i.module == selected).toList();
+          final selected =
+              _module == 'ALL' || modules.contains(_module) ? _module : 'ALL';
+          final shown = data.items
+              .where((i) => selected == 'ALL' || i.module == selected)
+              .toList();
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(0, 4, 0, 40),
@@ -112,7 +119,10 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
                 FilterChipsRow<String>(
                   options: [
                     PickerOption(value: 'ALL', label: 'All (${data.total})'),
-                    for (final m in modules) PickerOption(value: m, label: '${flowLabel(m)} (${data.counts[m]})'),
+                    for (final m in modules)
+                      PickerOption(
+                          value: m,
+                          label: '${flowLabel(m)} (${data.counts[m]})'),
                   ],
                   selected: selected,
                   onSelected: (v) => setState(() => _module = v),
@@ -125,14 +135,16 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
                         child: EmptyState(
                           icon: Icons.task_alt_rounded,
                           title: 'All caught up',
-                          message: 'No requests from your team are waiting for you.',
+                          message:
+                              'No requests from your team are waiting for you.',
                         ),
                       )
                     : Column(
                         children: [
                           for (var i = 0; i < shown.length; i++)
                             FadeSlideIn(
-                              delay: Duration(milliseconds: 40 * (i > 6 ? 6 : i)),
+                              delay:
+                                  Duration(milliseconds: 40 * (i > 6 ? 6 : i)),
                               child: Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
                                 child: _ApprovalCard(
@@ -155,7 +167,11 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
 }
 
 class _ApprovalCard extends StatelessWidget {
-  const _ApprovalCard({required this.item, required this.busy, required this.onApprove, required this.onReject});
+  const _ApprovalCard(
+      {required this.item,
+      required this.busy,
+      required this.onApprove,
+      required this.onReject});
   final TeamApprovalItem item;
   final bool busy;
   final VoidCallback onApprove;
@@ -177,9 +193,16 @@ class _ApprovalCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.employeeName, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(item.employeeName,
+                        style: context.tt.titleSmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
                     Text(
-                      [item.employeeCode, if (item.submittedAt != null) 'Sent ${Fmt.dateTime(item.submittedAt)}'].where((e) => e.isNotEmpty).join(' · '),
+                      [
+                        item.employeeCode,
+                        if (item.submittedAt != null)
+                          'Sent ${Fmt.dateTime(item.submittedAt)}'
+                      ].where((e) => e.isNotEmpty).join(' · '),
                       style: context.tt.bodySmall,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -188,14 +211,19 @@ class _ApprovalCard extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(color: p.primary.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: BoxDecoration(
+                    color: p.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(20)),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(flowIcon(item.module), size: 14, color: p.primary),
                     const SizedBox(width: 5),
-                    Text(flowLabel(item.module), style: context.tt.labelSmall!.copyWith(color: p.primary, fontWeight: FontWeight.w700)),
+                    Text(flowLabel(item.module),
+                        style: context.tt.labelSmall!.copyWith(
+                            color: p.primary, fontWeight: FontWeight.w700)),
                   ],
                 ),
               ),
@@ -206,9 +234,21 @@ class _ApprovalCard extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              Expanded(child: SoftButton(label: 'Reject', icon: Icons.close_rounded, danger: true, height: 46, onPressed: busy ? null : onReject)),
+              Expanded(
+                  child: SoftButton(
+                      label: 'Reject',
+                      icon: Icons.close_rounded,
+                      danger: true,
+                      height: 46,
+                      onPressed: busy ? null : onReject)),
               const SizedBox(width: 12),
-              Expanded(child: GradientButton(label: 'Approve', icon: Icons.check_rounded, height: 46, loading: busy, onPressed: busy ? null : onApprove)),
+              Expanded(
+                  child: GradientButton(
+                      label: 'Approve',
+                      icon: Icons.check_rounded,
+                      height: 46,
+                      loading: busy,
+                      onPressed: busy ? null : onApprove)),
             ],
           ),
         ],
@@ -244,27 +284,45 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
   Widget build(BuildContext context) {
     return PageScaffold(
       title: 'Team requests',
-      subtitle: 'What your team has asked for',
       child: _modules.isEmpty
           ? const EmptyState(
               icon: Icons.groups_rounded,
               title: 'Nothing to show',
-              message: 'You can see your team\'s requests once you may approve at least one type of request.',
+              message:
+                  'You can see your team\'s requests once you may approve at least one type of request.',
             )
           : Column(
               children: [
                 FilterChipsRow<String>(
-                  options: [for (final m in _modules) PickerOption(value: m, label: flowLabel(m))],
-                  selected: _module,
-                  onSelected: (v) => setState(() => _module = v),
-                ),
-                const SizedBox(height: 8),
-                FilterChipsRow<String>(options: _statuses, selected: _status, onSelected: (v) => setState(() => _status = v)),
+                    trailing: FilterDropdown<String>(
+                      title: 'Request type',
+                      options: [
+                        for (final m in _modules)
+                          PickerOption(value: m, label: flowLabel(m))
+                      ],
+                      selected: _module,
+                      onSelected: (v) => setState(() => _module = v),
+                    ),
+                    options: [
+                      ..._statuses,
+                      if (_module == 'GATEPASS')
+                        const PickerOption(
+                            value: 'AWAITING_ME', label: 'Waiting for me'),
+                    ],
+                    selected: _module != 'GATEPASS' && _status == 'AWAITING_ME'
+                        ? 'ALL'
+                        : _status,
+                    onSelected: (v) => setState(() => _status = v)),
                 const SizedBox(height: 10),
                 Expanded(
                   child: ApiLoader<List<Map<String, dynamic>>>(
                     reloadKey: '$_module-$_status',
-                    loader: () => TeamService.instance.history(_module, status: _status == 'ALL' ? null : _status),
+                    loader: () => TeamService.instance.history(_module,
+                        status: _status == 'ALL' ||
+                                (_status == 'AWAITING_ME' &&
+                                    _module != 'GATEPASS')
+                            ? null
+                            : _status),
                     builder: (context, rows, refresh) {
                       if (rows.isEmpty) {
                         return ListView(
@@ -272,7 +330,10 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
                           children: const [
                             SizedBox(
                               height: 320,
-                              child: EmptyState(icon: Icons.inbox_rounded, title: 'No requests', message: 'Nothing here for this filter.'),
+                              child: EmptyState(
+                                  icon: Icons.inbox_rounded,
+                                  title: 'No requests',
+                                  message: 'Nothing here for this filter.'),
                             ),
                           ],
                         );
@@ -284,7 +345,8 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
                           for (final r in rows)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
-                              child: _HistoryCard(module: _module, raw: r),
+                              child: _HistoryCard(
+                                  module: _module, raw: r, onReviewed: refresh),
                             ),
                         ],
                       );
@@ -299,16 +361,80 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
 
 /// A request of someone in the team. The rows of the eight lists differ, so
 /// the card reads the common keys and ignores what is missing.
-class _HistoryCard extends StatelessWidget {
-  const _HistoryCard({required this.module, required this.raw});
+class _HistoryCard extends StatefulWidget {
+  const _HistoryCard(
+      {required this.module, required this.raw, this.onReviewed});
   final String module;
   final Map<String, dynamic> raw;
+  final Future<void> Function()? onReviewed;
+
+  @override
+  State<_HistoryCard> createState() => _HistoryCardState();
+}
+
+class _HistoryCardState extends State<_HistoryCard> {
+  String get module => widget.module;
+  Map<String, dynamic> get raw => widget.raw;
+  bool _busy = false;
+
+  /// Batch 53: the server says I can act on this item at my step.
+  bool get _canReview =>
+      (module == 'GATEPASS' || module == 'WORKLOG') &&
+      Json.boolOf(Json.map(raw['actions'])['can_review'], false);
+
+  Future<void> _review(bool approve) async {
+    final worklog = module == 'WORKLOG';
+    String note = '';
+    if (approve) {
+      final ok = await showConfirmDialog(
+        context,
+        title:
+            worklog ? tr('Verify this entry?') : tr('Approve this gate pass?'),
+        message: _who,
+        confirmLabel: worklog ? tr('Verify') : tr('Approve'),
+      );
+      if (!ok || !mounted) return;
+    } else {
+      final n = await askNote(
+        context,
+        title:
+            worklog ? tr('Return this entry?') : tr('Reject this gate pass?'),
+        subtitle: _who,
+        label: tr('Reason (the employee will see it)'),
+        confirm: worklog ? tr('Return') : tr('Reject'),
+        destructive: true,
+        mustFill: true,
+      );
+      if (n == null || !mounted) return;
+      note = n;
+    }
+    setState(() => _busy = true);
+    final r = await TeamService.instance.reviewFromList(
+        module, Json.intOf(raw['id']) ?? 0,
+        approve: approve, note: note);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showAppSnack(context, r.message, error: !r.ok);
+    if (r.ok) {
+      DataRefresh.instance.bump();
+      await widget.onReviewed?.call();
+    }
+  }
+
+  String get _who => _s('employee_name') ?? _person(raw['employee']);
 
   String? _s(String key) => Json.str(raw[key]);
 
-  String _person(dynamic v) => v is Map ? (Json.str(v['name']) ?? Json.str(v['full_name']) ?? '') : (Json.str(v) ?? '');
+  String _person(dynamic v) => v is Map
+      ? (Json.str(v['name']) ?? Json.str(v['full_name']) ?? '')
+      : (Json.str(v) ?? '');
 
   DateTime? _d(String key) => Json.date(raw[key]);
+
+  static String _hm(String? v) {
+    final d = v == null ? null : DateTime.tryParse(v);
+    return d == null ? (v ?? '—') : Fmt.time(d.toLocal());
+  }
 
   String _range(String a, String b) {
     final x = _d(a), y = _d(b);
@@ -326,30 +452,58 @@ class _HistoryCard extends StatelessWidget {
     switch (module) {
       case 'LEAVE':
         title = _s('leave_type_name') ?? 'Leave';
-        detail = [_range('start_date', 'end_date'), if (_s('total_days') != null) '${_s('total_days')} day(s)'].where((e) => e.isNotEmpty).join(' · ');
+        detail = [
+          _range('start_date', 'end_date'),
+          if (_s('total_days') != null) '${_s('total_days')} day(s)'
+        ].where((e) => e.isNotEmpty).join(' · ');
       case 'ATTENDANCE_REQUEST':
-        title = Fmt.humanize(_s('field_name') ?? 'Correction');
-        detail = [if (_d('work_date') != null) Fmt.date(_d('work_date')), if (_s('new_value') != null) 'to ${_s('new_value')}'].join(' · ');
+        final pair = raw['_pair'];
+        if (pair is Map) {
+          final c = AttendanceCorrection(raw),
+              o = AttendanceCorrection(Json.map(pair));
+          title = tr('Missed day');
+          detail = [
+            if (_d('work_date') != null) Fmt.date(_d('work_date')),
+            '${tr('In')} ${_hm(c.newValue)} · ${tr('Out')} ${_hm(o.newValue)}',
+          ].join(' · ');
+        } else {
+          title = Fmt.humanize(_s('field_name') ?? 'Correction');
+          detail = [
+            if (_d('work_date') != null) Fmt.date(_d('work_date')),
+            if (_s('new_value') != null) 'to ${_s('new_value')}'
+          ].join(' · ');
+        }
       case 'SHIFT_SWAP':
         who = _person(raw['requester']);
         title = 'Swap with ${_person(raw['peer'])}';
         detail = Fmt.date(_d('swap_date'));
       case 'COMP_OFF':
         title = 'Comp-off';
-        detail = ['Worked ${Fmt.date(_d('work_date'))}', if (_s('days') != null) '${_s('days')} day(s)'].join(' · ');
+        detail = [
+          'Worked ${Fmt.date(_d('work_date'))}',
+          if (_s('days') != null) '${_s('days')} day(s)'
+        ].join(' · ');
       case 'OPTIONAL_HOLIDAY':
         final h = Json.map(raw['holiday']);
         title = Json.str(h['name']) ?? 'Optional holiday';
         detail = Fmt.date(Json.date(h['date']));
       case 'GATEPASS':
         title = 'Gate pass ${_s('pass_number') ?? ''}'.trim();
-        detail = [Fmt.date(_d('pass_date')), if (_s('out_time') != null) 'out ${_s('out_time')}'].join(' · ');
+        detail = [
+          Fmt.date(_d('pass_date')),
+          if (_s('out_time') != null) 'out ${_s('out_time')}'
+        ].join(' · ');
       case 'WORKLOG':
         title = _s('title') ?? 'Work entry';
-        detail = [if (_d('work_date') != null) Fmt.date(_d('work_date')), if (raw['duration_minutes'] != null) Fmt.minutes(Json.intOf(raw['duration_minutes']) ?? 0)].join(' · ');
+        detail = [
+          if (_d('work_date') != null) Fmt.date(_d('work_date')),
+          if (raw['duration_minutes'] != null)
+            Fmt.minutes(Json.intOf(raw['duration_minutes']) ?? 0)
+        ].join(' · ');
       case 'EXIT':
         title = 'Resignation';
-        detail = 'Last day ${Fmt.date(_d('last_working_day') ?? _d('requested_last_day'))}';
+        detail =
+            'Last day ${Fmt.date(_d('last_working_day') ?? _d('requested_last_day'))}';
       default:
         title = flowLabel(module);
     }
@@ -368,8 +522,15 @@ class _HistoryCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
-                    if (who.isNotEmpty) Text(who, style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    Text(title,
+                        style: context.tt.titleSmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis),
+                    if (who.isNotEmpty)
+                      Text(who,
+                          style: context.tt.bodySmall,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -385,6 +546,31 @@ class _HistoryCard extends StatelessWidget {
             Text(reason, style: context.tt.bodySmall),
           ],
           ApprovalStepper(record: raw),
+          if (_canReview) ...[
+            const SizedBox(height: 10),
+            Row(
+              key: ValueKey('review-${raw['id']}'),
+              children: [
+                Expanded(
+                  child: SoftButton(
+                    label: module == 'WORKLOG' ? tr('Return') : tr('Reject'),
+                    danger: true,
+                    height: 40,
+                    onPressed: _busy ? null : () => _review(false),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: GradientButton(
+                    label: module == 'WORKLOG' ? tr('Verify') : tr('Approve'),
+                    height: 40,
+                    loading: _busy,
+                    onPressed: () => _review(true),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -62,7 +62,6 @@ class _ReimbursementsPageState extends State<ReimbursementsPage> {
     return PageScaffold(
       title: 'Reimbursements',
       actions: [FilterAction(count: _dates.count, onTap: _openFilters)],
-      subtitle: 'Money you paid out of pocket',
       floatingActionButton: GradientFab(label: 'New claim', icon: Icons.add_rounded, onPressed: _newClaim),
       child: Column(
         children: [
@@ -520,7 +519,6 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
     final now = DateTime.now();
     return PageScaffold(
       title: 'New claim',
-      subtitle: 'Reimbursement request',
       child: Form(
         key: _formKey,
         child: ListView(
