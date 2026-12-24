@@ -209,8 +209,8 @@ Future<void> showOrganizationPicker(BuildContext context) async {
   final auth = AuthService.instance;
   final picked = await showAppSheet<int>(
     context,
-    title: 'Choose organization',
-    subtitle: 'Everything in the app follows the selected organization',
+    title: tr('Choose organization'),
+    subtitle: tr('Everything in the app follows the selected organization'),
     builder: (ctx) => Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -368,7 +368,7 @@ class _SettingsPageState extends State<SettingsPage>
   Widget build(BuildContext context) {
     final p = context.pal;
     return PageScaffold(
-      title: 'Settings',
+      title: tr('Settings'),
       child: ListenableBuilder(
         listenable: Listenable.merge([
           ThemeManager.instance,
@@ -643,7 +643,7 @@ Future<void> _showTextSize(BuildContext context) {
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   child: Row(
                     children: [
-                      Text('Aa',
+                      Text(tr('Aa'),
                           style: ctx.tt.titleMedium!.copyWith(
                               fontSize: 16 * s.$1,
                               fontWeight: FontWeight.w800)),
@@ -671,7 +671,7 @@ Future<void> _showAbout(BuildContext context) async {
       children: [
         Image.asset('assets/icons/icon_foreground.png', width: 72, height: 72),
         const SizedBox(height: 8),
-        Text('My Office HRMS', style: ctx.tt.titleMedium),
+        Text(tr('My Office HRMS'), style: ctx.tt.titleMedium),
         Text(tr('Employee self-service'), style: ctx.tt.bodySmall),
         const SizedBox(height: 16),
         Text(

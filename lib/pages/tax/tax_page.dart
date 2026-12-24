@@ -57,9 +57,9 @@ class _TaxPageState extends State<TaxPage> {
     }
     final ok = await showConfirmDialog(
       context,
-      title: 'Switch to the ${Fmt.humanize(regime)} regime?',
-      message: 'Your TDS for $_yearLabel will be worked out under the ${Fmt.humanize(regime)} regime.$hint',
-      confirmLabel: 'Switch',
+      title: tr('Switch to the {0} regime?', [Fmt.humanize(regime)]),
+      message: tr('Your TDS for {0} will be worked out under the {1} regime.{2}', [_yearLabel, Fmt.humanize(regime), hint]),
+      confirmLabel: tr('Switch'),
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
@@ -90,7 +90,7 @@ class _TaxPageState extends State<TaxPage> {
   Widget build(BuildContext context) {
     final now = currentTaxYearStart();
     return PageScaffold(
-      title: 'Income tax',
+      title: tr('Income tax'),
       child: Column(
         children: [
           FilterChipsRow<int>(
@@ -117,16 +117,16 @@ class _TaxPageState extends State<TaxPage> {
                         children: [
                           Row(
                             children: [
-                              Expanded(child: Text('Tax regime · ${o.taxYear.isEmpty ? _yearLabel : o.taxYear}', style: context.tt.titleMedium)),
-                              if (o.regimeLocked) StatusChip(status: 'LOCKED', label: 'Locked', kind: StatusKind.neutral, dense: true),
+                              Expanded(child: Text(tr('Tax regime · {0}', [o.taxYear.isEmpty ? _yearLabel : o.taxYear]), style: context.tt.titleMedium)),
+                              if (o.regimeLocked) StatusChip(status: 'LOCKED', label: tr('Locked'), kind: StatusKind.neutral, dense: true),
                             ],
                           ),
                           const SizedBox(height: 12),
                           Row(
                             children: [
-                              Expanded(child: _RegimeTile(label: 'New regime', sub: 'Lower rates, few deductions', selected: o.regime == 'NEW', enabled: canSwitch && !_busy, onTap: () => _chooseRegime(o, 'NEW'))),
+                              Expanded(child: _RegimeTile(label: tr('New regime'), sub: 'Lower rates, few deductions', selected: o.regime == 'NEW', enabled: canSwitch && !_busy, onTap: () => _chooseRegime(o, 'NEW'))),
                               const SizedBox(width: 10),
-                              Expanded(child: _RegimeTile(label: 'Old regime', sub: 'Higher rates, deductions', selected: o.regime == 'OLD', enabled: canSwitch && !_busy, onTap: () => _chooseRegime(o, 'OLD'))),
+                              Expanded(child: _RegimeTile(label: tr('Old regime'), sub: 'Higher rates, deductions', selected: o.regime == 'OLD', enabled: canSwitch && !_busy, onTap: () => _chooseRegime(o, 'OLD'))),
                             ],
                           ),
                           const SizedBox(height: 10),
@@ -134,32 +134,32 @@ class _TaxPageState extends State<TaxPage> {
                             children: [
                               Icon(Icons.event_rounded, size: 16, color: p.textMuted),
                               const SizedBox(width: 6),
-                              Expanded(child: Text('Regime choice: ${o.regimeWindow.label}', style: context.tt.bodySmall)),
+                              Expanded(child: Text(tr('Regime choice: {0}', [o.regimeWindow.label]), style: context.tt.bodySmall)),
                             ],
                           ),
                           if (o.tdsMode == 'AUTO')
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
-                              child: Text('TDS is worked out automatically every month.', style: context.tt.bodySmall),
+                              child: Text(tr('TDS is worked out automatically every month.'), style: context.tt.bodySmall),
                             ),
                         ],
                       ),
                     ),
-                    const SectionHeader(title: 'Windows'),
+                    SectionHeader(title: tr('Windows')),
                     GlassCard(
                       child: Column(
                         children: [
-                          _WindowRow(label: 'Regime choice', window: o.regimeWindow),
-                          _WindowRow(label: 'Declarations', window: o.declarationWindow),
-                          _WindowRow(label: 'Proof upload', window: o.proofWindow, last: true),
+                          _WindowRow(label: tr('Regime choice'), window: o.regimeWindow),
+                          _WindowRow(label: tr('Declarations'), window: o.declarationWindow),
+                          _WindowRow(label: tr('Proof upload'), window: o.proofWindow, last: true),
                         ],
                       ),
                     ),
-                    const SectionHeader(title: 'Your tax'),
+                    SectionHeader(title: tr('Your tax')),
                     _LinkCard(
                       icon: Icons.fact_check_rounded,
                       color: p.primary,
-                      title: 'Declarations & proofs',
+                      title: tr('Declarations & proofs'),
                       subtitle: o.submitted
                           ? 'Submitted${o.submittedAt == null ? '' : ' on ${Fmt.date(o.submittedAt)}'} · ${o.items.length} item(s)'
                           : (o.items.isEmpty ? 'Nothing declared yet' : 'Draft · ${o.items.length} item(s)'),
@@ -171,12 +171,12 @@ class _TaxPageState extends State<TaxPage> {
                     _LinkCard(
                       icon: Icons.calculate_rounded,
                       color: p.accent,
-                      title: 'Tax worksheet',
-                      subtitle: 'How your TDS is worked out, old vs new',
+                      title: tr('Tax worksheet'),
+                      subtitle: tr('How your TDS is worked out, old vs new'),
                       onTap: () => pushPage<void>(context, TaxWorksheetPage(taxYear: _year)),
                     ),
                     const SizedBox(height: 6),
-                    SoftButton(label: 'Download tax statement (PDF)', icon: Icons.download_rounded, onPressed: _busy ? null : _statement),
+                    SoftButton(label: tr('Download tax statement (PDF)'), icon: Icons.download_rounded, onPressed: _busy ? null : _statement),
                   ],
                 );
               },

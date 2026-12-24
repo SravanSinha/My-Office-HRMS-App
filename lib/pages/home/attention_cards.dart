@@ -72,7 +72,7 @@ class _TempPasswordBannerState extends State<TempPasswordBanner> {
               AppIconButton(
                 icon: Icons.close_rounded,
                 size: 32,
-                tooltip: 'Close',
+                tooltip: tr('Close'),
                 onTap: () =>
                     setState(() => TempPasswordBanner.dismissed = true),
               ),

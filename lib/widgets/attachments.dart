@@ -18,7 +18,7 @@ String fileNameOf(String path) => path.split(RegExp(r'[\\/]')).last;
 Future<List<String>> chooseAttachments(BuildContext context) async {
   final choice = await showAppSheet<String>(
     context,
-    title: 'Add attachment',
+    title: tr('Add attachment'),
     builder: (ctx) {
       Widget option(String value, IconData icon, String label, String sub) => Padding(
             padding: const EdgeInsets.only(bottom: 8),

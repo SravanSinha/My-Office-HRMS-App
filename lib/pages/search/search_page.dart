@@ -58,8 +58,8 @@ class _MenuSearchPageState extends State<MenuSearchPage> {
   List<MenuEntry> get _entries {
     final manager = TeamService.instance.isManager;
     return [
-      const MenuEntry(id: 'home', section: 'Home', icon: Icons.home_rounded, title: 'Home', subtitle: 'Dashboard', tab: NavTab.home, keywords: 'dashboard overview'),
-      const MenuEntry(id: 'inbox', section: 'Home', icon: Icons.inbox_rounded, title: 'Inbox', subtitle: 'Notifications', tab: NavTab.inbox, keywords: 'notification alert bell'),
+      MenuEntry(id: 'home', section: 'Home', icon: Icons.home_rounded, title: tr('Home'), subtitle: tr('Dashboard'), tab: NavTab.home, keywords: 'dashboard overview'),
+      MenuEntry(id: 'inbox', section: 'Home', icon: Icons.inbox_rounded, title: tr('Inbox'), subtitle: tr('Notifications'), tab: NavTab.inbox, keywords: 'notification alert bell'),
       for (final e in menuEntries())
         if (!e.managerOnly || manager) e,
     ];
@@ -208,7 +208,7 @@ class _MenuSearchPageState extends State<MenuSearchPage> {
             padding: EdgeInsets.fromLTRB(12, top + 10, 16, 8),
             child: Row(
               children: [
-                HeaderIconButton(onBrand: false, icon: Icons.chevron_left_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop()),
+                HeaderIconButton(onBrand: false, icon: Icons.chevron_left_rounded, tooltip: tr('Back'), onTap: () => Navigator.of(context).maybePop()),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Container(

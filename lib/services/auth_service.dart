@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import 'google_auth.dart';
 import '../core/network/api_service.dart';
 import '../models/organization_model.dart';
 import '../models/user_model.dart';
@@ -112,22 +113,63 @@ class AuthService extends ChangeNotifier {
     return _finishLogin(res, username);
   }
 
-  /// POST accounts/login/verify-2fa/ with the emailed code.
+  /// "Continue with Google" (batch 61): POST accounts/login/google/
+  /// {id_token, trusted_device_token?}. Same answers as [login]: tokens, or a
+  /// not-ok result carrying the 2-step challenge. Null when the person closed
+  /// the Google picker.
+  /// The Google email of the last "Continue with Google" (the 2-step code
+  /// step needs it to remember this device).
+  String? googleEmail;
+
+  Future<ApiResult<UserModel>?> loginWithGoogle() async {
+    _api.resetSessionFlag();
+    final ({String idToken, String email})? g;
+    try {
+      g = await GoogleAuth.instance.signIn();
+    } on GoogleAuthFailure catch (e) {
+      return ApiResult<UserModel>.failure(e.message);
+    }
+    if (g == null) return null;
+    googleEmail = g.email;
+    String? trusted;
+    try {
+      trusted = await _storage.read(key: _trustKey(g.email));
+    } catch (_) {}
+    final res = await _api.post(ApiConfig.loginGoogle, body: {
+      'id_token': g.idToken,
+      if (trusted != null && trusted.isNotEmpty) 'trusted_device_token': trusted,
+    });
+    if (!res.ok) await GoogleAuth.instance.signOut();
+    if (res.ok && TwoFactorChallenge.of(res) != null) {
+      return ApiResult<UserModel>(
+          ok: false, statusCode: res.statusCode, message: res.message, rawData: res.rawData, envelope: res.envelope);
+    }
+    return _finishLogin(res, g.email);
+  }
+
+  /// POST accounts/login/verify-2fa/ with the code (email or app), or a
+  /// recovery code when [recovery] is true.
   Future<ApiResult<UserModel>> verifyTwoFactor(
       TwoFactorChallenge ch, String code,
-      {required String username, bool trust = false}) async {
+      {required String username, bool trust = false, bool recovery = false}) async {
     _api.resetSessionFlag();
     final res = await _api.post(ApiConfig.verifyTwoFactor, body: {
       'challenge_token': ch.token,
-      'code': code.trim(),
+      'code': recovery ? code.trim() : code.replaceAll(' ', '').trim(),
+      if (recovery) 'method': 'RECOVERY',
       'trust_device': trust,
     });
     return _finishLogin(res, username);
   }
 
-  /// POST accounts/login/resend-2fa/ (once a minute; 429 = wait).
-  Future<ApiResult<dynamic>> resendTwoFactor(TwoFactorChallenge ch) =>
-      _api.post(ApiConfig.resendTwoFactor, body: {'challenge_token': ch.token});
+  /// POST accounts/login/resend-2fa/ (once a minute; 429 = wait). With
+  /// [byEmail] on an authenticator sign-in: "Send code by email instead".
+  /// 502 with email_sent false when the email could not be sent.
+  Future<ApiResult<dynamic>> resendTwoFactor(TwoFactorChallenge ch, {bool byEmail = false}) =>
+      _api.post(ApiConfig.resendTwoFactor, body: {
+        'challenge_token': ch.token,
+        if (byEmail) 'method': 'EMAIL',
+      });
 
   Future<ApiResult<UserModel>> _finishLogin(
       ApiResult<dynamic> res, String username) async {
@@ -176,6 +218,33 @@ class AuthService extends ChangeNotifier {
       _api.post(ApiConfig.myTwoFactor,
           body: {'enable': enable, 'password': password});
 
+  /// Authenticator app setup (batch 61): {password} -> otpauth_uri + secret.
+  /// The password is left out for a login without one (Google sign-up).
+  Future<ApiResult<AppSetup>> startAppSetup({String? password}) async =>
+      (await _api.post(ApiConfig.myAppSetup, body: {if (password != null) 'password': password}))
+          .map((d) => AppSetup(Json.map(d)));
+
+  /// {code} finishes the setup. The answer holds 10 recovery codes, once.
+  Future<ApiResult<List<String>>> confirmAppSetup(String code) async =>
+      (await _api.post(ApiConfig.myAppConfirm, body: {'code': code.replaceAll(' ', '').trim()}))
+          .map((d) => recoveryCodesOf(d));
+
+  /// {password, code (app or recovery)}: back to email codes.
+  Future<ApiResult<dynamic>> disableApp({String? password, required String code}) =>
+      _api.post(ApiConfig.myAppDisable, body: {if (password != null) 'password': password, 'code': code.trim()});
+
+  /// {password}: 10 new recovery codes; the old ones stop working.
+  Future<ApiResult<List<String>>> newRecoveryCodes({String? password}) async =>
+      (await _api.post(ApiConfig.myRecoveryCodes, body: {if (password != null) 'password': password}))
+          .map((d) => recoveryCodesOf(d));
+
+  /// {password}: remove the linked Google account.
+  Future<ApiResult<dynamic>> unlinkGoogle({required String password}) =>
+      _api.post(ApiConfig.myGoogleUnlink, body: {'password': password});
+
+  static List<String> recoveryCodesOf(dynamic d) =>
+      [for (final c in Json.list(Json.map(d)['recovery_codes'])) if (Json.str(c) != null) Json.str(c)!];
+
   /// accounts/security/my/devices/revoke/ {device_id | all}.
   Future<ApiResult<dynamic>> forgetDevice({int? deviceId}) =>
       _api.post(ApiConfig.myDevicesRevoke,
@@ -220,6 +289,7 @@ class AuthService extends ChangeNotifier {
 
   /// Clears the session on this phone only (also used when the session expires).
   Future<void> logout({String? message}) async {
+    unawaited(GoogleAuth.instance.signOut());
     _api.accessToken = null;
     _api.refreshToken = null;
     _api.organizationId = null;
@@ -382,7 +452,23 @@ class TwoFactorChallenge {
       {required this.token,
       required this.sentTo,
       required this.trustDays,
-      required this.message});
+      required this.message,
+      this.channel = 'EMAIL',
+      this.methods = const [],
+      this.emailSent = true});
+
+  /// EMAIL or APP (batch 61): where the code comes from.
+  final String channel;
+
+  /// Ways this sign-in may finish: the first, then EMAIL and RECOVERY if allowed.
+  final List<String> methods;
+
+  /// False when the code email could not be sent (the message says so).
+  final bool emailSent;
+
+  bool get isApp => channel == 'APP';
+  bool get canSwitchToEmail => isApp && methods.contains('EMAIL');
+  bool get canUseRecovery => methods.contains('RECOVERY');
 
   final String token;
   final String sentTo;
@@ -401,8 +487,34 @@ class TwoFactorChallenge {
       sentTo: Json.str(d['sent_to']) ?? '',
       trustDays: Json.intOf(d['trust_device_days']) ?? 0,
       message: r.message,
+      channel: (Json.str(d['channel']) ?? 'EMAIL').toUpperCase(),
+      methods: [for (final m in Json.list(d['methods'])) if (Json.str(m) != null) Json.str(m)!.toUpperCase()],
+      emailSent: Json.boolOf(d['email_sent'], true),
     );
   }
+
+  /// After "Send code by email instead": the same sign-in, now by email.
+  TwoFactorChallenge byEmail(ApiResult<dynamic> r) {
+    final d = Json.map(r.rawData);
+    return TwoFactorChallenge(
+      token: token,
+      sentTo: Json.str(d['sent_to']) ?? sentTo,
+      trustDays: trustDays,
+      message: r.message,
+      channel: 'EMAIL',
+      methods: methods,
+      emailSent: Json.boolOf(d['email_sent'], r.ok),
+    );
+  }
+}
+
+/// accounts/security/my/app-2fa/setup/
+class AppSetup extends JsonModel {
+  const AppSetup(super.raw);
+  String get otpauthUri => text('otpauth_uri');
+  String get secret => text('secret');
+  String get account => text('account');
+  int get expiresInMinutes => intOr('expires_in_minutes', 15);
 }
 
 /// accounts/security/my/
@@ -417,6 +529,20 @@ class MySecurity extends JsonModel {
   int get trustDays => intOr('trust_device_days');
   bool get passwordChangeRequired => flag('password_change_required');
   DateTime? get passwordChangedAt => date('password_changed_at');
+  // batch 61
+  /// ADMIN | EMPLOYEE | SUPER_ADMIN: which company rule applies.
+  String get tier => text('tier', 'EMPLOYEE').toUpperCase();
+  /// EMAIL | APP: where my codes come from.
+  String get method => text('method', 'EMAIL').toUpperCase();
+  bool get appAllowed => flag('app_allowed', true);
+  bool get emailAllowed => flag('email_allowed', true);
+  bool get appConfigured => flag('app_configured');
+  DateTime? get appSince => date('app_since');
+  int get recoveryCodesLeft => intOr('recovery_codes_left');
+  bool get googleAvailable => flag('google_available');
+  bool get googleLinked => flag('google_linked');
+  bool get hasPassword => flag('has_password', true);
+
   List<TrustedDevice> get devices => Json.list(raw['trusted_devices'])
       .map((e) => TrustedDevice(Json.map(e)))
       .toList();

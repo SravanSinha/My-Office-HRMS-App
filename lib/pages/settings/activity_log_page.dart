@@ -19,14 +19,14 @@ class SignInActivityPage extends StatefulWidget {
 class _SignInActivityPageState extends State<SignInActivityPage> {
   FilterValue _filter = const FilterValue();
 
-  static const _typeGroup = FilterGroup(
+  static final _typeGroup = FilterGroup(
     key: 'action',
-    title: 'Type',
+    title: tr('Type'),
     options: [
-      PickerOption(value: 'LOGIN', label: 'Successful sign-in'),
-      PickerOption(value: 'LOGIN_FAILED', label: 'Failed sign-in'),
-      PickerOption(value: 'LOGOUT', label: 'Signed out'),
-      PickerOption(value: 'PASSWORD_CHANGE', label: 'Password changed'),
+      PickerOption(value: 'LOGIN', label: tr('Successful sign-in')),
+      PickerOption(value: 'LOGIN_FAILED', label: tr('Failed sign-in')),
+      PickerOption(value: 'LOGOUT', label: tr('Signed out')),
+      PickerOption(value: 'PASSWORD_CHANGE', label: tr('Password changed')),
     ],
   );
 
@@ -40,14 +40,14 @@ class _SignInActivityPageState extends State<SignInActivityPage> {
   }
 
   Future<void> _openFilter() async {
-    final v = await showFilterSheet(context, groups: const [_typeGroup], initial: _filter);
+    final v = await showFilterSheet(context, groups: [_typeGroup], initial: _filter);
     if (v != null && mounted) setState(() => _filter = v);
   }
 
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Activity log',
+      title: tr('Activity log'),
       actions: [FilterAction(count: _filter.count, onTap: _openFilter)],
       child: ApiLoader<List<SignInEvent>>(
         loader: () => ActivityService.instance.recent(),
@@ -56,13 +56,13 @@ class _SignInActivityPageState extends State<SignInActivityPage> {
           if (events.isEmpty) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
+              children: [
                 SizedBox(
                   height: 380,
                   child: EmptyState(
                     icon: Icons.fact_check_outlined,
-                    title: 'No activity recorded',
-                    message: 'Sign-ins to your account will be listed here.',
+                    title: tr('No activity recorded'),
+                    message: tr('Sign-ins to your account will be listed here.'),
                   ),
                 ),
               ],
@@ -119,9 +119,9 @@ class _SignInActivityPageState extends State<SignInActivityPage> {
                 ),
               ],
               if (shown.isEmpty)
-                const SizedBox(
+                SizedBox(
                   height: 260,
-                  child: EmptyState(icon: Icons.filter_alt_off_outlined, title: 'Nothing matches', message: 'Try another date or type.'),
+                  child: EmptyState(icon: Icons.filter_alt_off_outlined, title: tr('Nothing matches'), message: tr('Try another date or type.')),
                 ),
               for (final entry in groups.entries) ...[
                 Padding(

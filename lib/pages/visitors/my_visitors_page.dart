@@ -35,17 +35,17 @@ class _MyVisitorsPageState extends State<MyVisitorsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My visitors',
+      title: tr('My visitors'),
       child: Column(
         children: [
           FilterChipsRow<String>(
             selected: _range,
             onSelected: (v) => setState(() => _range = v),
-            options: const [
-              PickerOption(value: 'today', label: 'Today'),
-              PickerOption(value: '7', label: 'Last 7 days'),
-              PickerOption(value: '30', label: 'Last 30 days'),
-              PickerOption(value: 'month', label: 'This month'),
+            options: [
+              PickerOption(value: 'today', label: tr('Today')),
+              PickerOption(value: '7', label: tr('Last 7 days')),
+              PickerOption(value: '30', label: tr('Last 30 days')),
+              PickerOption(value: 'month', label: tr('This month')),
             ],
           ),
           const SizedBox(height: 8),
@@ -60,11 +60,11 @@ class _MyVisitorsPageState extends State<MyVisitorsPage> {
                 if (list.isEmpty) {
                   return ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    children: const [
+                    children: [
                       EmptyState(
                         icon: Icons.how_to_reg_rounded,
-                        title: 'No visitors',
-                        message: 'Visitors the front desk checks in under your name will show up here.',
+                        title: tr('No visitors'),
+                        message: tr('Visitors the front desk checks in under your name will show up here.'),
                       ),
                     ],
                   );
@@ -126,22 +126,22 @@ class _VisitCard extends StatelessWidget {
                 ),
               ),
               if (v.isInside)
-                const StatusChip(status: 'INSIDE', label: 'In office', kind: StatusKind.success, dense: true)
+                StatusChip(status: 'INSIDE', label: tr('In office'), kind: StatusKind.success, dense: true)
               else
-                const StatusChip(status: 'LEFT', label: 'Left', kind: StatusKind.neutral, dense: true),
+                StatusChip(status: 'LEFT', label: tr('Left'), kind: StatusKind.neutral, dense: true),
             ],
           ),
           const SizedBox(height: 12),
-          InfoRow(label: 'Purpose', value: Fmt.humanize(v.purpose), icon: Icons.flag_outlined),
-          if (v.purposeNote != null) InfoRow(label: 'Note', value: v.purposeNote, icon: Icons.notes_rounded),
-          InfoRow(label: 'Check in', value: Fmt.dateTime(v.checkInAt), icon: Icons.login_rounded),
-          if (v.checkOutAt != null) InfoRow(label: 'Check out', value: Fmt.dateTime(v.checkOutAt), icon: Icons.logout_rounded),
-          if (v.count > 1) InfoRow(label: 'People', value: '${v.count}', icon: Icons.groups_rounded),
-          if (v.code.isNotEmpty) InfoRow(label: 'Visit code', value: v.code, icon: Icons.qr_code_2_rounded),
+          InfoRow(label: tr('Purpose'), value: Fmt.humanize(v.purpose), icon: Icons.flag_outlined),
+          if (v.purposeNote != null) InfoRow(label: tr('Note'), value: v.purposeNote, icon: Icons.notes_rounded),
+          InfoRow(label: tr('Check in'), value: Fmt.dateTime(v.checkInAt), icon: Icons.login_rounded),
+          if (v.checkOutAt != null) InfoRow(label: tr('Check out'), value: Fmt.dateTime(v.checkOutAt), icon: Icons.logout_rounded),
+          if (v.count > 1) InfoRow(label: tr('People'), value: '${v.count}', icon: Icons.groups_rounded),
+          if (v.code.isNotEmpty) InfoRow(label: tr('Visit code'), value: v.code, icon: Icons.qr_code_2_rounded),
           if (v.mobile != null) ...[
             const SizedBox(height: 8),
             SoftButton(
-              label: 'Call ${v.mobile}',
+              label: tr('Call {0}', [v.mobile]),
               icon: Icons.call_rounded,
               height: 42,
               onPressed: () => launchUrl(Uri(scheme: 'tel', path: v.mobile)),

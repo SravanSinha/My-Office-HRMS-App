@@ -131,7 +131,7 @@ class _NoteSheetState extends State<_NoteSheet> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: SoftButton(label: 'Back', onPressed: () => Navigator.of(context).pop())),
+            Expanded(child: SoftButton(label: tr('Back'), onPressed: () => Navigator.of(context).pop())),
             const SizedBox(width: 12),
             Expanded(
               child: widget.destructive

@@ -29,7 +29,7 @@ class _CalendarPageState extends State<CalendarPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Holidays',
+      title: tr('Holidays'),
       child: Column(
         children: [
           Padding(
@@ -153,7 +153,7 @@ class _MonthTabState extends State<_MonthTab> {
                   ),
                   const SizedBox(height: 8),
                   if (noShift) ...[
-                    const ApiBanner(message: 'Your shift is not yet assigned. Contact HR.'),
+                    ApiBanner(message: tr('Your shift is not yet assigned. Contact HR.')),
                     const SizedBox(height: 12),
                   ],
                   GlassCard(
@@ -189,7 +189,7 @@ class _MonthTabState extends State<_MonthTab> {
                         )
                       : const RegisterLegend(compact: true),
                   if (holidays.isNotEmpty) ...[
-                    const SectionHeader(title: 'Holidays this month'),
+                    SectionHeader(title: tr('Holidays this month')),
                     GlassCard(
                       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                       child: Column(
@@ -203,12 +203,12 @@ class _MonthTabState extends State<_MonthTab> {
                     ),
                   ],
                   if (sel != null) ...[
-                    const SectionHeader(title: 'Selected day'),
+                    SectionHeader(title: tr('Selected day')),
                     _DayCard(date: sel, info: byDate[Fmt.ymd(sel)]),
                     if (reg != null && !sel.isAfter(DateUtils.dateOnly(DateTime.now()))) ...[
                       const SizedBox(height: 10),
                       SoftButton(
-                        label: 'My attendance on this day',
+                        label: tr('My attendance on this day'),
                         icon: Icons.event_note_rounded,
                         onPressed: () async {
                           final changed = await showRegisterDaySheet(
@@ -298,8 +298,8 @@ class _HolidayRow extends StatelessWidget {
               ),
             ),
             day.isOptional
-                ? const StatusChip(status: 'OPTIONAL', label: 'Optional', kind: StatusKind.info, dense: true)
-                : const StatusChip(status: 'HOLIDAY', label: 'Holiday', dense: true),
+                ? StatusChip(status: 'OPTIONAL', label: tr('Optional'), kind: StatusKind.info, dense: true)
+                : StatusChip(status: 'HOLIDAY', label: tr('Holiday'), dense: true),
           ],
         ),
       ),
@@ -328,19 +328,19 @@ class _DayCard extends StatelessWidget {
           if (i == null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: Text('No calendar information for this day.', style: context.tt.bodyMedium),
+              child: Text(tr('No calendar information for this day.'), style: context.tt.bodyMedium),
             )
           else ...[
             const SizedBox(height: 6),
             if (i.isHoliday) ...[
-              InfoRow(label: 'Holiday', value: i.holidayName, icon: Icons.celebration_rounded),
-              InfoRow(label: 'Type', value: i.holidayType == null ? null : Fmt.humanize(i.holidayType!), icon: Icons.category_rounded),
-              InfoRow(label: 'Pay', value: i.payType == null ? null : Fmt.humanize(i.payType!), icon: Icons.payments_rounded),
-              if (i.isOptional) InfoRow(label: 'Optional', value: 'Yes', icon: Icons.tune_rounded),
+              InfoRow(label: tr('Holiday'), value: i.holidayName, icon: Icons.celebration_rounded),
+              InfoRow(label: tr('Type'), value: i.holidayType == null ? null : Fmt.humanize(i.holidayType!), icon: Icons.category_rounded),
+              InfoRow(label: tr('Pay'), value: i.payType == null ? null : Fmt.humanize(i.payType!), icon: Icons.payments_rounded),
+              if (i.isOptional) InfoRow(label: tr('Optional'), value: 'Yes', icon: Icons.tune_rounded),
             ],
             if (i.shiftName != null)
               InfoRow(
-                label: 'Shift',
+                label: tr('Shift'),
                 value: '${i.shiftName}  ·  ${Fmt.clock(i.shiftStart)} – ${Fmt.clock(i.shiftEnd)}',
                 icon: Icons.schedule_rounded,
               ),
@@ -350,7 +350,7 @@ class _DayCard extends StatelessWidget {
                 value: '${Fmt.clock(b.startTime)} – ${Fmt.clock(b.endTime)}  ·  ${b.isPaid ? 'Paid' : 'Unpaid'}',
                 icon: Icons.free_breakfast_rounded,
               ),
-            InfoRow(label: 'Working day', value: i.isWorkingDay ? 'Yes' : 'No', icon: Icons.work_outline_rounded),
+            InfoRow(label: tr('Working day'), value: i.isWorkingDay ? 'Yes' : 'No', icon: Icons.work_outline_rounded),
           ],
         ],
       ),

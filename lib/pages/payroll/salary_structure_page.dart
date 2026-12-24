@@ -27,7 +27,7 @@ class SalaryStructurePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Salary structure',
+      title: tr('Salary structure'),
       child: ApiLoader<_SalaryView>(
         loader: _load,
         builder: (context, v, refresh) => _Body(view: v, fallbackGross: lastPayslipGross),

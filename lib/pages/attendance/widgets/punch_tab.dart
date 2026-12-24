@@ -34,7 +34,7 @@ class _PunchTabState extends State<PunchTab> {
     final msg = await showAppSheet<String>(
       context,
       title: label,
-      subtitle: 'Location and a selfie are captured for verification',
+      subtitle: tr('Location and a selfie are captured for verification'),
       builder: widget.punchSheet,
     );
     if (msg != null && mounted) {
@@ -47,8 +47,8 @@ class _PunchTabState extends State<PunchTab> {
   Future<void> _faceTest() async {
     await showAppSheet<void>(
       context,
-      title: 'Face check',
-      subtitle: 'Pre-check only. Nothing is recorded.',
+      title: tr('Face check'),
+      subtitle: tr('Pre-check only. Nothing is recorded.'),
       builder: (_) => const FaceTestSheet(),
     );
   }
@@ -134,8 +134,8 @@ class _PunchTabState extends State<PunchTab> {
                               label: tr('Marked by HR'),
                               kind: StatusKind.info),
                         if (rec == null)
-                          const StatusChip(
-                              status: 'PENDING', label: 'Not punched today'),
+                          StatusChip(
+                              status: 'PENDING', label: tr('Not punched today')),
                         if (rec != null && rec.shiftName.isNotEmpty)
                           StatusChip(
                               status: 'SHIFT',
@@ -164,10 +164,10 @@ class _PunchTabState extends State<PunchTab> {
               ),
             ),
             if (rec != null && rec.punches.isNotEmpty) ...[
-              const SectionHeader(title: "Today's punches"),
+              SectionHeader(title: tr("Today's punches")),
               for (final pu in rec.punches) PunchTile(punch: pu),
             ],
-            const SectionHeader(title: 'Face check'),
+            SectionHeader(title: tr('Face check')),
             GlassCard(
               child: Row(
                 children: [
@@ -182,12 +182,12 @@ class _PunchTabState extends State<PunchTab> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(
-                        'Test your face match before punching to avoid a failed attempt.',
+                        tr('Test your face match before punching to avoid a failed attempt.'),
                         style: context.tt.bodyMedium),
                   ),
                   const SizedBox(width: 10),
                   SoftButton(
-                      label: 'Test',
+                      label: tr('Test'),
                       expanded: false,
                       height: 42,
                       onPressed: _faceTest),

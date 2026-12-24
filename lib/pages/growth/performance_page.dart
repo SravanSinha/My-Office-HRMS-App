@@ -49,7 +49,7 @@ class _PerformancePageState extends State<PerformancePage> {
   Widget build(BuildContext context) {
     final team = _isManager;
     return PageScaffold(
-      title: 'Performance',
+      title: tr('Performance'),
       tabs: team ? SegmentTabs(labels: const ['My review', 'Team'], index: _tab, onChanged: (i) => setState(() => _tab = i)) : null,
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),
@@ -65,10 +65,10 @@ class _PerformancePageState extends State<PerformancePage> {
         loader: PerformanceService.instance.myReviews,
         builder: (context, rows, refresh) {
           if (rows.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.track_changes_rounded,
-              title: 'No review cycle yet',
-              message: 'When HR starts a review cycle, your goals and self review will show here.',
+              title: tr('No review cycle yet'),
+              message: tr('When HR starts a review cycle, your goals and self review will show here.'),
             );
           }
           return ListView(
@@ -92,7 +92,7 @@ class _PerformancePageState extends State<PerformancePage> {
         loader: PerformanceService.instance.teamReviews,
         builder: (context, rows, refresh) {
           if (rows.isEmpty) {
-            return const EmptyState(icon: Icons.groups_rounded, title: 'Nothing to review', message: 'Reviews waiting for you will show here.');
+            return EmptyState(icon: Icons.groups_rounded, title: tr('Nothing to review'), message: tr('Reviews waiting for you will show here.'));
           }
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -232,7 +232,7 @@ class _ReviewDetailPageState extends State<ReviewDetailPage> {
   }
 
   Future<void> _delete(PerfGoal g) async {
-    final ok = await showConfirmDialog(context, title: 'Delete goal?', message: '"${g.title}" will be removed.', confirmLabel: 'Delete', destructive: true);
+    final ok = await showConfirmDialog(context, title: tr('Delete goal?'), message: tr('"{0}" will be removed.', [g.title]), confirmLabel: tr('Delete'), destructive: true);
     if (!ok || !mounted) return;
     final r = await PerformanceService.instance.deleteGoal(g.id);
     if (!mounted) return;
@@ -323,15 +323,15 @@ class _ReviewDetailPageState extends State<ReviewDetailPage> {
                     ),
                   ),
                 if (r.selfSubmittedAt != null || r.managerSubmittedAt != null || r.isFinal) ...[
-                  const SectionHeader(title: 'Ratings'),
+                  SectionHeader(title: tr('Ratings')),
                   GlassCard(
                     padding: const EdgeInsets.all(14),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (r.selfRating != null) _RatingLine(label: 'Self', rating: r.selfRating!, comment: r.selfComments),
-                        if (r.managerRating != null) _RatingLine(label: 'Manager', rating: r.managerRating!, comment: r.managerComments),
-                        if (r.finalRating != null) _RatingLine(label: 'Final', rating: r.finalRating!, comment: r.hrComments, strong: true),
+                        if (r.selfRating != null) _RatingLine(label: tr('Self'), rating: r.selfRating!, comment: r.selfComments),
+                        if (r.managerRating != null) _RatingLine(label: tr('Manager'), rating: r.managerRating!, comment: r.managerComments),
+                        if (r.finalRating != null) _RatingLine(label: tr('Final'), rating: r.finalRating!, comment: r.hrComments, strong: true),
                         if (!widget.own && r.suggestedScore != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
@@ -345,14 +345,14 @@ class _ReviewDetailPageState extends State<ReviewDetailPage> {
                 if (r.canSelfReview && widget.own)
                   GradientButton(
                     key: const ValueKey('start-self-review'),
-                    label: 'Start self review',
+                    label: tr('Start self review'),
                     icon: Icons.rate_review_rounded,
                     onPressed: () => _review(r, manager: false),
                   ),
                 if (r.canManagerReview && !widget.own)
                   GradientButton(
                     key: const ValueKey('start-manager-review'),
-                    label: 'Write manager review',
+                    label: tr('Write manager review'),
                     icon: Icons.rate_review_rounded,
                     onPressed: () => _review(r, manager: true),
                   ),
@@ -540,9 +540,9 @@ class _GoalSheetState extends State<_GoalSheet> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AppTextField(controller: _title, label: 'Goal', hint: 'Ship the onboarding redesign', textCapitalization: TextCapitalization.sentences),
+        AppTextField(controller: _title, label: tr('Goal'), hint: tr('Ship the onboarding redesign'), textCapitalization: TextCapitalization.sentences),
         const SizedBox(height: 12),
-        AppTextField(controller: _target, label: 'Target (optional)', hint: 'Live by 15 Dec'),
+        AppTextField(controller: _target, label: tr('Target (optional)'), hint: tr('Live by 15 Dec')),
         const SizedBox(height: 12),
         PercentSlider(label: tr('Weight'), value: _weight, onChanged: (v) => setState(() => _weight = v)),
         PercentSlider(label: tr('Progress'), value: _progress, onChanged: (v) => setState(() => _progress = v), color: context.pal.success),
@@ -554,7 +554,7 @@ class _GoalSheetState extends State<_GoalSheet> {
           ApiBanner(message: _local!),
         ],
         const SizedBox(height: 14),
-        GradientButton(key: const ValueKey('save-goal'), label: 'Save goal', loading: _busy, onPressed: _save),
+        GradientButton(key: const ValueKey('save-goal'), label: tr('Save goal'), loading: _busy, onPressed: _save),
       ],
     );
   }
@@ -599,7 +599,7 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
       context,
       title: widget.manager ? 'Submit manager review?' : 'Submit self review?',
       message: widget.manager ? 'HR finalises next. You cannot change it after this.' : 'You can submit once. Your manager sees it next.',
-      confirmLabel: 'Submit',
+      confirmLabel: tr('Submit'),
     );
     if (!ok || !mounted) return;
     setState(() {
@@ -668,7 +668,7 @@ class _ReviewFormPageState extends State<ReviewFormPage> {
               ),
             ),
           ],
-          const SectionHeader(title: 'Comments'),
+          SectionHeader(title: tr('Comments')),
           AppTextField(
             controller: _comments,
             label: widget.manager ? 'What went well, what to improve' : 'What you did, what slipped and why',

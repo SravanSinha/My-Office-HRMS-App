@@ -45,10 +45,10 @@ class ApprovalSteps extends StatelessWidget {
             children: [
               Icon(Icons.verified_user_outlined, size: 16, color: p.primary),
               const SizedBox(width: 6),
-              Text('Approval', style: context.tt.labelMedium!.copyWith(fontWeight: FontWeight.w800)),
+              Text(tr('Approval'), style: context.tt.labelMedium!.copyWith(fontWeight: FontWeight.w800)),
               if (info.levels > 1) ...[
                 const SizedBox(width: 6),
-                Text('${info.levels} steps', style: context.tt.bodySmall),
+                Text(tr('{0} steps', [info.levels]), style: context.tt.bodySmall),
               ],
             ],
           ),

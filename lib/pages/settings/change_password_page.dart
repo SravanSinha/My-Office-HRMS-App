@@ -61,7 +61,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
       onPressed: () => setState(() => _show = !_show),
     );
     return PageScaffold(
-      title: 'Change password',
+      title: tr('Change password'),
       child: Form(
         key: _form,
         child: ListView(

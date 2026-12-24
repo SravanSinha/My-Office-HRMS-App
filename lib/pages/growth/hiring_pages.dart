@@ -72,7 +72,7 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
             ),
           if (i.recommendation != null)
             InfoRow(
-                label: 'Recommendation',
+                label: tr('Recommendation'),
                 value: _recLabel(i.recommendation),
                 icon: Icons.thumb_up_alt_outlined),
           if (i.feedback != null && i.feedback!.isNotEmpty)
@@ -87,7 +87,7 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My interviews',
+      title: tr('My interviews'),
       tabs: SegmentTabs(
           labels: const ['To score', 'All'],
           index: _tab,
@@ -100,7 +100,7 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
             return EmptyState(
               icon: Icons.record_voice_over_outlined,
               title: _tab == 0 ? 'No scorecards due' : 'No interviews yet',
-              message: 'Interviews HR assigns to you will show here.',
+              message: tr('Interviews HR assigns to you will show here.'),
             );
           }
           final p = context.pal;
@@ -149,14 +149,14 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
                         ),
                         const SizedBox(width: 8),
                         i.submittedAt != null
-                            ? const StatusChip(
+                            ? StatusChip(
                                 status: 'DONE',
-                                label: 'Scored',
+                                label: tr('Scored'),
                                 kind: StatusKind.success,
                                 dense: true)
-                            : const StatusChip(
+                            : StatusChip(
                                 status: 'DUE',
-                                label: 'Score',
+                                label: tr('Score'),
                                 kind: StatusKind.warning,
                                 dense: true),
                       ],
@@ -234,7 +234,7 @@ class _ScorecardPageState extends State<ScorecardPage> {
   Widget build(BuildContext context) {
     final i = widget.interview;
     return PageScaffold(
-      title: 'Scorecard',
+      title: tr('Scorecard'),
       child: ApiLoader<List<Criterion>>(
         loader: HiringService.instance.criteria,
         builder: (context, criteria, refresh) {
@@ -273,7 +273,7 @@ class _ScorecardPageState extends State<ScorecardPage> {
                   ],
                 ),
               ),
-              const SectionHeader(title: 'Scores'),
+              SectionHeader(title: tr('Scores')),
               GlassCard(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
@@ -310,7 +310,7 @@ class _ScorecardPageState extends State<ScorecardPage> {
                   ],
                 ),
               ),
-              const SectionHeader(title: 'Recommendation'),
+              SectionHeader(title: tr('Recommendation')),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -332,20 +332,20 @@ class _ScorecardPageState extends State<ScorecardPage> {
               ),
               const SizedBox(height: 14),
               PickerField<String>(
-                label: 'Result (optional)',
+                label: tr('Result (optional)'),
                 value: _result,
                 onChanged: (v) => setState(() => _result = v),
-                options: const [
-                  PickerOption(value: 'PASSED', label: 'Passed'),
-                  PickerOption(value: 'FAILED', label: 'Not selected'),
-                  PickerOption(value: 'ON_HOLD', label: 'On hold'),
-                  PickerOption(value: 'NO_SHOW', label: 'No show'),
+                options: [
+                  PickerOption(value: 'PASSED', label: tr('Passed')),
+                  PickerOption(value: 'FAILED', label: tr('Not selected')),
+                  PickerOption(value: 'ON_HOLD', label: tr('On hold')),
+                  PickerOption(value: 'NO_SHOW', label: tr('No show')),
                 ],
               ),
               const SizedBox(height: 12),
               AppTextField(
                   controller: _feedback,
-                  label: 'Feedback',
+                  label: tr('Feedback'),
                   maxLines: 4,
                   minLines: 2,
                   textCapitalization: TextCapitalization.sentences),
@@ -359,7 +359,7 @@ class _ScorecardPageState extends State<ScorecardPage> {
               const SizedBox(height: 16),
               GradientButton(
                   key: const ValueKey('submit-scorecard'),
-                  label: 'Submit scorecard',
+                  label: tr('Submit scorecard'),
                   icon: Icons.send_rounded,
                   loading: _busy,
                   onPressed: () => _submit(list)),
@@ -381,7 +381,7 @@ class ReferralsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Refer a friend',
+      title: tr('Refer a friend'),
       child: ApiLoader<ReferralProgram>(
         loader: HiringService.instance.referrals,
         builder: (context, prog, refresh) {
@@ -443,7 +443,7 @@ class ReferralsPage extends StatelessWidget {
                 const SizedBox(height: 12),
                 _ShareLinks(link: prog.link!),
               ],
-              const SectionHeader(title: 'People you referred'),
+              SectionHeader(title: tr('People you referred')),
               if (prog.referrals.isEmpty)
                 GlassCard(
                   padding: const EdgeInsets.all(16),
@@ -606,7 +606,7 @@ class _ShareLinks extends StatelessWidget {
           ),
         ),
         if (link.jobs.isNotEmpty) ...[
-          const SectionHeader(title: 'Open jobs'),
+          SectionHeader(title: tr('Open jobs')),
           GlassCard(
             padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
             child: Column(

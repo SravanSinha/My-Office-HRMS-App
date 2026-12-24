@@ -32,9 +32,9 @@ class _MyDocumentsPageState extends State<MyDocumentsPage> {
   Future<void> _ack(MyDocument d) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Acknowledge document',
-      message: 'This tells HR you have read "${d.title}".',
-      confirmLabel: 'Acknowledge',
+      title: tr('Acknowledge document'),
+      message: tr('This tells HR you have read "{0}".', [d.title]),
+      confirmLabel: tr('Acknowledge'),
       icon: Icons.task_alt_rounded,
     );
     if (!ok || !mounted) return;
@@ -52,16 +52,16 @@ class _MyDocumentsPageState extends State<MyDocumentsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My documents',
+      title: tr('My documents'),
       child: ApiLoader<MyDocuments>(
         reloadKey: _epoch,
         loader: ProfileExtrasService.instance.documents,
         builder: (context, data, refresh) {
           if (data.documents.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.folder_open_rounded,
-              title: 'No documents yet',
-              message: 'Letters, policies and certificates HR shares with you will show here.',
+              title: tr('No documents yet'),
+              message: tr('Letters, policies and certificates HR shares with you will show here.'),
             );
           }
           final docs = [...data.documents]..sort((a, b) => (b.needsAck ? 1 : 0) - (a.needsAck ? 1 : 0));
@@ -166,7 +166,7 @@ class _DocumentCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: SoftButton(
-                      label: 'Open',
+                      label: tr('Open'),
                       icon: Icons.open_in_new_rounded,
                       height: 40,
                       onPressed: () => openRemoteFile(context, d.fileUrl),
@@ -176,7 +176,7 @@ class _DocumentCard extends StatelessWidget {
                   Expanded(
                     child: GradientButton(
                       key: ValueKey('ack-${d.id}'),
-                      label: 'Acknowledge',
+                      label: tr('Acknowledge'),
                       icon: Icons.task_alt_rounded,
                       height: 40,
                       fontSize: 13,
@@ -222,12 +222,12 @@ class MyHistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My history',
+      title: tr('My history'),
       child: ApiLoader<List<JobEvent>>(
         loader: ProfileExtrasService.instance.history,
         builder: (context, events, refresh) {
           if (events.isEmpty) {
-            return const EmptyState(icon: Icons.timeline_rounded, title: 'Nothing here yet', message: 'Joining, promotions and transfers will show here.');
+            return EmptyState(icon: Icons.timeline_rounded, title: tr('Nothing here yet'), message: tr('Joining, promotions and transfers will show here.'));
           }
           final p = context.pal;
           final now = DateTime.now();
@@ -287,7 +287,7 @@ class MyHistoryPage extends StatelessWidget {
                               Padding(
                                 padding: const EdgeInsets.only(top: 6),
                                 child: e.letterUrl == null
-                                    ? const RemovedFileChip(title: 'Letter')
+                                    ? RemovedFileChip(title: tr('Letter'))
                                     : Pressable(
                                         onTap: () => openRemoteFile(context, e.letterUrl),
                                         child: Row(
@@ -567,7 +567,7 @@ class _CorrectionRequestPageState extends State<CorrectionRequestPage> {
     }
     final rest = fields.where((f) => !used.contains(f.field)).toList();
     if (rest.isNotEmpty) {
-      groups.add(_Group(title: 'Other', icon: Icons.more_horiz_rounded, children: [for (final f in rest) _fieldRow(context, f)]));
+      groups.add(_Group(title: tr('Other'), icon: Icons.more_horiz_rounded, children: [for (final f in rest) _fieldRow(context, f)]));
     }
 
     final changes = _changes(fields);
@@ -620,10 +620,10 @@ class _CorrectionRequestPageState extends State<CorrectionRequestPage> {
           label: tr('New value'),
           value: _choices[f.field],
           onChanged: (v) => setState(() => _choices[f.field] = v),
-          options: const [
-            PickerOption(value: 'MALE', label: 'Male'),
-            PickerOption(value: 'FEMALE', label: 'Female'),
-            PickerOption(value: 'OTHER', label: 'Other'),
+          options: [
+            PickerOption(value: 'MALE', label: tr('Male')),
+            PickerOption(value: 'FEMALE', label: tr('Female')),
+            PickerOption(value: 'OTHER', label: tr('Other')),
           ],
         );
       } else {
@@ -698,7 +698,7 @@ class _CorrectionRequestPageState extends State<CorrectionRequestPage> {
             keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
             children: [
-              const SectionHeader(title: 'What changes'),
+              SectionHeader(title: tr('What changes')),
               const SizedBox(height: 6),
               for (final e in changes.entries)
                 Container(
@@ -779,7 +779,7 @@ class _CorrectionRequestPageState extends State<CorrectionRequestPage> {
                         ),
                       ),
                       if (_proof != null)
-                        AppIconButton(icon: Icons.close_rounded, size: 30, tooltip: 'Remove', onTap: () => setState(() => _proof = null))
+                        AppIconButton(icon: Icons.close_rounded, size: 30, tooltip: tr('Remove'), onTap: () => setState(() => _proof = null))
                       else
                         Text(tr('Attach'), style: context.tt.labelLarge!.copyWith(color: p.primary)),
                     ],
@@ -1025,10 +1025,10 @@ class _MyCorrectionsPageState extends State<MyCorrectionsPage> {
   Future<void> _cancel(ChangeRequest r) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Cancel this request?',
-      message: 'HR will not see it any more. You can send a new one later.',
-      confirmLabel: 'Cancel request',
-      cancelLabel: 'Keep',
+      title: tr('Cancel this request?'),
+      message: tr('HR will not see it any more. You can send a new one later.'),
+      confirmLabel: tr('Cancel request'),
+      cancelLabel: tr('Keep'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -1041,17 +1041,17 @@ class _MyCorrectionsPageState extends State<MyCorrectionsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My requests',
-      floatingActionButton: GradientFab(label: 'New request', icon: Icons.edit_rounded, onPressed: _new),
+      title: tr('My requests'),
+      floatingActionButton: GradientFab(label: tr('New request'), icon: Icons.edit_rounded, onPressed: _new),
       child: ApiLoader<List<ChangeRequest>>(
         reloadKey: _epoch,
         loader: ProfileExtrasService.instance.myRequests,
         builder: (context, rows, refresh) {
           if (rows.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.fact_check_outlined,
-              title: 'No requests yet',
-              message: 'If something in your profile is wrong, send a correction to HR.',
+              title: tr('No requests yet'),
+              message: tr('If something in your profile is wrong, send a correction to HR.'),
             );
           }
           return ListView(
@@ -1190,9 +1190,9 @@ class _OneTimePhotoPageState extends State<OneTimePhotoPage> {
   Future<void> _save() async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Use this photo?',
-      message: 'You can set it only once. After this only HR can change it.',
-      confirmLabel: 'Save photo',
+      title: tr('Use this photo?'),
+      message: tr('You can set it only once. After this only HR can change it.'),
+      confirmLabel: tr('Save photo'),
       warning: true,
       icon: Icons.face_rounded,
     );
@@ -1226,7 +1226,7 @@ class _OneTimePhotoPageState extends State<OneTimePhotoPage> {
           ],
         );
     return PageScaffold(
-      title: 'Add your photo',
+      title: tr('Add your photo'),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
@@ -1261,11 +1261,11 @@ class _OneTimePhotoPageState extends State<OneTimePhotoPage> {
           ],
           const SizedBox(height: 20),
           if (_photo == null)
-            GradientButton(key: const ValueKey('take-photo'), label: 'Take photo', icon: Icons.camera_front_rounded, onPressed: _take)
+            GradientButton(key: const ValueKey('take-photo'), label: tr('Take photo'), icon: Icons.camera_front_rounded, onPressed: _take)
           else ...[
-            GradientButton(label: 'Save photo', icon: Icons.check_rounded, loading: _busy, onPressed: _save),
+            GradientButton(label: tr('Save photo'), icon: Icons.check_rounded, loading: _busy, onPressed: _save),
             const SizedBox(height: 10),
-            SoftButton(label: 'Retake', icon: Icons.refresh_rounded, onPressed: _busy ? null : _take),
+            SoftButton(label: tr('Retake'), icon: Icons.refresh_rounded, onPressed: _busy ? null : _take),
           ],
           const SizedBox(height: 6),
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(tr('Later'))),

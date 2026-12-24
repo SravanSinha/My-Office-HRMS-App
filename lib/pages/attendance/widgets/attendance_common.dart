@@ -185,7 +185,7 @@ class _FaceTestSheetState extends State<FaceTestSheet> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                'Similarity ${r.data!.similarity!.toStringAsFixed(3)}',
+                tr('Similarity {0}', [r.data!.similarity!.toStringAsFixed(3)]),
                 textAlign: TextAlign.center,
                 style: context.tt.bodySmall,
               ),
@@ -281,7 +281,7 @@ class CorrectionCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
                   color: p.glassFill, borderRadius: BorderRadius.circular(12)),
-              child: Text('Review note: ${c.reviewNote}',
+              child: Text(tr('Review note: {0}', [c.reviewNote]),
                   style: context.tt.bodySmall),
             ),
           ],
@@ -290,7 +290,7 @@ class CorrectionCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                  child: Text('Requested ${Fmt.dateTime(c.createdAt)}',
+                  child: Text(tr('Requested {0}', [Fmt.dateTime(c.createdAt)]),
                       style: context.tt.bodySmall)),
               if (pending)
                 TextButton.icon(
@@ -303,7 +303,7 @@ class CorrectionCard extends StatelessWidget {
                           child: CircularProgressIndicator(
                               strokeWidth: 2, color: p.danger))
                       : const Icon(Icons.undo_rounded, size: 18),
-                  label: const Text('Withdraw'),
+                  label: Text(tr('Withdraw')),
                 ),
             ],
           ),
@@ -403,7 +403,7 @@ class MonthSummary extends StatelessWidget {
                         size: 26, color: p.accent),
                     const SizedBox(height: 4),
                     Text('$present / $total', style: context.tt.headlineSmall),
-                    Text('Days Present', style: context.tt.bodySmall),
+                    Text(tr('Days Present'), style: context.tt.bodySmall),
                   ],
                 ),
               ],

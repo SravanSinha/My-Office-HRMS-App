@@ -27,15 +27,15 @@ class BonusPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My bonus',
+      title: tr('My bonus'),
       child: ApiLoader<BonusData>(
         loader: () => BonusService.instance.mine(),
         builder: (context, data, refresh) {
           if (data.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.card_giftcard_rounded,
-              title: 'No bonus yet',
-              message: 'When you are added to a bonus plan or a payout is approved, it will show here.',
+              title: tr('No bonus yet'),
+              message: tr('When you are added to a bonus plan or a payout is approved, it will show here.'),
             );
           }
           return ListView(
@@ -48,7 +48,7 @@ class BonusPage extends StatelessWidget {
                   child: Padding(padding: const EdgeInsets.only(bottom: 12), child: _AccrualCard(accrual: data.accruals[i])),
                 ),
               if (data.payouts.isNotEmpty) ...[
-                const SectionHeader(title: 'Bonus payouts'),
+                SectionHeader(title: tr('Bonus payouts')),
                 for (final o in data.payouts)
                   Padding(padding: const EdgeInsets.only(bottom: 10), child: _PayoutCard(payout: o)),
               ],
@@ -89,33 +89,33 @@ class _AccrualCard extends StatelessWidget {
                   children: [
                     Text(a.name, style: context.tt.titleSmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                     if (month != null && month >= 1 && month <= 12)
-                      Text('Paid in ${Fmt.monthShort(month)}', style: context.tt.bodySmall),
+                      Text(tr('Paid in {0}', [Fmt.monthShort(month)]), style: context.tt.bodySmall),
                   ],
                 ),
               ),
             ],
           ),
           const SizedBox(height: 14),
-          Text('Available', style: context.tt.bodySmall),
+          Text(tr('Available'), style: context.tt.bodySmall),
           Text(Fmt.money(a.available), style: context.tt.headlineSmall),
           if (a.reserved > 0)
             Padding(
               padding: const EdgeInsets.only(top: 2),
-              child: Text('${Fmt.money(a.reserved)} is set aside for a payout', style: context.tt.bodySmall),
+              child: Text(tr('{0} is set aside for a payout', [Fmt.money(a.reserved)]), style: context.tt.bodySmall),
             ),
           const SizedBox(height: 8),
-          InfoRow(label: 'Total added', value: Fmt.money(a.accrued), icon: Icons.add_circle_outline_rounded),
-          InfoRow(label: 'Paid out', value: Fmt.money(a.paid), icon: Icons.account_balance_wallet_outlined),
-          if (a.forfeited > 0) InfoRow(label: 'Forfeited', value: Fmt.money(a.forfeited), icon: Icons.remove_circle_outline_rounded),
-          if (a.adjusted != 0) InfoRow(label: 'Adjustments', value: Fmt.money(a.adjusted), icon: Icons.tune_rounded),
-          InfoRow(label: 'Balance', value: Fmt.money(a.current), icon: Icons.balance_rounded),
+          InfoRow(label: tr('Total added'), value: Fmt.money(a.accrued), icon: Icons.add_circle_outline_rounded),
+          InfoRow(label: tr('Paid out'), value: Fmt.money(a.paid), icon: Icons.account_balance_wallet_outlined),
+          if (a.forfeited > 0) InfoRow(label: tr('Forfeited'), value: Fmt.money(a.forfeited), icon: Icons.remove_circle_outline_rounded),
+          if (a.adjusted != 0) InfoRow(label: tr('Adjustments'), value: Fmt.money(a.adjusted), icon: Icons.tune_rounded),
+          InfoRow(label: tr('Balance'), value: Fmt.money(a.current), icon: Icons.balance_rounded),
           if (a.entries.isNotEmpty)
             Theme(
               data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 childrenPadding: EdgeInsets.zero,
-                title: Text('Recent entries', style: context.tt.titleSmall),
+                title: Text(tr('Recent entries'), style: context.tt.titleSmall),
                 children: [
                   for (final e in a.entries)
                     InfoRow(

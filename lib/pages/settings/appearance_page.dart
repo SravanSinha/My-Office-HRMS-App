@@ -13,7 +13,7 @@ class AppearancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Appearance',
+      title: tr('Appearance'),
       child: ListenableBuilder(
         listenable: Listenable.merge([ThemeManager.instance, LanguageManager.instance]),
         builder: (context, _) {

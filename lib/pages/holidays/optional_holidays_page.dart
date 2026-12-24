@@ -41,9 +41,9 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
   Future<void> _request(OptionalHoliday h) async {
     final note = await askNote(
       context,
-      title: 'Take ${h.name} off?',
+      title: tr('Take {0} off?', [h.name]),
       subtitle: Fmt.date(h.day),
-      label: 'Reason (optional)',
+      label: tr('Reason (optional)'),
       confirm: 'Request',
     );
     if (note == null || !mounted) return;
@@ -61,10 +61,10 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
   Future<void> _cancel({required int requestId, required String name, required int busyKey}) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Cancel this request?',
-      message: 'Your request for $name will be cancelled.',
-      confirmLabel: 'Cancel request',
-      cancelLabel: 'Keep it',
+      title: tr('Cancel this request?'),
+      message: tr('Your request for {0} will be cancelled.', [name]),
+      confirmLabel: tr('Cancel request'),
+      cancelLabel: tr('Keep it'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -103,7 +103,7 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
       );
     if (widget.embedded) return body;
     return PageScaffold(
-      title: 'Optional holidays',
+      title: tr('Optional holidays'),
       child: body,
     );
   }
@@ -126,10 +126,10 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Your quota for $_year', style: context.tt.bodyMedium),
+                        Text(tr('Your quota for {0}', [_year]), style: context.tt.bodyMedium),
                         const SizedBox(height: 4),
-                        Text('${q.left} left', style: context.tt.headlineSmall),
-                        Text('${q.used} of ${q.allowed} used', style: context.tt.bodySmall),
+                        Text(tr('{0} left', [q.left]), style: context.tt.headlineSmall),
+                        Text(tr('{0} of {1} used', [q.used, q.allowed]), style: context.tt.bodySmall),
                       ],
                     ),
                   ),
@@ -142,12 +142,12 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
             ),
             const SizedBox(height: 12),
             if (data.holidays.isEmpty)
-              const SizedBox(
+              SizedBox(
                 height: 280,
                 child: EmptyState(
                   icon: Icons.celebration_outlined,
-                  title: 'No optional holidays',
-                  message: 'Your organization has not listed optional holidays for this year.',
+                  title: tr('No optional holidays'),
+                  message: tr('Your organization has not listed optional holidays for this year.'),
                 ),
               )
             else
@@ -185,13 +185,13 @@ class _OptionalHolidaysPageState extends State<OptionalHolidaysPage> {
         if (list.isEmpty) {
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            children: const [
+            children: [
               SizedBox(
                 height: 320,
                 child: EmptyState(
                   icon: Icons.event_busy_outlined,
-                  title: 'No requests yet',
-                  message: 'Pick a holiday from the "Available" tab.',
+                  title: tr('No requests yet'),
+                  message: tr('Pick a holiday from the "Available" tab.'),
                 ),
               ),
             ],
@@ -286,7 +286,7 @@ class _HolidayCard extends StatelessWidget {
                     onTap: busy ? null : onCancel,
                     child: Padding(
                       padding: const EdgeInsets.only(top: 6),
-                      child: Text('Cancel', style: context.tt.labelMedium!.copyWith(color: p.danger)),
+                      child: Text(tr('Cancel'), style: context.tt.labelMedium!.copyWith(color: p.danger)),
                     ),
                   ),
               ],
@@ -295,7 +295,7 @@ class _HolidayCard extends StatelessWidget {
             SizedBox(
               width: 104,
               child: GradientButton(
-                label: 'Request',
+                label: tr('Request'),
                 height: 40,
                 fontSize: 13,
                 horizontalPadding: 10,
@@ -369,7 +369,7 @@ class OptionalRequestCard extends StatelessWidget {
                 onPressed: busy ? null : onCancel,
                 style: TextButton.styleFrom(foregroundColor: p.danger),
                 icon: const Icon(Icons.undo_rounded, size: 18),
-                label: const Text('Cancel request'),
+                label: Text(tr('Cancel request')),
               ),
             ),
           ],

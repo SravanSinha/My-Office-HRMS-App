@@ -108,7 +108,7 @@ class _EmployeeIdCardPageState extends State<EmployeeIdCardPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My ID card',
+      title: tr('My ID card'),
       child: ApiLoader<_IdData>(
         loader: _load,
         builder: (context, d, refresh) {
@@ -268,7 +268,7 @@ class _FrontSide extends StatelessWidget {
                     drawText: false,
                     color: Colors.black,
                     backgroundColor: Colors.white,
-                    errorBuilder: (_, __) => const Center(child: Text('Barcode unavailable', style: TextStyle(color: Colors.black54))),
+                    errorBuilder: (_, __) => Center(child: Text(tr('Barcode unavailable'), style: TextStyle(color: Colors.black54))),
                   ),
                 ),
                 const SizedBox(height: 6),

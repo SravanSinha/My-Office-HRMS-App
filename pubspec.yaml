@@ -33,6 +33,7 @@ dependencies:
   pdf: ^3.11.3
   printing: ^5.14.3
   share_plus: ^10.1.4
+  google_sign_in: ^7.1.1
 
 dev_dependencies:
   flutter_test:

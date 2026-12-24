@@ -49,12 +49,12 @@ Future<void> showAttendanceMonthSheet(BuildContext context, DashMonth m) {
             crossAxisSpacing: 8,
             childAspectRatio: 1.3,
             children: [
-              _Stat(value: '${m.present}', label: 'Present', color: p.success),
-              _Stat(value: '${m.halfDays}', label: 'Half days', color: p.warning),
-              _Stat(value: '${m.absent}', label: 'Absent', color: p.danger),
-              _Stat(value: '${m.onLeave}', label: 'On leave', color: p.violet),
-              _Stat(value: '${m.lateDays}', label: 'Late days', color: p.accent),
-              _Stat(value: _hm(m.lateMinutes), label: 'Late time', color: p.textPrimary),
+              _Stat(value: '${m.present}', label: tr('Present'), color: p.success),
+              _Stat(value: '${m.halfDays}', label: tr('Half days'), color: p.warning),
+              _Stat(value: '${m.absent}', label: tr('Absent'), color: p.danger),
+              _Stat(value: '${m.onLeave}', label: tr('On leave'), color: p.violet),
+              _Stat(value: '${m.lateDays}', label: tr('Late days'), color: p.accent),
+              _Stat(value: _hm(m.lateMinutes), label: tr('Late time'), color: p.textPrimary),
             ],
           ),
           if (!chart.isEmpty && series.isNotEmpty) ...[

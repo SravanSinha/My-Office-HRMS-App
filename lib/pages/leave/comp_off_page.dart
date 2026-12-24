@@ -26,8 +26,8 @@ StatusKind compOffKind(String status) {
 Future<String?> showCompOffRequestSheet(BuildContext context) {
   return showAppSheet<String>(
     context,
-    title: 'Request comp-off',
-    subtitle: 'For a weekly off or holiday you worked',
+    title: tr('Request comp-off'),
+    subtitle: tr('For a weekly off or holiday you worked'),
     builder: (_) => const _RequestSheet(),
   );
 }
@@ -51,10 +51,10 @@ class _CompOffTabState extends State<CompOffTab> {
   Future<void> _cancel(CompOffRequest r) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Cancel this request?',
-      message: 'Your comp-off request for ${Fmt.date(r.workDate)} will be withdrawn.',
-      confirmLabel: 'Cancel request',
-      cancelLabel: 'Keep it',
+      title: tr('Cancel this request?'),
+      message: tr('Your comp-off request for {0} will be withdrawn.', [Fmt.date(r.workDate)]),
+      confirmLabel: tr('Cancel request'),
+      cancelLabel: tr('Keep it'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -94,11 +94,11 @@ class _CompOffTabState extends State<CompOffTab> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Comp-off available', style: context.tt.bodyMedium),
+                        Text(tr('Comp-off available'), style: context.tt.bodyMedium),
                         const SizedBox(height: 4),
-                        Text('${Fmt.days(s.availableDays)} days', style: context.tt.displaySmall),
+                        Text(tr('{0} days', [Fmt.days(s.availableDays)]), style: context.tt.displaySmall),
                         const SizedBox(height: 4),
-                        Text('Use it by applying leave with the "Comp Off" type.', style: context.tt.bodySmall),
+                        Text(tr('Use it by applying leave with the "Comp Off" type.'), style: context.tt.bodySmall),
                       ],
                     ),
                   ),
@@ -121,7 +121,7 @@ class _CompOffTabState extends State<CompOffTab> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '${Fmt.days(e.days)} day(s) expire on ${Fmt.date(e.expiresOn)}',
+                        tr('{0} day(s) expire on {1}', [Fmt.days(e.days), Fmt.date(e.expiresOn)]),
                         style: context.tt.bodyMedium,
                       ),
                     ),
@@ -131,12 +131,12 @@ class _CompOffTabState extends State<CompOffTab> {
             ],
             const SizedBox(height: 12),
             if (data.requests.isEmpty)
-              const SizedBox(
+              SizedBox(
                 height: 300,
                 child: EmptyState(
                   icon: Icons.more_time_rounded,
-                  title: 'No comp-off requests',
-                  message: 'Worked on a weekly off or holiday? Tap "Request" to ask for a day off in return.',
+                  title: tr('No comp-off requests'),
+                  message: tr('Worked on a weekly off or holiday? Tap "Request" to ask for a day off in return.'),
                 ),
               )
             else
@@ -192,12 +192,12 @@ class CompOffCard extends StatelessWidget {
             spacing: 14,
             runSpacing: 6,
             children: [
-              if (showEmployee) Text('Worked ${Fmt.date(r.workDate)}', style: context.tt.bodySmall),
+              if (showEmployee) Text(tr('Worked {0}', [Fmt.date(r.workDate)]), style: context.tt.bodySmall),
               if (r.dayType.isNotEmpty) Text(Fmt.humanize(r.dayType), style: context.tt.bodySmall),
-              Text('${Fmt.days(r.days)} day(s)', style: context.tt.labelMedium),
+              Text(tr('{0} day(s)', [Fmt.days(r.days)]), style: context.tt.labelMedium),
               if (r.status == 'APPROVED' && r.expiresOn != null)
-                Text('Expires ${Fmt.date(r.expiresOn)}', style: context.tt.bodySmall!.copyWith(color: p.warning)),
-              if (r.expiredDays > 0) Text('${Fmt.days(r.expiredDays)} day(s) expired', style: context.tt.bodySmall!.copyWith(color: p.danger)),
+                Text(tr('Expires {0}', [Fmt.date(r.expiresOn)]), style: context.tt.bodySmall!.copyWith(color: p.warning)),
+              if (r.expiredDays > 0) Text(tr('{0} day(s) expired', [Fmt.days(r.expiredDays)]), style: context.tt.bodySmall!.copyWith(color: p.danger)),
             ],
           ),
           if (r.reason.isNotEmpty) ...[
@@ -225,7 +225,7 @@ class CompOffCard extends StatelessWidget {
                 onPressed: busy ? null : onCancel,
                 style: TextButton.styleFrom(foregroundColor: p.danger),
                 icon: const Icon(Icons.undo_rounded, size: 18),
-                label: const Text('Cancel request'),
+                label: Text(tr('Cancel request')),
               ),
             ),
           ],
@@ -304,19 +304,19 @@ class _RequestSheetState extends State<_RequestSheet> {
           GlassCard(
             padding: const EdgeInsets.all(14),
             child: Text(
-              'No worked weekly offs or holidays to claim in the last ${AttendanceRules.compOffLookbackDays} days. Only days off you were present on, and not already requested, can be picked.',
+              tr('No worked weekly offs or holidays to claim in the last {0} days. Only days off you were present on, and not already requested, can be picked.', [AttendanceRules.compOffLookbackDays]),
               style: context.tt.bodyMedium,
             ),
           )
         else
           DateField(
-            label: 'Day you worked',
+            label: tr('Day you worked'),
             value: _date,
             firstDate: CompOffDays.first,
             lastDate: CompOffDays.last,
             initialPickerDate: CompOffDays.last,
             selectable: days.eligible,
-            helperText: 'Only weekly offs and holidays you were present on can be picked.',
+            helperText: tr('Only weekly offs and holidays you were present on can be picked.'),
             errorText: _dateError,
             onChanged: (d) => setState(() {
               _date = d;
@@ -326,7 +326,7 @@ class _RequestSheetState extends State<_RequestSheet> {
         const SizedBox(height: 14),
         AppTextField(
           controller: _reason,
-          label: 'Reason (optional)',
+          label: tr('Reason (optional)'),
           icon: Icons.notes_rounded,
           minLines: 2,
           maxLines: 4,
@@ -337,7 +337,7 @@ class _RequestSheetState extends State<_RequestSheet> {
           ApiBanner.result(_result!),
         ],
         const SizedBox(height: 18),
-        GradientButton(label: 'Send request', icon: Icons.send_rounded, loading: _busy, onPressed: _busy || none ? null : _send),
+        GradientButton(label: tr('Send request'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy || none ? null : _send),
       ],
     );
   }

@@ -20,7 +20,7 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Tax worksheet',
+      title: tr('Tax worksheet'),
       child: ApiLoader<TaxComparison>(
         loader: () => TaxService.instance.worksheet(taxYear: widget.taxYear),
         builder: (context, c, refresh) {
@@ -61,7 +61,7 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
               if (c.selectedRegime.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 8, left: 4),
-                  child: Text('Your selected regime: ${Fmt.humanize(c.selectedRegime)}', style: context.tt.bodySmall),
+                  child: Text(tr('Your selected regime: {0}', [Fmt.humanize(c.selectedRegime)]), style: context.tt.bodySmall),
                 ),
               for (final e in c.errorLines)
                 Padding(
@@ -70,7 +70,7 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
                 ),
               const SizedBox(height: 12),
               _Block(
-                title: 'Income',
+                title: tr('Income'),
                 rows: [
                   if (w.paidMonths > 0) ('Salary paid (${w.paidMonths} months)', Fmt.money(w.salaryPaid)),
                   if (w.projectedMonths > 0) ('Expected (${w.projectedMonths} months)', Fmt.money(w.projected)),
@@ -79,7 +79,7 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
                 ],
               ),
               _Block(
-                title: 'Exemptions and deductions',
+                title: tr('Exemptions and deductions'),
                 rows: [
                   if (w.hraExemption > 0) ('HRA exemption', '− ${Fmt.money(w.hraExemption)}'),
                   ('Standard deduction', '− ${Fmt.money(w.standardDeduction)}'),
@@ -98,13 +98,13 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Tax slabs', style: context.tt.titleMedium),
+                      Text(tr('Tax slabs'), style: context.tt.titleMedium),
                       const SizedBox(height: 10),
                       Row(
                         children: [
-                          Expanded(flex: 4, child: Text('Slab', style: context.tt.labelSmall)),
-                          Expanded(flex: 2, child: Text('Rate', style: context.tt.labelSmall, textAlign: TextAlign.right)),
-                          Expanded(flex: 3, child: Text('Tax', style: context.tt.labelSmall, textAlign: TextAlign.right)),
+                          Expanded(flex: 4, child: Text(tr('Slab'), style: context.tt.labelSmall)),
+                          Expanded(flex: 2, child: Text(tr('Rate'), style: context.tt.labelSmall, textAlign: TextAlign.right)),
+                          Expanded(flex: 3, child: Text(tr('Tax'), style: context.tt.labelSmall, textAlign: TextAlign.right)),
                         ],
                       ),
                       const Divider(height: 14),
@@ -124,7 +124,7 @@ class _TaxWorksheetPageState extends State<TaxWorksheetPage> {
                 ),
               const SizedBox(height: 12),
               _Block(
-                title: 'Tax',
+                title: tr('Tax'),
                 rows: [
                   ('Tax on slabs', Fmt.money(w.slabTax)),
                   if (w.rebate > 0) ('Rebate', '− ${Fmt.money(w.rebate)}'),

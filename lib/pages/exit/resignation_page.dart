@@ -51,9 +51,9 @@ class _ExitPageState extends State<ExitPage> {
   Future<void> _withdraw(ExitRequest e) async {
     final note = await askNote(
       context,
-      title: 'Withdraw your resignation?',
-      subtitle: 'It has not been approved yet, so you can still take it back.',
-      label: 'Note (optional)',
+      title: tr('Withdraw your resignation?'),
+      subtitle: tr('It has not been approved yet, so you can still take it back.'),
+      label: tr('Note (optional)'),
       confirm: 'Withdraw',
       destructive: true,
     );
@@ -84,7 +84,7 @@ class _ExitPageState extends State<ExitPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Resignation',
+      title: tr('Resignation'),
       child: ApiLoader<ExitStatusData>(
         reloadKey: _epoch,
         loader: () => ExitService.instance.status(),
@@ -129,19 +129,19 @@ class _NewResignation extends StatelessWidget {
                 child: Icon(Icons.logout_rounded, color: p.danger),
               ),
               const SizedBox(width: 14),
-              Expanded(child: Text('Submit your resignation', style: context.tt.titleMedium)),
+              Expanded(child: Text(tr('Submit your resignation'), style: context.tt.titleMedium)),
             ],
           ),
           const SizedBox(height: 12),
           if (rules.allowResignation) ...[
             Text(
-              'Your notice period is ${rules.noticeDays} days. If you leave earlier, the days not served may be recovered from your settlement.',
+              tr('Your notice period is {0} days. If you leave earlier, the days not served may be recovered from your settlement.', [rules.noticeDays]),
               style: context.tt.bodyMedium,
             ),
             const SizedBox(height: 14),
-            GradientButton(label: 'Resign', icon: Icons.edit_note_rounded, onPressed: onTap),
+            GradientButton(label: tr('Resign'), icon: Icons.edit_note_rounded, onPressed: onTap),
           ] else
-            Text('Resignations are not taken in the app here. Please speak to HR.', style: context.tt.bodyMedium),
+            Text(tr('Resignations are not taken in the app here. Please speak to HR.'), style: context.tt.bodyMedium),
         ],
       ),
     );
@@ -176,10 +176,10 @@ class _ExitCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 8),
-              InfoRow(label: 'Submitted on', value: Fmt.date(e.submittedOn), icon: Icons.event_note_rounded),
-              InfoRow(label: 'Last working day', value: Fmt.date(e.lastWorkingDay ?? e.requestedLastDay), icon: Icons.event_available_rounded),
-              InfoRow(label: 'Notice period', value: '${e.noticeDays} days', icon: Icons.timelapse_rounded),
-              if (e.reasonCategory.isNotEmpty) InfoRow(label: 'Reason', value: Fmt.humanize(e.reasonCategory), icon: Icons.help_outline_rounded),
+              InfoRow(label: tr('Submitted on'), value: Fmt.date(e.submittedOn), icon: Icons.event_note_rounded),
+              InfoRow(label: tr('Last working day'), value: Fmt.date(e.lastWorkingDay ?? e.requestedLastDay), icon: Icons.event_available_rounded),
+              InfoRow(label: tr('Notice period'), value: '${e.noticeDays} days', icon: Icons.timelapse_rounded),
+              if (e.reasonCategory.isNotEmpty) InfoRow(label: tr('Reason'), value: Fmt.humanize(e.reasonCategory), icon: Icons.help_outline_rounded),
               if (e.reason.isNotEmpty) Text(e.reason, style: context.tt.bodyMedium),
               if (e.noticeShortfallDays > 0 && !e.noticeRecoveryWaived)
                 Padding(
@@ -197,7 +197,7 @@ class _ExitCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            '${e.noticeShortfallDays} notice day(s) are not served; they may be recovered from your settlement.',
+                            tr('{0} notice day(s) are not served; they may be recovered from your settlement.', [e.noticeShortfallDays]),
                             style: context.tt.bodySmall,
                           ),
                         ),
@@ -220,13 +220,13 @@ class _ExitCard extends StatelessWidget {
               ApprovalStepper(record: e.raw),
               if (e.canWithdraw) ...[
                 const SizedBox(height: 14),
-                SoftButton(label: 'Withdraw resignation', icon: Icons.undo_rounded, danger: true, onPressed: busy ? null : onWithdraw),
+                SoftButton(label: tr('Withdraw resignation'), icon: Icons.undo_rounded, danger: true, onPressed: busy ? null : onWithdraw),
               ],
             ],
           ),
         ),
         if (checklist.isNotEmpty) ...[
-          const SectionHeader(title: 'Exit checklist'),
+          SectionHeader(title: tr('Exit checklist')),
           GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -235,7 +235,7 @@ class _ExitCard extends StatelessWidget {
                   children: [
                     Expanded(child: AppProgress(value: done / checklist.length, color: p.success, height: 9)),
                     const SizedBox(width: 12),
-                    Text('$done of ${checklist.length}', style: context.tt.labelMedium),
+                    Text(tr('{0} of {1}', [done, checklist.length]), style: context.tt.labelMedium),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -269,7 +269,7 @@ class _ExitCard extends StatelessWidget {
           ),
         ],
         if (s != null && e.settlementReady) ...[
-          const SectionHeader(title: 'Full & final settlement'),
+          SectionHeader(title: tr('Full & final settlement')),
           GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -293,12 +293,12 @@ class _ExitCard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                InfoRow(label: 'Total earnings', value: Fmt.money(s.totalEarnings)),
-                InfoRow(label: 'Total deductions', value: Fmt.money(s.totalDeductions)),
-                if (s.dueDate != null) InfoRow(label: 'Due date', value: Fmt.date(s.dueDate)),
-                if (s.paidOn != null) InfoRow(label: 'Paid on', value: Fmt.date(s.paidOn)),
-                if (s.paymentMode != null) InfoRow(label: 'Mode', value: s.paymentMode),
-                if (s.paymentReference != null) InfoRow(label: 'Reference', value: s.paymentReference),
+                InfoRow(label: tr('Total earnings'), value: Fmt.money(s.totalEarnings)),
+                InfoRow(label: tr('Total deductions'), value: Fmt.money(s.totalDeductions)),
+                if (s.dueDate != null) InfoRow(label: tr('Due date'), value: Fmt.date(s.dueDate)),
+                if (s.paidOn != null) InfoRow(label: tr('Paid on'), value: Fmt.date(s.paidOn)),
+                if (s.paymentMode != null) InfoRow(label: tr('Mode'), value: s.paymentMode),
+                if (s.paymentReference != null) InfoRow(label: tr('Reference'), value: s.paymentReference),
                 for (final l in s.lines)
                   Padding(
                     padding: const EdgeInsets.only(top: 8),
@@ -327,7 +327,7 @@ class _ExitCard extends StatelessWidget {
                     child: Text('• $w', style: context.tt.bodySmall!.copyWith(color: p.warning)),
                   ),
                 const SizedBox(height: 14),
-                GradientButton(label: 'Download settlement (PDF)', icon: Icons.download_rounded, loading: busy, onPressed: busy ? null : onSettlement),
+                GradientButton(label: tr('Download settlement (PDF)'), icon: Icons.download_rounded, loading: busy, onPressed: busy ? null : onSettlement),
               ],
             ),
           ),
@@ -380,9 +380,9 @@ class _ResignPageState extends State<ResignPage> {
     if (_reason.text.trim().isEmpty) return setState(() => _localError = 'Please tell us a little more.');
     final ok = await showConfirmDialog(
       context,
-      title: 'Submit resignation?',
-      message: 'This is sent to your approver. You can withdraw it until it is approved.',
-      confirmLabel: 'Submit',
+      title: tr('Submit resignation?'),
+      message: tr('This is sent to your approver. You can withdraw it until it is approved.'),
+      confirmLabel: tr('Submit'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -414,13 +414,13 @@ class _ResignPageState extends State<ResignPage> {
     final today = DateTime.now();
     final first = DateTime(today.year, today.month, today.day);
     return PageScaffold(
-      title: 'Resign',
-      subtitle: 'Notice period ${rules.noticeDays} days',
+      title: tr('Resign'),
+      subtitle: tr('Notice period {0} days', [rules.noticeDays]),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
           PickerField<String>(
-            label: 'Reason',
+            label: tr('Reason'),
             icon: Icons.help_outline_rounded,
             options: [for (final r in rules.reasons) PickerOption(value: r.code, label: r.label)],
             value: _category,
@@ -429,7 +429,7 @@ class _ResignPageState extends State<ResignPage> {
           const SizedBox(height: 14),
           AppTextField(
             controller: _reason,
-            label: 'Tell us more',
+            label: tr('Tell us more'),
             icon: Icons.notes_rounded,
             minLines: 3,
             maxLines: 6,
@@ -437,7 +437,7 @@ class _ResignPageState extends State<ResignPage> {
           ),
           const SizedBox(height: 14),
           DateField(
-            label: 'Preferred last working day (optional)',
+            label: tr('Preferred last working day (optional)'),
             value: _lastDay,
             firstDate: first,
             lastDate: first.add(const Duration(days: 365)),
@@ -469,7 +469,7 @@ class _ResignPageState extends State<ResignPage> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        '$_shortfall day(s) of notice would not be served. They may be recovered from your final settlement.',
+                        tr('{0} day(s) of notice would not be served. They may be recovered from your final settlement.', [_shortfall]),
                         style: context.tt.bodyMedium,
                       ),
                     ),
@@ -486,7 +486,7 @@ class _ResignPageState extends State<ResignPage> {
             ApiBanner.result(_result!),
           ],
           const SizedBox(height: 20),
-          GradientButton(label: 'Submit resignation', icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _submit),
+          GradientButton(label: tr('Submit resignation'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _submit),
         ],
       ),
     );

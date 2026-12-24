@@ -125,7 +125,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
           children: [
             AppTextField(
               controller: _title,
-              label: 'Title',
+              label: tr('Title'),
               icon: Icons.title_rounded,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
@@ -134,7 +134,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _description,
-              label: 'Description (optional)',
+              label: tr('Description (optional)'),
               icon: Icons.notes_rounded,
               maxLines: 5,
               minLines: 3,
@@ -142,7 +142,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
             ),
             const SizedBox(height: 14),
             PickerField<String>(
-              label: 'Priority',
+              label: tr('Priority'),
               icon: Icons.flag_rounded,
               value: _priority,
               options: [for (final e in kTaskPriorities) PickerOption(value: e.$1, label: e.$2)],
@@ -150,7 +150,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
             ),
             const SizedBox(height: 14),
             PickerField<int>(
-              label: 'Assign to',
+              label: tr('Assign to'),
               icon: Icons.person_rounded,
               value: team.any((m) => m.employeeId == _assignee) ? _assignee : null,
               errorText: _assigneeError,
@@ -174,7 +174,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
               ),
             const SizedBox(height: 14),
             DateField(
-              label: 'Due date (optional)',
+              label: tr('Due date (optional)'),
               value: _due,
               firstDate: DateTime(now.year - 3),
               lastDate: DateTime(now.year + 5, 12, 31),
@@ -183,7 +183,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _estimated,
-              label: 'Estimated hours (optional)',
+              label: tr('Estimated hours (optional)'),
               icon: Icons.timer_outlined,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               validator: hoursCheck,
@@ -192,7 +192,7 @@ class _TaskFormPageState extends State<TaskFormPage> {
               const SizedBox(height: 14),
               AppTextField(
                 controller: _actual,
-                label: 'Actual hours (optional)',
+                label: tr('Actual hours (optional)'),
                 icon: Icons.timer_rounded,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 validator: hoursCheck,

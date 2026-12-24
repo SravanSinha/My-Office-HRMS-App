@@ -51,10 +51,10 @@ class _GatePassPageState extends State<GatePassPage> {
   String _filter = 'ALL';
   GatePassRules? _rules;
 
-  static const _filters = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'ACTIVE', label: 'Active'),
-    PickerOption(value: 'DONE', label: 'Past'),
+  static final _filters = [
+    PickerOption(value: 'ALL', label: tr('All')),
+    PickerOption(value: 'ACTIVE', label: tr('Active')),
+    PickerOption(value: 'DONE', label: tr('Past')),
   ];
 
   bool _matches(GatePass g) {
@@ -79,9 +79,9 @@ class _GatePassPageState extends State<GatePassPage> {
   Future<void> _cancel(GatePass g) async {
     final note = await askNote(
       context,
-      title: 'Cancel this gate pass?',
-      subtitle: '${g.number} on ${Fmt.date(g.passDate)}',
-      label: 'Reason (optional)',
+      title: tr('Cancel this gate pass?'),
+      subtitle: tr('{0} on {1}', [g.number, Fmt.date(g.passDate)]),
+      label: tr('Reason (optional)'),
       confirm: 'Cancel pass',
       destructive: true,
     );
@@ -121,9 +121,9 @@ class _GatePassPageState extends State<GatePassPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Gate pass',
+      title: tr('Gate pass'),
       actions: [FilterAction(count: _dates.count, onTap: _openFilters)],
-      floatingActionButton: GradientFab(label: 'New pass', icon: Icons.exit_to_app_rounded, onPressed: _new),
+      floatingActionButton: GradientFab(label: tr('New pass'), icon: Icons.exit_to_app_rounded, onPressed: _new),
       child: ApiLoader<GatePassList>(
         reloadKey: _epoch,
         loader: () => GatePassService.instance.mine(),
@@ -144,7 +144,7 @@ class _GatePassPageState extends State<GatePassPage> {
                       const SizedBox(width: 12),
                       Expanded(
                         child: Text(
-                          '${rules.personalPassesThisMonth} of ${rules.maxPassesPerMonth} personal passes used this month',
+                          tr('{0} of {1} personal passes used this month', [rules.personalPassesThisMonth, rules.maxPassesPerMonth]),
                           style: context.tt.bodyMedium,
                         ),
                       ),
@@ -156,12 +156,12 @@ class _GatePassPageState extends State<GatePassPage> {
               FilterChipsRow<String>(options: _filters, selected: _filter, onSelected: (v) => setState(() => _filter = v)),
               const SizedBox(height: 12),
               if (shown.isEmpty)
-                const SizedBox(
+                SizedBox(
                   height: 320,
                   child: EmptyState(
                     icon: Icons.exit_to_app_rounded,
-                    title: 'No gate passes',
-                    message: 'Tap "New pass" when you need to step out during work hours.',
+                    title: tr('No gate passes'),
+                    message: tr('Tap "New pass" when you need to step out during work hours.'),
                   ),
                 )
               else
@@ -253,7 +253,7 @@ class GatePassCard extends StatelessWidget {
                   if (g.overdue)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: StatusChip(status: 'OVERDUE', label: 'Overdue', kind: StatusKind.danger, dense: true),
+                      child: StatusChip(status: 'OVERDUE', label: tr('Overdue'), kind: StatusKind.danger, dense: true),
                     ),
                 ],
               ),
@@ -279,17 +279,17 @@ class GatePassCard extends StatelessWidget {
               spacing: 14,
               runSpacing: 6,
               children: [
-                if (g.actualOutAt != null) MiniFact(icon: Icons.logout_rounded, text: 'Out ${Fmt.time(g.actualOutAt)}', color: p.accent),
-                if (g.actualInAt != null) MiniFact(icon: Icons.login_rounded, text: 'Back ${Fmt.time(g.actualInAt)}', color: p.success),
+                if (g.actualOutAt != null) MiniFact(icon: Icons.logout_rounded, text: tr('Out {0}', [Fmt.time(g.actualOutAt)]), color: p.accent),
+                if (g.actualInAt != null) MiniFact(icon: Icons.login_rounded, text: tr('Back {0}', [Fmt.time(g.actualInAt)]), color: p.success),
                 if (g.lateReturnMinutes > 0)
-                  MiniFact(icon: Icons.warning_amber_rounded, text: 'Late by ${Fmt.minutes(g.lateReturnMinutes)}', color: p.danger),
-                if (g.returnNotRecorded) MiniFact(icon: Icons.help_outline_rounded, text: 'Return not recorded', color: p.warning),
+                  MiniFact(icon: Icons.warning_amber_rounded, text: tr('Late by {0}', [Fmt.minutes(g.lateReturnMinutes)]), color: p.danger),
+                if (g.returnNotRecorded) MiniFact(icon: Icons.help_outline_rounded, text: tr('Return not recorded'), color: p.warning),
               ],
             ),
           ],
           if (g.cancelReason.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text('Cancelled: ${g.cancelReason}', style: context.tt.bodySmall),
+            Text(tr('Cancelled: {0}', [g.cancelReason]), style: context.tt.bodySmall),
           ],
           ApprovalStepper(record: g.raw),
           if (g.canMarkOut || g.canMarkIn || g.canCancel) ...[
@@ -297,12 +297,12 @@ class GatePassCard extends StatelessWidget {
             Row(
               children: [
                 if (g.canMarkOut)
-                  Expanded(child: GradientButton(label: "I'm leaving", icon: Icons.logout_rounded, height: 46, loading: busy, onPressed: busy ? null : onLeave)),
+                  Expanded(child: GradientButton(label: tr("I'm leaving"), icon: Icons.logout_rounded, height: 46, loading: busy, onPressed: busy ? null : onLeave)),
                 if (g.canMarkIn)
-                  Expanded(child: GradientButton(label: "I'm back", icon: Icons.login_rounded, height: 46, loading: busy, onPressed: busy ? null : onBack)),
+                  Expanded(child: GradientButton(label: tr("I'm back"), icon: Icons.login_rounded, height: 46, loading: busy, onPressed: busy ? null : onBack)),
                 if ((g.canMarkOut || g.canMarkIn) && g.canCancel) const SizedBox(width: 12),
                 if (g.canCancel)
-                  Expanded(child: SoftButton(label: 'Cancel', icon: Icons.close_rounded, danger: true, height: 46, onPressed: busy ? null : onCancel)),
+                  Expanded(child: SoftButton(label: tr('Cancel'), icon: Icons.close_rounded, danger: true, height: 46, onPressed: busy ? null : onCancel)),
               ],
             ),
           ],
@@ -379,17 +379,17 @@ class _NewGatePassPageState extends State<NewGatePassPage> {
     final today = DateTime.now();
     final first = DateTime(today.year, today.month, today.day);
     return PageScaffold(
-      title: 'New gate pass',
+      title: tr('New gate pass'),
       subtitle: rules.sameDayOnly ? 'For today' : 'Up to 30 days ahead',
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
           PickerField<String>(
-            label: 'Type',
+            label: tr('Type'),
             icon: Icons.category_outlined,
-            options: const [
-              PickerOption(value: 'PERSONAL', label: 'Personal'),
-              PickerOption(value: 'OFFICIAL', label: 'Official work'),
+            options: [
+              PickerOption(value: 'PERSONAL', label: tr('Personal')),
+              PickerOption(value: 'OFFICIAL', label: tr('Official work')),
             ],
             value: _type,
             onChanged: (v) => setState(() => _type = v),
@@ -398,46 +398,46 @@ class _NewGatePassPageState extends State<NewGatePassPage> {
             Padding(
               padding: const EdgeInsets.only(top: 6, left: 4),
               child: Text(
-                '${rules.personalPassesThisMonth} of ${rules.maxPassesPerMonth} personal passes used this month.',
+                tr('{0} of {1} personal passes used this month.', [rules.personalPassesThisMonth, rules.maxPassesPerMonth]),
                 style: context.tt.bodySmall,
               ),
             ),
           const SizedBox(height: 14),
           if (rules.sameDayOnly)
             InputDecorator(
-              decoration: const InputDecoration(labelText: 'Date', prefixIcon: Icon(Icons.event_rounded, size: 21)),
+              decoration: InputDecoration(labelText: tr('Date'), prefixIcon: Icon(Icons.event_rounded, size: 21)),
               child: Text(Fmt.date(first), style: context.tt.bodyLarge),
             )
           else
             DateField(
-              label: 'Date',
+              label: tr('Date'),
               value: _date,
               firstDate: first,
               lastDate: first.add(const Duration(days: 30)),
               onChanged: (d) => setState(() => _date = d),
             ),
           const SizedBox(height: 14),
-          TimeField(label: 'Leaving at', value: _out, onChanged: (t) => setState(() => _out = t)),
+          TimeField(label: tr('Leaving at'), value: _out, onChanged: (t) => setState(() => _out = t)),
           const SizedBox(height: 6),
           SwitchListTile.adaptive(
             contentPadding: const EdgeInsets.symmetric(horizontal: 4),
             value: _returning,
             onChanged: (v) => setState(() => _returning = v),
-            title: Text('Coming back today?', style: context.tt.titleSmall),
+            title: Text(tr('Coming back today?'), style: context.tt.titleSmall),
             subtitle: Text(_returning ? 'Add the time you expect to return' : 'You will not return to the office', style: context.tt.bodySmall),
           ),
           if (_returning) ...[
-            TimeField(label: 'Back by', value: _back, onChanged: (t) => setState(() => _back = t)),
+            TimeField(label: tr('Back by'), value: _back, onChanged: (t) => setState(() => _back = t)),
             if (rules.maxMinutesPerPass > 0)
               Padding(
                 padding: const EdgeInsets.only(top: 6, left: 4),
-                child: Text('Up to ${Fmt.minutes(rules.maxMinutesPerPass)} per pass.', style: context.tt.bodySmall),
+                child: Text(tr('Up to {0} per pass.', [Fmt.minutes(rules.maxMinutesPerPass)]), style: context.tt.bodySmall),
               ),
           ],
           const SizedBox(height: 14),
           AppTextField(
             controller: _reason,
-            label: 'Reason',
+            label: tr('Reason'),
             icon: Icons.notes_rounded,
             minLines: 2,
             maxLines: 4,
@@ -446,7 +446,7 @@ class _NewGatePassPageState extends State<NewGatePassPage> {
           const SizedBox(height: 14),
           AppTextField(
             controller: _destination,
-            label: 'Where are you going? (optional)',
+            label: tr('Where are you going? (optional)'),
             icon: Icons.place_outlined,
             textCapitalization: TextCapitalization.words,
           ),
@@ -459,7 +459,7 @@ class _NewGatePassPageState extends State<NewGatePassPage> {
             ApiBanner.result(_result!),
           ],
           const SizedBox(height: 20),
-          GradientButton(label: 'Request gate pass', icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _submit),
+          GradientButton(label: tr('Request gate pass'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _submit),
         ],
       ),
     );

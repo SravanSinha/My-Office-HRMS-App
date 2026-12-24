@@ -117,7 +117,7 @@ class _AppLockPageState extends State<AppLockPage> {
                                   maxLines: 2,
                                   style: context.tt.titleLarge),
                             ] else
-                              Text('My Office HRMS',
+                              Text(tr('My Office HRMS'),
                                   style: context.tt.titleLarge),
                             const SizedBox(height: 6),
                             Text(tr('App is locked'),

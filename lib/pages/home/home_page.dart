@@ -146,7 +146,7 @@ class _HomePageState extends State<HomePage> {
                 left: 0,
                 right: 0,
                 child: Opacity(
-                    opacity: t, child: const _FrostedBar(title: 'Home')),
+                    opacity: t, child: _FrostedBar(title: tr('Home'))),
               );
             },
           ),
@@ -683,15 +683,15 @@ class _PunchCardState extends State<_PunchCard> {
                         runSpacing: 4,
                         children: [
                           if (t.remote)
-                            const StatusChip(
+                            StatusChip(
                                 status: 'REMOTE',
-                                label: 'Remote',
+                                label: tr('Remote'),
                                 kind: StatusKind.info,
                                 dense: true),
                           if (t.lateMinutes > 0)
                             StatusChip(
                                 status: 'LATE',
-                                label: 'Late ${Fmt.minutes(t.lateMinutes)}',
+                                label: tr('Late {0}', [Fmt.minutes(t.lateMinutes)]),
                                 kind: StatusKind.warning,
                                 dense: true),
                         ],

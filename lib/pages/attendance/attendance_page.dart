@@ -55,10 +55,10 @@ class _AttendancePageState extends State<AttendancePage> {
     final onCorrections = labels[tab] == 'Corrections';
     return PageScaffold(
       isTab: true,
-      title: 'Attendance',
+      title: tr('Attendance'),
       floatingActionButton: onCorrections
           ? GradientFab(
-              label: 'New request',
+              label: tr('New request'),
               icon: Icons.add_rounded,
               onPressed: _newCorrection)
           : null,
@@ -267,7 +267,7 @@ class _PunchSheetState extends State<_PunchSheet> {
         ],
         const SizedBox(height: 18),
         GradientButton(
-          label: 'Confirm',
+          label: tr('Confirm'),
           icon: Icons.check_rounded,
           loading: _busy,
           onPressed: ready && !_faceBusy ? _submit : null,
@@ -401,8 +401,8 @@ Future<String?> showCorrectionSheet(BuildContext context,
     {AttendanceRecord? record, DateTime? missedDate}) {
   return showAppSheet<String>(
     context,
-    title: 'Request correction',
-    subtitle: 'An admin reviews it before your attendance changes',
+    title: tr('Request correction'),
+    subtitle: tr('An admin reviews it before your attendance changes'),
     builder: (_) => _CorrectionForm(record: record, missedDate: missedDate),
   );
 }
@@ -676,13 +676,13 @@ class _CorrectionFormState extends State<_CorrectionForm> {
         GlassCard(
           padding: const EdgeInsets.all(14),
           child: Text(
-            'No missed days in the last ${AttendanceRules.correctionWindowDays} days. Days with punches, holidays, weekly offs, leave and days already requested are left out.',
+            tr('No missed days in the last {0} days. Days with punches, holidays, weekly offs, leave and days already requested are left out.', [AttendanceRules.correctionWindowDays]),
             style: context.tt.bodyMedium,
           ),
         )
       else
         DateField(
-          label: 'Missed day',
+          label: tr('Missed day'),
           value: day,
           locked: _dayLocked,
           errorText: _fieldErrors['date'] ?? problem,
@@ -704,12 +704,12 @@ class _CorrectionFormState extends State<_CorrectionForm> {
       if (day == null)
         GlassCard(
           padding: const EdgeInsets.all(14),
-          child: Text('Choose the missed day first.',
+          child: Text(tr('Choose the missed day first.'),
               style: context.tt.bodyMedium),
         )
       else if (problem == null) ...[
         DateTimeField(
-          label: 'Check in',
+          label: tr('Check in'),
           value: _newIn,
           errorText: _fieldErrors['in'],
           firstDate: day,
@@ -726,7 +726,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
         ),
         const SizedBox(height: 14),
         DateTimeField(
-          label: 'Check out',
+          label: tr('Check out'),
           value: _newOut,
           errorText: _fieldErrors['out'],
           helperText: lastOut.isAfter(day)
@@ -850,7 +850,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
               return Padding(
                 padding: const EdgeInsets.only(bottom: 14),
                 child: PickerField<int>(
-                  label: 'Attendance day',
+                  label: tr('Attendance day'),
                   icon: Icons.event_rounded,
                   value: rec?.id,
                   errorText: _fieldErrors['record'],
@@ -897,7 +897,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           ..._missedFields(context)
         else ...[
           PickerField<String>(
-            label: 'What needs fixing?',
+            label: tr('What needs fixing?'),
             icon: Icons.rule_rounded,
             value: _field,
             options: [
@@ -925,11 +925,11 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           if (rec != null && rec.punches.isNotEmpty && _field != 'STATUS') ...[
             const SizedBox(height: 14),
             PickerField<int>(
-              label: 'Punch (optional)',
+              label: tr('Punch (optional)'),
               icon: Icons.touch_app_rounded,
               value: _punchId,
               options: [
-                const PickerOption(value: 0, label: 'Not specific'),
+                PickerOption(value: 0, label: tr('Not specific')),
                 for (final pu in rec.punches)
                   PickerOption(
                       value: pu.id,
@@ -942,7 +942,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           const SizedBox(height: 14),
           if (_field == 'STATUS')
             PickerField<String>(
-              label: 'Correct status',
+              label: tr('Correct status'),
               icon: Icons.flag_rounded,
               value: _newStatus,
               errorText: _fieldErrors['value'],
@@ -962,7 +962,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
                   if (days == null)
                     GlassCard(
                       padding: const EdgeInsets.all(14),
-                      child: Text('Choose an attendance day first.',
+                      child: Text(tr('Choose an attendance day first.'),
                           style: context.tt.bodyMedium),
                     )
                   else
@@ -1007,7 +1007,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           textCapitalization: TextCapitalization.sentences,
           style: context.tt.bodyLarge,
           decoration: InputDecoration(
-              labelText: 'Reason',
+              labelText: tr('Reason'),
               alignLabelWithHint: true,
               errorText: _fieldErrors['reason']),
         ),
@@ -1017,7 +1017,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
         ],
         const SizedBox(height: 18),
         GradientButton(
-            label: 'Submit request',
+            label: tr('Submit request'),
             loading: _busy,
             onPressed: _busy || _blocked ? null : _submit),
       ],

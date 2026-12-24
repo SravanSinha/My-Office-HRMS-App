@@ -57,7 +57,7 @@ class _PayrollPageState extends State<PayrollPage> {
     final p = context.pal;
     return PageScaffold(
       isTab: true,
-      title: 'Payroll',
+      title: tr('Payroll'),
       child: ApiLoader<List<Payslip>>(
         loader: () {
           _salaryF = PayrollService.instance.salary();
@@ -122,12 +122,12 @@ class _PayrollPageState extends State<PayrollPage> {
                 ),
               ),
               if (shown.isEmpty)
-                const SizedBox(
+                SizedBox(
                   height: 260,
                   child: EmptyState(
                     icon: Icons.receipt_long_rounded,
-                    title: 'No payslips yet',
-                    message: 'Payslips appear here after your payroll run is finalized.',
+                    title: tr('No payslips yet'),
+                    message: tr('Payslips appear here after your payroll run is finalized.'),
                   ),
                 )
               else
@@ -491,7 +491,7 @@ class _PayslipBody extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Expanded(child: Text('Net pay', style: context.tt.bodyMedium)),
+                    Expanded(child: Text(tr('Net pay'), style: context.tt.bodyMedium)),
                     StatusChip(status: s.paymentStatus),
                   ],
                 ),
@@ -659,7 +659,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
   @override
   Widget build(BuildContext context) {
     return GradientButton(
-      label: 'Download payslip (PDF)',
+      label: tr('Download payslip (PDF)'),
       icon: Icons.download_rounded,
       loading: _busy,
       onPressed: _download,
@@ -677,7 +677,7 @@ class _OffDayPayRow extends StatelessWidget {
     showAppSheet<void>(
       context,
       title: line.name,
-      subtitle: 'Days you worked on an off day',
+      subtitle: tr('Days you worked on an off day'),
       builder: (ctx) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,

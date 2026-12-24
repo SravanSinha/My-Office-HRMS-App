@@ -18,6 +18,17 @@ class ApiConfig {
   static const String verifyTwoFactor = 'accounts/login/verify-2fa/';
   static const String resendTwoFactor = 'accounts/login/resend-2fa/';
   static const String mySecurity = 'accounts/security/my/';
+  static const String loginGoogle = 'accounts/login/google/';
+  static const String myAppSetup = 'accounts/security/my/app-2fa/setup/';
+  static const String myAppConfirm = 'accounts/security/my/app-2fa/confirm/';
+  static const String myAppDisable = 'accounts/security/my/app-2fa/disable/';
+  static const String myRecoveryCodes = 'accounts/security/my/recovery-codes/';
+  static const String myGoogleUnlink = 'accounts/security/my/google/unlink/';
+
+  /// Google OAuth client IDs (public, not secrets). The web ID is the server
+  /// client ID on Android and iOS, so the id_token is issued for the backend.
+  static const String googleWebClientId = '216154206099-63eocv3uv5q1av0268e40ajf0fumrf02.apps.googleusercontent.com';
+  static const String googleIosClientId = '216154206099-uluntro9psr15mged1b63hnunrl68l58.apps.googleusercontent.com';
   static const String myTwoFactor = 'accounts/security/my/two-factor/';
   static const String myDevicesRevoke = 'accounts/security/my/devices/revoke/';
   static const String sendOtp = 'accounts/send-otp/';
@@ -215,6 +226,7 @@ class ApiConfig {
   static const Set<String> publicEndpoints = {
     login,
     verifyTwoFactor,
+    loginGoogle,
     resendTwoFactor,
     sendOtp,
     verifyOtp,

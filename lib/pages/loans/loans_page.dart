@@ -56,11 +56,11 @@ class _LoansPageState extends State<LoansPage> {
   int _epoch = 0;
   String _filter = 'ALL';
 
-  static const _filters = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'OPEN', label: 'Open'),
-    PickerOption(value: 'PENDING', label: 'Pending'),
-    PickerOption(value: 'CLOSED', label: 'Closed'),
+  static final _filters = [
+    PickerOption(value: 'ALL', label: tr('All')),
+    PickerOption(value: 'OPEN', label: tr('Open')),
+    PickerOption(value: 'PENDING', label: tr('Pending')),
+    PickerOption(value: 'CLOSED', label: tr('Closed')),
   ];
 
   bool _matches(Loan l) {
@@ -93,8 +93,8 @@ class _LoansPageState extends State<LoansPage> {
   Widget build(BuildContext context) {
     final p = context.pal;
     return PageScaffold(
-      title: 'Loans & advances',
-      floatingActionButton: GradientFab(label: 'Apply', icon: Icons.add_rounded, onPressed: _apply),
+      title: tr('Loans & advances'),
+      floatingActionButton: GradientFab(label: tr('Apply'), icon: Icons.add_rounded, onPressed: _apply),
       child: ApiLoader<LoanList>(
         reloadKey: _epoch,
         loader: () => LoanService.instance.mine(),
@@ -108,11 +108,11 @@ class _LoansPageState extends State<LoansPage> {
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    Expanded(child: _Stat(label: 'Outstanding', value: Fmt.money(data.outstanding), color: p.danger)),
+                    Expanded(child: _Stat(label: tr('Outstanding'), value: Fmt.money(data.outstanding), color: p.danger)),
                     Container(width: 1, height: 38, color: p.glassBorder),
-                    Expanded(child: _Stat(label: 'Monthly deduction', value: Fmt.money(data.monthlyDeduction), color: p.primary)),
+                    Expanded(child: _Stat(label: tr('Monthly deduction'), value: Fmt.money(data.monthlyDeduction), color: p.primary)),
                     Container(width: 1, height: 38, color: p.glassBorder),
-                    Expanded(child: _Stat(label: 'Active', value: '${data.active}', color: p.accent)),
+                    Expanded(child: _Stat(label: tr('Active'), value: '${data.active}', color: p.accent)),
                   ],
                 ),
               ),
@@ -120,12 +120,12 @@ class _LoansPageState extends State<LoansPage> {
               FilterChipsRow<String>(options: _filters, selected: _filter, onSelected: (v) => setState(() => _filter = v)),
               const SizedBox(height: 12),
               if (shown.isEmpty)
-                const SizedBox(
+                SizedBox(
                   height: 320,
                   child: EmptyState(
                     icon: Icons.account_balance_wallet_outlined,
-                    title: 'Nothing here yet',
-                    message: 'Tap "Apply" to request a salary advance or a loan.',
+                    title: tr('Nothing here yet'),
+                    message: tr('Tap "Apply" to request a salary advance or a loan.'),
                   ),
                 )
               else
@@ -217,14 +217,14 @@ class LoanCard extends StatelessWidget {
             children: [
               MiniFact(icon: Icons.calendar_view_month_rounded, text: '${l.installments} × ${Fmt.money(l.emi)}'),
               if (l.policyName.isNotEmpty) MiniFact(icon: Icons.policy_outlined, text: l.policyName),
-              if (l.createdAt != null) MiniFact(icon: Icons.event_rounded, text: 'Requested ${Fmt.date(l.createdAt)}'),
+              if (l.createdAt != null) MiniFact(icon: Icons.event_rounded, text: tr('Requested {0}', [Fmt.date(l.createdAt)])),
             ],
           ),
           if (running) ...[
             const SizedBox(height: 12),
             AppProgress(value: l.progress, color: p.success),
             const SizedBox(height: 6),
-            Text('${Fmt.money(l.outstanding)} left to recover', style: context.tt.bodySmall),
+            Text(tr('{0} left to recover', [Fmt.money(l.outstanding)]), style: context.tt.bodySmall),
           ],
         ],
       ),
@@ -253,9 +253,9 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
   Future<void> _cancel(Loan l) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Cancel this request?',
-      message: '${l.number} for ${Fmt.money(l.amount)} will be withdrawn.',
-      confirmLabel: 'Cancel request',
+      title: tr('Cancel this request?'),
+      message: tr('{0} for {1} will be withdrawn.', [l.number, Fmt.money(l.amount)]),
+      confirmLabel: tr('Cancel request'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -322,18 +322,18 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      InfoRow(label: 'Installment', value: '${l.installments} × ${Fmt.money(l.emi)}', icon: Icons.calendar_view_month_rounded),
-                      InfoRow(label: 'Interest', value: l.interestRate == 0 ? 'No interest' : '${Fmt.days(l.interestRate)}% a year', icon: Icons.percent_rounded),
-                      if (l.policyName.isNotEmpty) InfoRow(label: 'Policy', value: l.policyName, icon: Icons.policy_outlined),
+                      InfoRow(label: tr('Installment'), value: '${l.installments} × ${Fmt.money(l.emi)}', icon: Icons.calendar_view_month_rounded),
+                      InfoRow(label: tr('Interest'), value: l.interestRate == 0 ? 'No interest' : '${Fmt.days(l.interestRate)}% a year', icon: Icons.percent_rounded),
+                      if (l.policyName.isNotEmpty) InfoRow(label: tr('Policy'), value: l.policyName, icon: Icons.policy_outlined),
                       if (l.amountRequested > 0 && l.amountRequested != l.amount)
-                        InfoRow(label: 'You asked for', value: Fmt.money(l.amountRequested), icon: Icons.request_quote_outlined),
-                      InfoRow(label: 'Requested', value: Fmt.date(l.createdAt), icon: Icons.event_rounded),
-                      if (l.disbursedOn != null) InfoRow(label: 'Paid out', value: Fmt.date(l.disbursedOn), icon: Icons.account_balance_wallet_outlined),
-                      if (l.firstDueOn != null) InfoRow(label: 'First recovery', value: Fmt.date(l.firstDueOn), icon: Icons.event_available_rounded),
-                      if (l.closedOn != null) InfoRow(label: 'Closed on', value: Fmt.date(l.closedOn), icon: Icons.task_alt_rounded),
-                      if (l.closedReason.isNotEmpty) InfoRow(label: 'Closed because', value: l.closedReason, icon: Icons.info_outline_rounded),
-                      if (l.reason.isNotEmpty) InfoRow(label: 'Reason', value: l.reason, icon: Icons.notes_rounded),
-                      if (l.reviewNote.isNotEmpty) InfoRow(label: 'Note from HR', value: l.reviewNote, icon: Icons.comment_outlined),
+                        InfoRow(label: tr('You asked for'), value: Fmt.money(l.amountRequested), icon: Icons.request_quote_outlined),
+                      InfoRow(label: tr('Requested'), value: Fmt.date(l.createdAt), icon: Icons.event_rounded),
+                      if (l.disbursedOn != null) InfoRow(label: tr('Paid out'), value: Fmt.date(l.disbursedOn), icon: Icons.account_balance_wallet_outlined),
+                      if (l.firstDueOn != null) InfoRow(label: tr('First recovery'), value: Fmt.date(l.firstDueOn), icon: Icons.event_available_rounded),
+                      if (l.closedOn != null) InfoRow(label: tr('Closed on'), value: Fmt.date(l.closedOn), icon: Icons.task_alt_rounded),
+                      if (l.closedReason.isNotEmpty) InfoRow(label: tr('Closed because'), value: l.closedReason, icon: Icons.info_outline_rounded),
+                      if (l.reason.isNotEmpty) InfoRow(label: tr('Reason'), value: l.reason, icon: Icons.notes_rounded),
+                      if (l.reviewNote.isNotEmpty) InfoRow(label: tr('Note from HR'), value: l.reviewNote, icon: Icons.comment_outlined),
                       ApprovalStepper(record: l.raw),
                     ],
                   ),
@@ -343,7 +343,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   ApiBanner(message: l.perquisiteNote!),
                 ],
                 if (schedule.isNotEmpty) ...[
-                  const SectionHeader(title: 'Repayment schedule'),
+                  SectionHeader(title: tr('Repayment schedule')),
                   GlassCard(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Column(
@@ -357,7 +357,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                   ),
                 ],
                 if (l.repayments.any((r) => !r.isReversed)) ...[
-                  const SectionHeader(title: 'Payments received'),
+                  SectionHeader(title: tr('Payments received')),
                   GlassCard(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Column(
@@ -375,7 +375,7 @@ class _LoanDetailPageState extends State<LoanDetailPage> {
                 if (l.canCancel) ...[
                   const SizedBox(height: 20),
                   SoftButton(
-                    label: 'Cancel request',
+                    label: tr('Cancel request'),
                     icon: Icons.close_rounded,
                     danger: true,
                     onPressed: _busy ? null : () => _cancel(l),
@@ -536,7 +536,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Apply',
+      title: tr('Apply'),
       child: FutureBuilder<ApiResult<LoanOptions>>(
         future: _options,
         builder: (context, snap) {
@@ -550,16 +550,16 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
               children: [
                 ApiBanner(message: r?.message ?? 'Could not load the options.'),
                 const SizedBox(height: 12),
-                SoftButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: () => setState(() => _options = LoanService.instance.options())),
+                SoftButton(label: tr('Try again'), icon: Icons.refresh_rounded, onPressed: () => setState(() => _options = LoanService.instance.options())),
               ],
             );
           }
           final options = r.data!;
           if (options.policies.isEmpty) {
-            return const EmptyState(
+            return EmptyState(
               icon: Icons.account_balance_wallet_outlined,
-              title: 'Nothing to apply for',
-              message: 'Your company has not opened any loan or advance for employees. Please speak to HR.',
+              title: tr('Nothing to apply for'),
+              message: tr('Your company has not opened any loan or advance for employees. Please speak to HR.'),
             );
           }
           return _form(context, options);
@@ -581,7 +581,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
             padding: const EdgeInsets.only(bottom: 12),
             child: Text('You have ${options.openCount} open request${options.openCount == 1 ? '' : 's'} or loan${options.openCount == 1 ? '' : 's'}.', style: context.tt.bodySmall),
           ),
-        Text('What do you need?', style: context.tt.titleSmall),
+        Text(tr('What do you need?'), style: context.tt.titleSmall),
         const SizedBox(height: 10),
         for (final o in options.policies)
           Padding(
@@ -600,7 +600,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
           const SizedBox(height: 14),
           AppTextField(
             controller: _installments,
-            label: 'Installments · up to ${policy.maxInstallments}',
+            label: tr('Installments · up to {0}', [policy.maxInstallments]),
             icon: Icons.calendar_view_month_rounded,
             keyboardType: TextInputType.number,
             maxLength: 3,
@@ -609,7 +609,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
           const SizedBox(height: 14),
           AppTextField(
             controller: _reason,
-            label: 'Reason',
+            label: tr('Reason'),
             icon: Icons.notes_rounded,
             minLines: 2,
             maxLines: 4,
@@ -628,9 +628,9 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
                     children: [
                       Expanded(child: _Stat(label: 'EMI', value: Fmt.money(preview.emi), color: p.primary)),
                       Container(width: 1, height: 38, color: p.glassBorder),
-                      Expanded(child: _Stat(label: 'Interest', value: Fmt.money(preview.totalInterest), color: p.warning)),
+                      Expanded(child: _Stat(label: tr('Interest'), value: Fmt.money(preview.totalInterest), color: p.warning)),
                       Container(width: 1, height: 38, color: p.glassBorder),
-                      Expanded(child: _Stat(label: 'Total payable', value: Fmt.money(preview.totalPayable), color: p.success)),
+                      Expanded(child: _Stat(label: tr('Total payable'), value: Fmt.money(preview.totalPayable), color: p.success)),
                     ],
                   ),
                   if (preview.schedule.isNotEmpty) ...[
@@ -640,7 +640,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
                       child: ExpansionTile(
                         tilePadding: EdgeInsets.zero,
                         childrenPadding: EdgeInsets.zero,
-                        title: Text('Repayment schedule', style: context.tt.titleSmall),
+                        title: Text(tr('Repayment schedule'), style: context.tt.titleSmall),
                         children: [
                           for (final row in preview.schedule)
                             InfoRow(label: '${row.sequence}. ${Fmt.date(row.dueOn)}', value: Fmt.money(row.amount)),
@@ -653,7 +653,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
             ),
             if (problems.isNotEmpty) ...[
               const SizedBox(height: 12),
-              ApiBanner(message: 'This request cannot be accepted yet.', errors: problems),
+              ApiBanner(message: tr('This request cannot be accepted yet.'), errors: problems),
             ],
           ],
         ],
@@ -667,7 +667,7 @@ class _ApplyLoanPageState extends State<ApplyLoanPage> {
         ],
         const SizedBox(height: 20),
         GradientButton(
-          label: 'Submit request',
+          label: tr('Submit request'),
           icon: Icons.send_rounded,
           loading: _busy,
           onPressed: _busy || policy == null ? null : _submit,

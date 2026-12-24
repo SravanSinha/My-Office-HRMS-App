@@ -12,20 +12,20 @@ class MyAssetsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My assets',
+      title: tr('My assets'),
       child: ApiLoader<List<MyAsset>>(
         loader: () => AssetService.instance.myAssets(),
         builder: (context, items, refresh) {
           if (items.isEmpty) {
             return ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              children: const [
+              children: [
                 SizedBox(
                   height: 320,
                   child: EmptyState(
                     icon: Icons.devices_other_rounded,
-                    title: 'No assets issued',
-                    message: 'Equipment assigned to you will show up here.',
+                    title: tr('No assets issued'),
+                    message: tr('Equipment assigned to you will show up here.'),
                   ),
                 ),
               ],
@@ -95,9 +95,9 @@ class _AssetCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
-          InfoRow(label: 'Asset code', value: a.code, icon: Icons.qr_code_2_rounded),
-          if (a.serialNumber != null) InfoRow(label: 'Serial number', value: a.serialNumber, icon: Icons.tag_rounded),
-          InfoRow(label: 'Issued on', value: a.assignedOn == null ? null : Fmt.date(a.assignedOn), icon: Icons.event_available_rounded),
+          InfoRow(label: tr('Asset code'), value: a.code, icon: Icons.qr_code_2_rounded),
+          if (a.serialNumber != null) InfoRow(label: tr('Serial number'), value: a.serialNumber, icon: Icons.tag_rounded),
+          InfoRow(label: tr('Issued on'), value: a.assignedOn == null ? null : Fmt.date(a.assignedOn), icon: Icons.event_available_rounded),
           if (a.warrantyUntil != null)
             InfoRow(
               label: a.warrantyExpired ? 'Warranty expired' : 'Warranty until',

@@ -28,7 +28,7 @@ class _SurveysPageState extends State<SurveysPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Polls and surveys',
+      title: tr('Polls and surveys'),
       tabs: SegmentTabs(labels: const ['Open', 'Closed'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
       child: ApiLoader<List<Survey>>(
         reloadKey: '$_tab-$_epoch',
@@ -92,11 +92,11 @@ class _SurveyTile extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           if (s.answered)
-            const StatusChip(status: 'DONE', label: 'Answered', kind: StatusKind.success, dense: true)
+            StatusChip(status: 'DONE', label: tr('Answered'), kind: StatusKind.success, dense: true)
           else if (s.status == 'ACTIVE')
             StatusChip(status: 'NEW', label: s.isPoll ? 'Vote' : 'Answer', kind: StatusKind.accent, dense: true)
           else
-            const StatusChip(status: 'CLOSED', label: 'Closed', kind: StatusKind.neutral, dense: true),
+            StatusChip(status: 'CLOSED', label: tr('Closed'), kind: StatusKind.neutral, dense: true),
         ],
       ),
     );
@@ -183,7 +183,7 @@ class _SurveyDetailPageState extends State<SurveyDetailPage> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: PageScaffold(
-        title: 'Poll',
+        title: tr('Poll'),
         child: ApiLoader<Survey>(
           loader: () => EngagementService.instance.survey(widget.surveyId),
           builder: (context, loaded, refresh) {
@@ -253,7 +253,7 @@ class _SurveyDetailPageState extends State<SurveyDetailPage> {
             ApiBanner(message: _local!),
             const SizedBox(height: 10),
           ],
-          GradientButton(key: const ValueKey('submit-survey'), label: 'Submit', icon: Icons.send_rounded, loading: _busy, onPressed: () => _submit(s)),
+          GradientButton(key: const ValueKey('submit-survey'), label: tr('Submit'), icon: Icons.send_rounded, loading: _busy, onPressed: () => _submit(s)),
           const SizedBox(height: 8),
           Text(tr('You can answer once.'), style: context.tt.bodySmall, textAlign: TextAlign.center),
         ],
@@ -267,7 +267,7 @@ class _SurveyDetailPageState extends State<SurveyDetailPage> {
       case 'RATING':
         return Center(child: FittedBox(child: StarRating(value: _ratings[q.id] ?? 0, size: 36, onChanged: (v) => setState(() => _ratings[q.id] = v))));
       case 'TEXT':
-        return AppTextField(controller: _text(q.id), label: 'Your answer', maxLines: 4, minLines: 2, textCapitalization: TextCapitalization.sentences);
+        return AppTextField(controller: _text(q.id), label: tr('Your answer'), maxLines: 4, minLines: 2, textCapitalization: TextCapitalization.sentences);
       default:
         final multi = q.type == 'MULTI';
         final picked = _choices[q.id] ?? <int>{};

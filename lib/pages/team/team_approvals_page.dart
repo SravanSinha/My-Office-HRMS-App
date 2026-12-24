@@ -25,7 +25,7 @@ const Map<String, (String, IconData)> teamFlows = {
 };
 
 String flowLabel(String module) =>
-    teamFlows[module]?.$1 ?? Fmt.humanize(module);
+    tr(teamFlows[module]?.$1 ?? Fmt.humanize(module));
 IconData flowIcon(String module) =>
     teamFlows[module]?.$2 ?? Icons.approval_rounded;
 
@@ -56,17 +56,17 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
     if (approve) {
       final ok = await showConfirmDialog(
         context,
-        title: 'Approve this ${flowLabel(item.module).toLowerCase()} request?',
+        title: tr('Approve this {0} request?', [flowLabel(item.module).toLowerCase()]),
         message: '${item.employeeName}: ${item.summary}',
-        confirmLabel: 'Approve',
+        confirmLabel: tr('Approve'),
       );
       if (!ok || !mounted) return;
     } else {
       final n = await askNote(
         context,
-        title: 'Reject this request?',
+        title: tr('Reject this request?'),
         subtitle: '${item.employeeName}: ${item.summary}',
-        label: 'Reason (the employee will see it)',
+        label: tr('Reason (the employee will see it)'),
         confirm: 'Reject',
         destructive: true,
         mustFill: true,
@@ -97,7 +97,7 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
         AppIconButton(
           icon: Icons.history_rounded,
           size: 42,
-          tooltip: 'Team requests',
+          tooltip: tr('Team requests'),
           onTap: () => pushPage<void>(context, const TeamHistoryPage()),
         ),
       ],
@@ -118,7 +118,7 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
               if (modules.length > 1)
                 FilterChipsRow<String>(
                   options: [
-                    PickerOption(value: 'ALL', label: 'All (${data.total})'),
+                    PickerOption(value: 'ALL', label: tr('All ({0})', [data.total])),
                     for (final m in modules)
                       PickerOption(
                           value: m,
@@ -130,13 +130,13 @@ class _TeamApprovalsPageState extends State<TeamApprovalsPage> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                 child: shown.isEmpty
-                    ? const SizedBox(
+                    ? SizedBox(
                         height: 340,
                         child: EmptyState(
                           icon: Icons.task_alt_rounded,
-                          title: 'All caught up',
+                          title: tr('All caught up'),
                           message:
-                              'No requests from your team are waiting for you.',
+                              tr('No requests from your team are waiting for you.'),
                         ),
                       )
                     : Column(
@@ -236,7 +236,7 @@ class _ApprovalCard extends StatelessWidget {
             children: [
               Expanded(
                   child: SoftButton(
-                      label: 'Reject',
+                      label: tr('Reject'),
                       icon: Icons.close_rounded,
                       danger: true,
                       height: 46,
@@ -244,7 +244,7 @@ class _ApprovalCard extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                   child: GradientButton(
-                      label: 'Approve',
+                      label: tr('Approve'),
                       icon: Icons.check_rounded,
                       height: 46,
                       loading: busy,
@@ -273,29 +273,29 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
   late String _module = _modules.isEmpty ? '' : _modules.first;
   String _status = 'ALL';
 
-  static const _statuses = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'PENDING', label: 'Pending'),
-    PickerOption(value: 'APPROVED', label: 'Approved'),
-    PickerOption(value: 'REJECTED', label: 'Rejected'),
+  static final _statuses = [
+    PickerOption(value: 'ALL', label: tr('All')),
+    PickerOption(value: 'PENDING', label: tr('Pending')),
+    PickerOption(value: 'APPROVED', label: tr('Approved')),
+    PickerOption(value: 'REJECTED', label: tr('Rejected')),
   ];
 
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Team requests',
+      title: tr('Team requests'),
       child: _modules.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.groups_rounded,
-              title: 'Nothing to show',
+              title: tr('Nothing to show'),
               message:
-                  'You can see your team\'s requests once you may approve at least one type of request.',
+                  tr('You can see your team\'s requests once you may approve at least one type of request.'),
             )
           : Column(
               children: [
                 FilterChipsRow<String>(
                     trailing: FilterDropdown<String>(
-                      title: 'Request type',
+                      title: tr('Request type'),
                       options: [
                         for (final m in _modules)
                           PickerOption(value: m, label: flowLabel(m))
@@ -306,8 +306,8 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
                     options: [
                       ..._statuses,
                       if (_module == 'GATEPASS')
-                        const PickerOption(
-                            value: 'AWAITING_ME', label: 'Waiting for me'),
+                        PickerOption(
+                            value: 'AWAITING_ME', label: tr('Waiting for me')),
                     ],
                     selected: _module != 'GATEPASS' && _status == 'AWAITING_ME'
                         ? 'ALL'
@@ -327,13 +327,13 @@ class _TeamHistoryPageState extends State<TeamHistoryPage> {
                       if (rows.isEmpty) {
                         return ListView(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          children: const [
+                          children: [
                             SizedBox(
                               height: 320,
                               child: EmptyState(
                                   icon: Icons.inbox_rounded,
-                                  title: 'No requests',
-                                  message: 'Nothing here for this filter.'),
+                                  title: tr('No requests'),
+                                  message: tr('Nothing here for this filter.')),
                             ),
                           ],
                         );

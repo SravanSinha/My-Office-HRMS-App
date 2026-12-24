@@ -60,16 +60,16 @@ class _ReimbursementsPageState extends State<ReimbursementsPage> {
   Widget build(BuildContext context) {
     final p = context.pal;
     return PageScaffold(
-      title: 'Reimbursements',
+      title: tr('Reimbursements'),
       actions: [FilterAction(count: _dates.count, onTap: _openFilters)],
-      floatingActionButton: GradientFab(label: 'New claim', icon: Icons.add_rounded, onPressed: _newClaim),
+      floatingActionButton: GradientFab(label: tr('New claim'), icon: Icons.add_rounded, onPressed: _newClaim),
       child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: AppTextField(
               controller: _search,
-              label: 'Search claims',
+              label: tr('Search claims'),
               icon: Icons.search_rounded,
               textInputAction: TextInputAction.search,
               onSubmitted: (v) => setState(() => _query = v.trim()),
@@ -87,13 +87,13 @@ class _ReimbursementsPageState extends State<ReimbursementsPage> {
           FilterChipsRow<String>(
             selected: _status,
             onSelected: (v) => setState(() => _status = v),
-            options: const [
-              PickerOption(value: 'ALL', label: 'All'),
-              PickerOption(value: 'PENDING', label: 'Pending'),
-              PickerOption(value: 'APPROVED', label: 'Approved'),
-              PickerOption(value: 'PAID', label: 'Paid'),
-              PickerOption(value: 'REJECTED', label: 'Rejected'),
-              PickerOption(value: 'CANCELLED', label: 'Cancelled'),
+            options: [
+              PickerOption(value: 'ALL', label: tr('All')),
+              PickerOption(value: 'PENDING', label: tr('Pending')),
+              PickerOption(value: 'APPROVED', label: tr('Approved')),
+              PickerOption(value: 'PAID', label: tr('Paid')),
+              PickerOption(value: 'REJECTED', label: tr('Rejected')),
+              PickerOption(value: 'CANCELLED', label: tr('Cancelled')),
             ],
           ),
           const SizedBox(height: 8),
@@ -112,7 +112,7 @@ class _ReimbursementsPageState extends State<ReimbursementsPage> {
                     children: [
                       EmptyState(
                         icon: Icons.request_quote_rounded,
-                        title: 'No claims',
+                        title: tr('No claims'),
                         message: _status == 'ALL' && _query.isEmpty
                             ? 'Tap "New claim" to get an expense reimbursed.'
                             : 'Nothing matches these filters.',
@@ -229,10 +229,10 @@ class _ReimbursementDetailPageState extends State<ReimbursementDetailPage> {
   Future<void> _cancel(Reimbursement r) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Cancel this claim?',
-      message: '${r.title} (${Fmt.money(r.amount)}) will be cancelled. This cannot be undone.',
-      confirmLabel: 'Cancel claim',
-      cancelLabel: 'Keep',
+      title: tr('Cancel this claim?'),
+      message: tr('{0} ({1}) will be cancelled. This cannot be undone.', [r.title, Fmt.money(r.amount)]),
+      confirmLabel: tr('Cancel claim'),
+      cancelLabel: tr('Keep'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -256,7 +256,7 @@ class _ReimbursementDetailPageState extends State<ReimbursementDetailPage> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: PageScaffold(
-        title: 'Claim',
+        title: tr('Claim'),
         child: ApiLoader<Reimbursement>(
           reloadKey: _epoch,
           loader: () => ExpenseService.instance.detail(widget.reimbursementId),
@@ -312,7 +312,7 @@ class _ReimbursementDetailPageState extends State<ReimbursementDetailPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Reviewer note', style: context.tt.labelMedium),
+                              Text(tr('Reviewer note'), style: context.tt.labelMedium),
                               const SizedBox(height: 2),
                               Text(r.reviewNotes!, style: context.tt.bodyMedium),
                             ],
@@ -323,62 +323,62 @@ class _ReimbursementDetailPageState extends State<ReimbursementDetailPage> {
                   ),
                 ],
                 ApprovalStepper(record: r.raw, padding: const EdgeInsets.only(top: 12)),
-                const SectionHeader(title: 'Details'),
+                SectionHeader(title: tr('Details')),
                 GlassCard(
                   child: Column(
                     children: [
-                      InfoRow(label: 'Type', value: r.expenseTypeDisplay, icon: Icons.category_rounded),
-                      InfoRow(label: 'Expense date', value: r.expenseDate == null ? null : Fmt.date(r.expenseDate), icon: Icons.event_rounded),
+                      InfoRow(label: tr('Type'), value: r.expenseTypeDisplay, icon: Icons.category_rounded),
+                      InfoRow(label: tr('Expense date'), value: r.expenseDate == null ? null : Fmt.date(r.expenseDate), icon: Icons.event_rounded),
                       InfoRow(
-                        label: 'Project',
+                        label: tr('Project'),
                         value: r.projectName == null ? null : (r.projectCode == null ? r.projectName : '${r.projectName} (${r.projectCode})'),
                         icon: Icons.folder_copy_rounded,
                       ),
-                      InfoRow(label: 'Submitted', value: r.createdAt == null ? null : Fmt.dateTime(r.createdAt!.toLocal()), icon: Icons.send_rounded),
-                      InfoRow(label: 'Payout UPI ID', value: r.payeeUpiId, icon: Icons.account_balance_wallet_rounded),
-                      InfoRow(label: 'Payee name', value: r.payeeName, icon: Icons.person_outline_rounded),
+                      InfoRow(label: tr('Submitted'), value: r.createdAt == null ? null : Fmt.dateTime(r.createdAt!.toLocal()), icon: Icons.send_rounded),
+                      InfoRow(label: tr('Payout UPI ID'), value: r.payeeUpiId, icon: Icons.account_balance_wallet_rounded),
+                      InfoRow(label: tr('Payee name'), value: r.payeeName, icon: Icons.person_outline_rounded),
                     ],
                   ),
                 ),
                 if (r.reviewedAt != null || r.reviewedBy != null) ...[
-                  const SectionHeader(title: 'Review'),
+                  SectionHeader(title: tr('Review')),
                   GlassCard(
                     child: Column(
                       children: [
-                        InfoRow(label: 'Reviewed by', value: r.reviewedBy, icon: Icons.verified_user_rounded),
-                        InfoRow(label: 'Reviewed on', value: r.reviewedAt == null ? null : Fmt.dateTime(r.reviewedAt!.toLocal()), icon: Icons.event_available_rounded),
+                        InfoRow(label: tr('Reviewed by'), value: r.reviewedBy, icon: Icons.verified_user_rounded),
+                        InfoRow(label: tr('Reviewed on'), value: r.reviewedAt == null ? null : Fmt.dateTime(r.reviewedAt!.toLocal()), icon: Icons.event_available_rounded),
                       ],
                     ),
                   ),
                 ],
                 if (r.status == 'PAID' || r.paymentDate != null) ...[
-                  const SectionHeader(title: 'Payment'),
+                  SectionHeader(title: tr('Payment')),
                   GlassCard(
                     child: Column(
                       children: [
-                        InfoRow(label: 'Paid on', value: r.paymentDate == null ? null : Fmt.date(r.paymentDate), icon: Icons.event_available_rounded),
-                        InfoRow(label: 'Method', value: r.paymentMethodDisplay, icon: Icons.payments_rounded),
-                        InfoRow(label: 'Reference', value: r.paymentReference, icon: Icons.tag_rounded),
-                        InfoRow(label: 'Paid by', value: r.paidBy, icon: Icons.person_outline_rounded),
+                        InfoRow(label: tr('Paid on'), value: r.paymentDate == null ? null : Fmt.date(r.paymentDate), icon: Icons.event_available_rounded),
+                        InfoRow(label: tr('Method'), value: r.paymentMethodDisplay, icon: Icons.payments_rounded),
+                        InfoRow(label: tr('Reference'), value: r.paymentReference, icon: Icons.tag_rounded),
+                        InfoRow(label: tr('Paid by'), value: r.paidBy, icon: Icons.person_outline_rounded),
                       ],
                     ),
                   ),
                 ],
                 if (r.upiLink != null) ...[
-                  const SectionHeader(title: 'Payout link'),
+                  SectionHeader(title: tr('Payout link')),
                   GlassCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Your admin uses this link to pay you. It is shown for reference only.',
+                          tr('Your admin uses this link to pay you. It is shown for reference only.'),
                           style: context.tt.bodySmall,
                         ),
                         const SizedBox(height: 8),
                         SelectableText(r.upiLink!, style: context.tt.bodySmall!.copyWith(color: p.textSecondary)),
                         const SizedBox(height: 10),
                         SoftButton(
-                          label: 'Copy link',
+                          label: tr('Copy link'),
                           icon: Icons.copy_rounded,
                           expanded: false,
                           height: 40,
@@ -392,7 +392,7 @@ class _ReimbursementDetailPageState extends State<ReimbursementDetailPage> {
                   ),
                 ],
                 if (r.documents.isNotEmpty) ...[
-                  const SectionHeader(title: 'Receipts'),
+                  SectionHeader(title: tr('Receipts')),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -518,7 +518,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
   Widget build(BuildContext context) {
     final now = DateTime.now();
     return PageScaffold(
-      title: 'New claim',
+      title: tr('New claim'),
       child: Form(
         key: _formKey,
         child: ListView(
@@ -526,7 +526,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
           children: [
             AppTextField(
               controller: _title,
-              label: 'Title',
+              label: tr('Title'),
               icon: Icons.title_rounded,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
@@ -534,7 +534,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
             ),
             const SizedBox(height: 14),
             PickerField<String>(
-              label: 'Expense type',
+              label: tr('Expense type'),
               icon: Icons.category_rounded,
               value: _type,
               errorText: _typeError,
@@ -547,7 +547,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _amount,
-              label: 'Amount (₹)',
+              label: tr('Amount (₹)'),
               icon: Icons.currency_rupee_rounded,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               textInputAction: TextInputAction.next,
@@ -558,7 +558,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
             ),
             const SizedBox(height: 14),
             DateField(
-              label: 'Expense date',
+              label: tr('Expense date'),
               value: _date,
               firstDate: DateTime(now.year - 2),
               lastDate: DateTime(now.year, now.month, now.day),
@@ -572,7 +572,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
                 return Padding(
                   padding: const EdgeInsets.only(top: 14),
                   child: PickerField<int>(
-                    label: 'Project (optional)',
+                    label: tr('Project (optional)'),
                     icon: Icons.folder_copy_rounded,
                     value: _projectId,
                     options: options,
@@ -584,7 +584,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _description,
-              label: 'Description (optional)',
+              label: tr('Description (optional)'),
               icon: Icons.notes_rounded,
               maxLines: 4,
               minLines: 2,
@@ -593,12 +593,12 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _upi,
-              label: 'Payout UPI ID (optional)',
-              hint: 'Leave empty to use the UPI ID on your profile',
+              label: tr('Payout UPI ID (optional)'),
+              hint: tr('Leave empty to use the UPI ID on your profile'),
               icon: Icons.account_balance_wallet_rounded,
               keyboardType: TextInputType.emailAddress,
             ),
-            const SectionHeader(title: 'Receipts'),
+            SectionHeader(title: tr('Receipts')),
             if (_files.isNotEmpty) ...[
               PickedFilesWrap(paths: _files, onRemove: (f) => setState(() => _files.remove(f))),
               const SizedBox(height: 10),
@@ -613,7 +613,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
               ApiBanner.result(_result!),
             ],
             const SizedBox(height: 22),
-            GradientButton(label: 'Submit claim', icon: Icons.send_rounded, loading: _busy, onPressed: _submit),
+            GradientButton(label: tr('Submit claim'), icon: Icons.send_rounded, loading: _busy, onPressed: _submit),
           ],
         ),
       ),

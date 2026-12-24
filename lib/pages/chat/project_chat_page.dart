@@ -214,9 +214,9 @@ class _ProjectChatPageState extends State<ProjectChatPage> with WidgetsBindingOb
   Future<void> _delete(ChatMessage m) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Delete message?',
-      message: 'It will be replaced with "[deleted]" for everyone in this project.',
-      confirmLabel: 'Delete',
+      title: tr('Delete message?'),
+      message: tr('It will be replaced with "[deleted]" for everyone in this project.'),
+      confirmLabel: tr('Delete'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -237,9 +237,9 @@ class _ProjectChatPageState extends State<ProjectChatPage> with WidgetsBindingOb
     if (!_canDelete(m)) return;
     showAppSheet<void>(
       context,
-      title: 'Message',
+      title: tr('Message'),
       builder: (ctx) => SoftButton(
-        label: 'Delete message',
+        label: tr('Delete message'),
         icon: Icons.delete_outline_rounded,
         danger: true,
         onPressed: () {
@@ -269,10 +269,10 @@ class _ProjectChatPageState extends State<ProjectChatPage> with WidgetsBindingOb
     if (_loading) return const SkeletonList(count: 5);
     if (_error != null) return ErrorView(message: _error!, onRetry: _loadInitial);
     if (_messages.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.forum_rounded,
-        title: 'No messages yet',
-        message: 'Messages posted in this project will show up here.',
+        title: tr('No messages yet'),
+        message: tr('Messages posted in this project will show up here.'),
       );
     }
     final msgs = _messages;
@@ -363,7 +363,7 @@ class _ProjectChatPageState extends State<ProjectChatPage> with WidgetsBindingOb
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'Type a message to send with your attachment.',
+                      tr('Type a message to send with your attachment.'),
                       style: context.tt.bodySmall!.copyWith(color: p.warning),
                     ),
                   ),
@@ -474,7 +474,7 @@ class _Bubble extends StatelessWidget {
                 ),
               ),
             if (m.isDeleted)
-              Text('[deleted]', style: context.tt.bodyMedium!.copyWith(color: p.textMuted, fontStyle: FontStyle.italic))
+              Text(tr('[deleted]'), style: context.tt.bodyMedium!.copyWith(color: p.textMuted, fontStyle: FontStyle.italic))
             else ...[
               Text(m.body, style: context.tt.bodyMedium),
               if (m.attachments.isNotEmpty) ...[

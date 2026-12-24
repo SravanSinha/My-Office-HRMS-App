@@ -301,12 +301,12 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
       children: [
         if (_editing && widget.entry!.isReturned && widget.entry!.reviewComment.isNotEmpty) ...[
-          ApiBanner(message: 'Returned: ${widget.entry!.reviewComment}'),
+          ApiBanner(message: tr('Returned: {0}', [widget.entry!.reviewComment])),
           const SizedBox(height: 14),
         ],
         // ---- when
         DateField(
-          label: 'Date',
+          label: tr('Date'),
           value: _date,
           firstDate: first,
           lastDate: last,
@@ -324,7 +324,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
           children: [
             Expanded(
               child: _TimeField(
-                label: 'From',
+                label: tr('From'),
                 value: _from,
                 errorText: _errors['from'],
                 onChanged: (t) => setState(() {
@@ -336,7 +336,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
             const SizedBox(width: 12),
             Expanded(
               child: _TimeField(
-                label: 'To',
+                label: tr('To'),
                 value: _to,
                 errorText: _errors['to'],
                 onChanged: (t) => setState(() {
@@ -355,8 +355,8 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
               spacing: 6,
               children: [
                 Icon(Icons.timer_rounded, size: 16, color: p.success),
-                Text('${Fmt.minutes(minutes)} of work', style: context.tt.labelMedium?.copyWith(color: p.success)),
-                if (crossesMidnight) Text('·  ends after midnight', style: context.tt.bodySmall),
+                Text(tr('{0} of work', [Fmt.minutes(minutes)]), style: context.tt.labelMedium?.copyWith(color: p.success)),
+                if (crossesMidnight) Text(tr('· ends after midnight'), style: context.tt.bodySmall),
               ],
             ),
           ),
@@ -364,7 +364,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
         // ---- what
         AppTextField(
           controller: _title,
-          label: 'What did you work on?',
+          label: tr('What did you work on?'),
           icon: Icons.title_rounded,
           maxLength: 200,
           textCapitalization: TextCapitalization.sentences,
@@ -377,7 +377,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
         const SizedBox(height: 14),
         AppTextField(
           controller: _description,
-          label: 'Details (optional)',
+          label: tr('Details (optional)'),
           icon: Icons.notes_rounded,
           minLines: 3,
           maxLines: 6,
@@ -386,7 +386,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
         const SizedBox(height: 14),
         if (cats.isNotEmpty)
           PickerField<int>(
-            label: 'Category (optional)',
+            label: tr('Category (optional)'),
             icon: Icons.category_rounded,
             value: _categoryId,
             options: [for (final c in cats) PickerOption(value: c.id, label: c.name, subtitle: c.description.isEmpty ? null : c.description)],
@@ -399,9 +399,9 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                if (cat.requiresProject) const StatusChip(status: 'REQ', label: 'Needs a project', kind: StatusKind.info, dense: true),
-                if (cat.requiresAttachment) const StatusChip(status: 'REQ', label: 'Needs a file', kind: StatusKind.info, dense: true),
-                if (cat.requiresLocation) const StatusChip(status: 'REQ', label: 'Needs location', kind: StatusKind.info, dense: true),
+                if (cat.requiresProject) StatusChip(status: 'REQ', label: tr('Needs a project'), kind: StatusKind.info, dense: true),
+                if (cat.requiresAttachment) StatusChip(status: 'REQ', label: tr('Needs a file'), kind: StatusKind.info, dense: true),
+                if (cat.requiresLocation) StatusChip(status: 'REQ', label: tr('Needs location'), kind: StatusKind.info, dense: true),
               ],
             ),
           ),
@@ -409,12 +409,12 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
         if (data.projects.isNotEmpty) ...[
           const SizedBox(height: 14),
           PickerField<int>(
-            label: 'Project (optional)',
+            label: tr('Project (optional)'),
             icon: Icons.folder_copy_rounded,
             value: _projectId ?? 0,
             errorText: _errors['project'],
             options: [
-              const PickerOption(value: 0, label: 'No project'),
+              PickerOption(value: 0, label: tr('No project')),
               for (final x in data.projects) PickerOption(value: x.id, label: x.name, subtitle: x.code),
             ],
             onChanged: (v) => setState(() {
@@ -426,11 +426,11 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
           if (project != null && project.tasks.isNotEmpty) ...[
             const SizedBox(height: 14),
             PickerField<int>(
-              label: 'Task (optional)',
+              label: tr('Task (optional)'),
               icon: Icons.task_alt_rounded,
               value: _taskId ?? 0,
               options: [
-                const PickerOption(value: 0, label: 'No task'),
+                PickerOption(value: 0, label: tr('No task')),
                 for (final t in project.tasks) PickerOption(value: t.id, label: t.title, subtitle: Fmt.humanize(t.status)),
               ],
               onChanged: (v) => setState(() => _taskId = v == 0 ? null : v),
@@ -460,13 +460,13 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
             child: PickedFilesWrap(paths: _newFiles, onRemove: (path) => setState(() => _newFiles.remove(path))),
           ),
         SoftButton(
-          label: 'Add photo or file',
+          label: tr('Add photo or file'),
           icon: Icons.attach_file_rounded,
           onPressed: _busy ? null : () => _addFiles(rules, keptExisting.length),
         ),
         Padding(
           padding: const EdgeInsets.only(top: 6, left: 4),
-          child: Text('Photos, PDF and office files, up to ${rules.maxFileMb} MB each.', style: context.tt.bodySmall),
+          child: Text(tr('Photos, PDF and office files, up to {0} MB each.', [rules.maxFileMb]), style: context.tt.bodySmall),
         ),
         if (_errors['files'] != null) _errorText(context, _errors['files']!),
         // ---- location
@@ -506,7 +506,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
               ),
               if (_lat != null) ...[
                 const SizedBox(height: 12),
-                AppTextField(controller: _address, label: 'Place or address (optional)', icon: Icons.business_rounded, textCapitalization: TextCapitalization.words),
+                AppTextField(controller: _address, label: tr('Place or address (optional)'), icon: Icons.business_rounded, textCapitalization: TextCapitalization.words),
               ],
             ],
           ),
@@ -530,7 +530,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
             const SizedBox(width: 12),
             Expanded(
               child: GradientButton(
-                label: 'Submit',
+                label: tr('Submit'),
                 icon: Icons.send_rounded,
                 loading: _busy && _submitting,
                 onPressed: _busy ? null : () => _save(submit: true, data: data),
@@ -541,7 +541,7 @@ class _WorkEntryFormPageState extends State<WorkEntryFormPage> {
         Padding(
           padding: const EdgeInsets.only(top: 10),
           child: Text(
-            'A draft stays private until you submit it. Submitted entries are sent to your approver for verification.',
+            tr('A draft stays private until you submit it. Submitted entries are sent to your approver for verification.'),
             textAlign: TextAlign.center,
             style: context.tt.bodySmall,
           ),

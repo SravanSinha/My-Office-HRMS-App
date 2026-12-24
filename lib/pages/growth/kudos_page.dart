@@ -26,8 +26,8 @@ class _KudosPageState extends State<KudosPage> {
   Future<void> _give() async {
     final sent = await showAppSheet<Kudos>(
       context,
-      title: 'Give kudos',
-      subtitle: 'Thank a colleague',
+      title: tr('Give kudos'),
+      subtitle: tr('Thank a colleague'),
       builder: (_) => const _GiveKudosSheet(),
     );
     if (sent != null && mounted) {
@@ -39,8 +39,8 @@ class _KudosPageState extends State<KudosPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Kudos',
-      floatingActionButton: GradientFab(key: const ValueKey('give-kudos'), label: 'Give kudos', icon: Icons.emoji_events_rounded, onPressed: _give),
+      title: tr('Kudos'),
+      floatingActionButton: GradientFab(key: const ValueKey('give-kudos'), label: tr('Give kudos'), icon: Icons.emoji_events_rounded, onPressed: _give),
       tabs: SegmentTabs(labels: const ['Feed', 'Mine', 'Top'], index: _tab, onChanged: (i) => setState(() => _tab = i)),
       child: AnimatedSwitcher(
         duration: const Duration(milliseconds: 220),
@@ -66,7 +66,7 @@ class _FeedTab extends StatelessWidget {
       loader: EngagementService.instance.feed,
       builder: (context, rows, refresh) {
         if (rows.isEmpty) {
-          return const EmptyState(icon: Icons.emoji_events_outlined, title: 'No kudos yet', message: 'Be the first to thank a colleague.');
+          return EmptyState(icon: Icons.emoji_events_outlined, title: tr('No kudos yet'), message: tr('Be the first to thank a colleague.'));
         }
         return ListView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -270,7 +270,7 @@ class _TopTab extends StatelessWidget {
       builder: (context, lb, refresh) {
         final p = context.pal;
         if (lb.topReceived.isEmpty && lb.topGiven.isEmpty) {
-          return const EmptyState(icon: Icons.leaderboard_outlined, title: 'No kudos this month', message: 'The leaderboard fills up as people thank each other.');
+          return EmptyState(icon: Icons.leaderboard_outlined, title: tr('No kudos this month'), message: tr('The leaderboard fills up as people thank each other.'));
         }
         Widget board(String title, List<LeaderRow> rows, Color c) => Padding(
               padding: const EdgeInsets.only(bottom: 4),
@@ -379,7 +379,7 @@ class _GiveKudosSheetState extends State<_GiveKudosSheet> {
   Future<void> _pickPerson() async {
     final picked = await showAppSheet<PersonBrief>(
       context,
-      title: 'Who do you want to thank?',
+      title: tr('Who do you want to thank?'),
       builder: (_) => const _PersonPicker(),
     );
     if (picked != null && mounted) setState(() => _to = picked);
@@ -422,7 +422,7 @@ class _GiveKudosSheetState extends State<_GiveKudosSheet> {
     if (_loadError != null) return ApiBanner(message: _loadError!);
     if (b == null) return const SizedBox(height: 220, child: Center(child: CircularProgressIndicator()));
     if (!b.enabled) {
-      return const EmptyState(icon: Icons.emoji_events_outlined, title: 'Kudos is turned off', message: 'Your company has not turned on kudos yet.');
+      return EmptyState(icon: Icons.emoji_events_outlined, title: tr('Kudos is turned off'), message: tr('Your company has not turned on kudos yet.'));
     }
     final noneLeft = b.left != null && b.left! <= 0;
     return Column(
@@ -505,7 +505,7 @@ class _GiveKudosSheetState extends State<_GiveKudosSheet> {
           },
         ),
         const SizedBox(height: 14),
-        AppTextField(controller: _message, label: 'Message', hint: 'Thanks for the quick review!', maxLines: 3, minLines: 2, maxLength: 500, textCapitalization: TextCapitalization.sentences),
+        AppTextField(controller: _message, label: tr('Message'), hint: tr('Thanks for the quick review!'), maxLines: 3, minLines: 2, maxLength: 500, textCapitalization: TextCapitalization.sentences),
         SwitchListTile.adaptive(
           contentPadding: EdgeInsets.zero,
           value: _public,
@@ -521,7 +521,7 @@ class _GiveKudosSheetState extends State<_GiveKudosSheet> {
           ApiBanner(message: _local!),
         ],
         const SizedBox(height: 12),
-        GradientButton(key: const ValueKey('send-kudos'), label: 'Send kudos', icon: Icons.send_rounded, loading: _busy, onPressed: noneLeft ? null : _send),
+        GradientButton(key: const ValueKey('send-kudos'), label: tr('Send kudos'), icon: Icons.send_rounded, loading: _busy, onPressed: noneLeft ? null : _send),
       ],
     );
   }

@@ -6,6 +6,7 @@ import '../../widgets/common_widgets.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/google_auth.dart';
 import '../../widgets/rating_widgets.dart';
 
 class LoginPage extends StatefulWidget {
@@ -34,6 +35,14 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
   final _code = TextEditingController();
   bool _trust = true;
   int _resendIn = 0;
+
+  /// Batch 61: the recovery-code box instead of the 6-digit code.
+  bool _recovery = false;
+
+  /// The name the code step remembers this device under: the username, or
+  /// the Google email after "Continue with Google".
+  String _loginName = '';
+  bool _googleBusy = false;
   Timer? _resendTimer;
 
   @override
@@ -87,20 +96,44 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       _loading = true;
       _error = null;
     });
+    _loginName = _username.text;
     final res = await _auth.login(_username.text, _password.text);
     if (!mounted) return;
-    // On success the root switches to the app shell and disposes this page.
-    if (!res.ok) {
-      final ch = TwoFactorChallenge.of(res);
-      setState(() {
-        _loading = false;
-        _error = ch == null ? res : null;
-        _challenge = ch;
-        _trust = true;
-        _code.clear();
-      });
-      if (ch != null) _startResendTimer();
+    _afterSignIn(res);
+  }
+
+  /// On success the root switches to the app shell and disposes this page.
+  void _afterSignIn(ApiResult<dynamic> res) {
+    if (res.ok) return;
+    final ch = TwoFactorChallenge.of(res);
+    setState(() {
+      _loading = false;
+      _googleBusy = false;
+      _error = ch == null ? res : null;
+      _challenge = ch;
+      _trust = true;
+      _recovery = false;
+      _code.clear();
+    });
+    if (ch != null && !ch.isApp) _startResendTimer();
+  }
+
+  /// "Continue with Google" (batch 61).
+  Future<void> _google() async {
+    if (_loading || _googleBusy) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _googleBusy = true;
+      _error = null;
+    });
+    final res = await _auth.loginWithGoogle();
+    if (!mounted) return;
+    if (res == null) {
+      setState(() => _googleBusy = false); // closed the Google picker
+      return;
     }
+    _loginName = _auth.googleEmail ?? '';
+    _afterSignIn(res);
   }
 
   void _startResendTimer() {
@@ -118,8 +151,11 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     if (ch == null || _loading) return;
     final code = _code.text.trim();
     if (code.length < 4) {
-      setState(() => _error =
-          ApiResult<dynamic>.failure(tr('Enter the code from the email.')));
+      setState(() => _error = ApiResult<dynamic>.failure(_recovery
+          ? tr('Enter one of your recovery codes.')
+          : ch.isApp
+              ? tr('Enter the code from your authenticator app.')
+              : tr('Enter the code from the email.')));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -128,7 +164,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       _error = null;
     });
     final res = await _auth.verifyTwoFactor(ch, code,
-        username: _username.text, trust: _trust && ch.trustDays > 0);
+        username: _loginName, trust: _trust && ch.trustDays > 0, recovery: _recovery);
     if (!mounted || res.ok) return;
     setState(() {
       _loading = false;
@@ -148,6 +184,37 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
       _startResendTimer();
     } else if (r.statusCode == 410) {
       setState(() => _challenge = null);
+    }
+  }
+
+  /// On an authenticator sign-in: "Send code by email instead".
+  Future<void> _sendByEmail() async {
+    final ch = _challenge;
+    if (ch == null || _loading) return;
+    setState(() => _loading = true);
+    final r = await _auth.resendTwoFactor(ch, byEmail: true);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      if (r.statusCode == 410) {
+        _challenge = null;
+        _error = r;
+        return;
+      }
+      // 502: the email could not be sent; the step stays on email so
+      // "Resend code" can try again.
+      if (r.ok || r.statusCode == 502) {
+        _challenge = ch.byEmail(r);
+        _recovery = false;
+        _code.clear();
+        _error = null;
+      }
+    });
+    if (r.ok) {
+      _startResendTimer();
+      showAppSnack(context, r.message);
+    } else if (r.statusCode != 502 && r.statusCode != 410) {
+      showAppSnack(context, r.message, error: true);
     }
   }
 
@@ -171,31 +238,42 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
         Row(
           children: [
             TintIcon(
-                icon: Icons.mark_email_read_outlined,
+                icon: _recovery
+                    ? Icons.key_rounded
+                    : ch.isApp
+                        ? Icons.phonelink_lock_rounded
+                        : Icons.mark_email_read_outlined,
                 color: p.primary,
                 size: 40),
             const SizedBox(width: 12),
             Expanded(
-                child:
-                    Text(tr('Enter the code'), style: context.tt.titleLarge)),
+                child: Text(_recovery ? tr('Use a recovery code') : tr('Enter the code'),
+                    style: context.tt.titleLarge)),
           ],
         ),
         const SizedBox(height: 8),
         Text(
-          ch.sentTo.isEmpty
-              ? ch.message
-              : '${tr('We sent a code to')} ${ch.sentTo}',
-          style: context.tt.bodySmall,
+          key: const ValueKey('two-factor-hint'),
+          _recovery
+              ? tr('Each recovery code works once.')
+              : ch.isApp
+                  ? tr('Enter the code from your authenticator app')
+                  : !ch.emailSent
+                      ? tr('We could not send the code by email. Tap "Resend code" to try again.')
+                      : ch.sentTo.isEmpty
+                          ? ch.message
+                          : '${tr('We sent a code to')} ${ch.sentTo}',
+          style: context.tt.bodySmall!.copyWith(color: !_recovery && !ch.isApp && !ch.emailSent ? p.danger : null),
         ),
         const SizedBox(height: 18),
         AppTextField(
-          key: const ValueKey('two-factor-code'),
+          key: ValueKey(_recovery ? 'two-factor-recovery' : 'two-factor-code'),
           controller: _code,
-          label: tr('Code'),
-          icon: Icons.pin_outlined,
-          keyboardType: TextInputType.number,
-          maxLength: 8,
-          autofillHints: const [AutofillHints.oneTimeCode],
+          label: _recovery ? tr('Recovery code') : tr('Code'),
+          icon: _recovery ? Icons.key_rounded : Icons.pin_outlined,
+          keyboardType: _recovery ? TextInputType.visiblePassword : TextInputType.number,
+          maxLength: _recovery ? 24 : 8,
+          autofillHints: _recovery ? null : const [AutofillHints.oneTimeCode],
           textInputAction: TextInputAction.done,
           onSubmitted: (_) => _verify(),
         ),
@@ -239,22 +317,49 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
               ),
             ),
             const Spacer(),
-            Flexible(
-              flex: 3,
-              child: TextButton(
-                key: const ValueKey('two-factor-resend'),
-                onPressed: _resendIn > 0 || _loading ? null : _resend,
-                child: Text(
-                  _resendIn > 0
-                      ? '${tr('Resend code')} (${_resendIn}s)'
-                      : tr('Resend code'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+            if (!ch.isApp && !_recovery)
+              Flexible(
+                flex: 3,
+                child: TextButton(
+                  key: const ValueKey('two-factor-resend'),
+                  onPressed: _resendIn > 0 || _loading ? null : _resend,
+                  child: Text(
+                    _resendIn > 0
+                        ? '${tr('Resend code')} (${_resendIn}s)'
+                        : tr('Resend code'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
+        if (ch.canSwitchToEmail && !_recovery)
+          TextButton.icon(
+            key: const ValueKey('two-factor-by-email'),
+            onPressed: _loading ? null : _sendByEmail,
+            icon: const Icon(Icons.mail_outline_rounded, size: 18),
+            label: Text(tr('Send code by email instead'), maxLines: 2, textAlign: TextAlign.center),
+          ),
+        if (ch.canUseRecovery)
+          TextButton.icon(
+            key: const ValueKey('two-factor-use-recovery'),
+            onPressed: _loading
+                ? null
+                : () => setState(() {
+                      _recovery = !_recovery;
+                      _code.clear();
+                      _error = null;
+                    }),
+            icon: Icon(_recovery ? Icons.pin_outlined : Icons.key_rounded, size: 18),
+            label: Text(
+              _recovery
+                  ? (ch.isApp ? tr('Use the code from my app') : tr('Use the emailed code'))
+                  : tr('Use a recovery code'),
+              maxLines: 2,
+              textAlign: TextAlign.center,
+            ),
+          ),
       ],
     );
   }
@@ -263,7 +368,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
     final message = await showAppSheet<String>(
       context,
       title: tr('Reset password'),
-      subtitle: 'Verify your email, then choose a new password',
+      subtitle: tr('Verify your email, then choose a new password'),
       builder: (_) => const _ForgotPasswordFlow(),
     );
     if (message != null && mounted) showAppSnack(context, message);
@@ -336,7 +441,7 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                   fit: BoxFit.contain),
                             ),
                             const SizedBox(height: 16),
-                            Text('My Office HRMS',
+                            Text(tr('My Office HRMS'),
                                 style: context.tt.headlineSmall!.copyWith(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800)),
@@ -449,6 +554,12 @@ class _LoginPageState extends State<LoginPage> with WidgetsBindingObserver {
                                           loading: _loading,
                                           onPressed: _submit,
                                         ),
+                                        if (GoogleAuth.instance.available) ...[
+                                          const SizedBox(height: 14),
+                                          const _OrDivider(),
+                                          const SizedBox(height: 14),
+                                          _GoogleButton(busy: _googleBusy, onPressed: _loading ? null : _google),
+                                        ],
                                       ],
                                     ),
                                   ),
@@ -673,7 +784,7 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
           if (_remainingAttempts != null) ...[
             const SizedBox(height: 10),
             Text(
-              'Remaining attempts: $_remainingAttempts',
+              tr('Remaining attempts: {0}', [_remainingAttempts]),
               style: context.tt.titleSmall!.copyWith(color: p.warning),
               textAlign: TextAlign.center,
             ),
@@ -722,12 +833,12 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-                'Enter the email linked to your account. We will send a 6-digit code.',
+                tr('Enter the email linked to your account. We will send a 6-digit code.'),
                 style: context.tt.bodyMedium),
             const SizedBox(height: 16),
             AppTextField(
               controller: _email,
-              label: 'Email address',
+              label: tr('Email address'),
               icon: Icons.mail_outline_rounded,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
@@ -735,7 +846,7 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
             ),
             const SizedBox(height: 18),
             GradientButton(
-                label: 'Send code', loading: _busy, onPressed: _send),
+                label: tr('Send code'), loading: _busy, onPressed: _send),
           ],
         );
       case _Step.otp:
@@ -743,12 +854,12 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Enter the code sent to ${_email.text.trim()}.',
+            Text(tr('Enter the code sent to {0}.', [_email.text.trim()]),
                 style: context.tt.bodyMedium),
             const SizedBox(height: 16),
             AppTextField(
               controller: _otp,
-              label: '6-digit code',
+              label: tr('6-digit code'),
               icon: Icons.password_rounded,
               keyboardType: TextInputType.number,
               maxLength: 6,
@@ -770,7 +881,7 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
               ),
             const SizedBox(height: 14),
             GradientButton(
-                label: 'Verify code', loading: _busy, onPressed: _verify),
+                label: tr('Verify code'), loading: _busy, onPressed: _verify),
             const SizedBox(height: 10),
             TextButton(
               onPressed: (_busy || resendWait > Duration.zero) ? null : _send,
@@ -784,12 +895,12 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Choose a new password for ${_email.text.trim()}.',
+            Text(tr('Choose a new password for {0}.', [_email.text.trim()]),
                 style: context.tt.bodyMedium),
             const SizedBox(height: 16),
             AppTextField(
               controller: _newPass,
-              label: 'New password',
+              label: tr('New password'),
               icon: Icons.lock_outline_rounded,
               obscure: _obscure,
               textInputAction: TextInputAction.next,
@@ -805,7 +916,7 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _confirmPass,
-              label: 'Confirm password',
+              label: tr('Confirm password'),
               icon: Icons.lock_reset_rounded,
               obscure: _obscure,
               textInputAction: TextInputAction.done,
@@ -813,7 +924,7 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
             ),
             const SizedBox(height: 18),
             GradientButton(
-                label: 'Reset password', loading: _busy, onPressed: _reset),
+                label: tr('Reset password'), loading: _busy, onPressed: _reset),
           ],
         );
     }
@@ -883,4 +994,94 @@ class _CompanyStatusCard extends StatelessWidget {
       ),
     );
   }
+}
+
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Row(
+      children: [
+        Expanded(child: Divider(color: p.hairline)),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Text(tr('or'), style: context.tt.labelMedium!.copyWith(color: p.textMuted)),
+        ),
+        Expanded(child: Divider(color: p.hairline)),
+      ],
+    );
+  }
+}
+
+/// White "Continue with Google" button with a four-colour G.
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton({required this.busy, required this.onPressed});
+  final bool busy;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return SizedBox(
+      height: 50,
+      child: OutlinedButton(
+        key: const ValueKey('google-sign-in'),
+        onPressed: busy ? null : onPressed,
+        style: OutlinedButton.styleFrom(
+          backgroundColor: p.surface,
+          foregroundColor: p.textPrimary,
+          side: BorderSide(color: p.hairline),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (busy)
+              SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: p.primary))
+            else
+              const _GoogleG(),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(tr('Continue with Google'),
+                  maxLines: 1, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(fontWeight: FontWeight.w700)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoogleG extends StatelessWidget {
+  const _GoogleG();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(width: 20, height: 20, child: CustomPaint(painter: _GPainter()));
+  }
+}
+
+class _GPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final stroke = w * 0.2;
+    final rect = Rect.fromLTWH(stroke / 2, stroke / 2, w - stroke, w - stroke);
+    Paint arc(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    const deg = 3.14159265 / 180;
+    canvas.drawArc(rect, -40 * deg, -80 * deg, false, arc(const Color(0xFFEA4335))); // red, top
+    canvas.drawArc(rect, -120 * deg, -100 * deg, false, arc(const Color(0xFFFBBC05))); // yellow, left
+    canvas.drawArc(rect, 140 * deg, -95 * deg, false, arc(const Color(0xFF34A853))); // green, bottom
+    canvas.drawArc(rect, 45 * deg, -45 * deg, false, arc(const Color(0xFF4285F4))); // blue, right
+    canvas.drawRect(Rect.fromLTWH(w / 2, w / 2 - stroke / 2, w / 2, stroke), Paint()..color = const Color(0xFF4285F4));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

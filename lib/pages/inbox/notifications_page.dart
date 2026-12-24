@@ -505,9 +505,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         child: Row(
           children: [
-            AppIconButton(icon: Icons.close_rounded, size: 40, tooltip: 'Cancel', onTap: _clearSelection),
+            AppIconButton(icon: Icons.close_rounded, size: 40, tooltip: tr('Cancel'), onTap: _clearSelection),
             const SizedBox(width: 10),
-            Expanded(child: Text('${chosen.length} selected', style: context.tt.titleSmall)),
+            Expanded(child: Text(tr('{0} selected', [chosen.length]), style: context.tt.titleSmall)),
             AppIconButton(
               icon: all ? Icons.deselect_rounded : Icons.select_all_rounded,
               size: 40,
@@ -516,10 +516,10 @@ class _NotificationsPageState extends State<NotificationsPage> {
             ),
             if (anyUnread) ...[
               const SizedBox(width: 8),
-              AppIconButton(icon: Icons.done_all_rounded, size: 40, tooltip: 'Mark as read', onTap: _markSelectedRead),
+              AppIconButton(icon: Icons.done_all_rounded, size: 40, tooltip: tr('Mark as read'), onTap: _markSelectedRead),
             ],
             const SizedBox(width: 8),
-            AppIconButton(icon: Icons.delete_outline_rounded, size: 40, tooltip: 'Delete', color: p.danger, onTap: _deleteSelected),
+            AppIconButton(icon: Icons.delete_outline_rounded, size: 40, tooltip: tr('Delete'), color: p.danger, onTap: _deleteSelected),
           ],
         ),
       ),
@@ -543,13 +543,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
           if (!_selecting && hasUnread)
             AppIconButton(
               icon: Icons.done_all_rounded,
-              tooltip: 'Mark all as read',
+              tooltip: tr('Mark all as read'),
               onTap: _markingAll ? null : _markAll,
             ),
           if (!_selecting && hasRead)
             AppIconButton(
               icon: Icons.delete_sweep_rounded,
-              tooltip: 'Delete read notifications',
+              tooltip: tr('Delete read notifications'),
               color: context.pal.danger,
               onTap: _deletingRead ? null : _deleteRead,
             ),
@@ -950,7 +950,7 @@ class _NotificationTile extends StatelessWidget {
                         const SizedBox(width: 10),
                         Container(width: 7, height: 7, decoration: BoxDecoration(color: p.danger, shape: BoxShape.circle)),
                         const SizedBox(width: 5),
-                        Text('Important', style: context.tt.bodySmall!.copyWith(color: p.danger)),
+                        Text(tr('Important'), style: context.tt.bodySmall!.copyWith(color: p.danger)),
                       ],
                       const Spacer(),
                       if (n.hasTarget) Icon(Icons.chevron_right_rounded, size: 18, color: p.textMuted),

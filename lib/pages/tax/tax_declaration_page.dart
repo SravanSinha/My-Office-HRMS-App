@@ -176,9 +176,9 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
     if (submit) {
       final ok = await showConfirmDialog(
         context,
-        title: 'Submit your declaration?',
-        message: 'HR will use it to work out your TDS. You can still add proofs afterwards.',
-        confirmLabel: 'Submit',
+        title: tr('Submit your declaration?'),
+        message: tr('HR will use it to work out your TDS. You can still add proofs afterwards.'),
+        confirmLabel: tr('Submit'),
       );
       if (!ok || !mounted) return;
     }
@@ -230,7 +230,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
   Widget build(BuildContext context) {
     final o = _o;
     return PageScaffold(
-      title: 'Declarations',
+      title: tr('Declarations'),
       subtitle: o == null ? 'Tax year ${taxYearName(widget.taxYear)}' : 'Tax year ${o.taxYear}',
       child: _loading
           ? const Padding(padding: EdgeInsets.all(16), child: SkeletonList())
@@ -240,7 +240,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
                   children: [
                     ApiBanner.result(_loadResult!),
                     const SizedBox(height: 12),
-                    SoftButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: _load),
+                    SoftButton(label: tr('Try again'), icon: Icons.refresh_rounded, onPressed: _load),
                   ],
                 )
               : _form(o!),
@@ -279,7 +279,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
                   Icon(Icons.info_outline_rounded, color: p.info, size: 20),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text('Deductions below are used only under the Old regime. You are on the New regime.', style: context.tt.bodySmall),
+                    child: Text(tr('Deductions below are used only under the Old regime. You are on the New regime.'), style: context.tt.bodySmall),
                   ),
                 ],
               ),
@@ -287,13 +287,13 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
           ),
         Row(
           children: [
-            Expanded(child: Text('Declared items', style: context.tt.titleMedium)),
-            if (o.submitted) StatusChip(status: 'SUBMITTED', label: 'Submitted', kind: StatusKind.success, dense: true),
+            Expanded(child: Text(tr('Declared items'), style: context.tt.titleMedium)),
+            if (o.submitted) StatusChip(status: 'SUBMITTED', label: tr('Submitted'), kind: StatusKind.success, dense: true),
           ],
         ),
         const SizedBox(height: 10),
         if (_drafts.isEmpty)
-          GlassCard(child: Text('Nothing declared yet. Add rent, PPF, insurance and similar items.', style: context.tt.bodyMedium)),
+          GlassCard(child: Text(tr('Nothing declared yet. Add rent, PPF, insurance and similar items.'), style: context.tt.bodyMedium)),
         for (final d in _drafts)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -310,8 +310,8 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
             ),
           ),
         if (edit)
-          SoftButton(label: 'Add item', icon: Icons.add_rounded, onPressed: sections.isEmpty ? null : _add),
-        const SectionHeader(title: 'Rent (for HRA)'),
+          SoftButton(label: tr('Add item'), icon: Icons.add_rounded, onPressed: sections.isEmpty ? null : _add),
+        SectionHeader(title: tr('Rent (for HRA)')),
         GlassCard(
           child: Column(
             children: [
@@ -319,13 +319,13 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
                 contentPadding: EdgeInsets.zero,
                 value: _metro,
                 onChanged: edit ? (v) => setState(() => _metro = v) : null,
-                title: Text('I live in a metro city', style: context.tt.bodyMedium),
+                title: Text(tr('I live in a metro city'), style: context.tt.bodyMedium),
               ),
-              AppTextField(controller: _landlord, label: 'Landlord name', icon: Icons.person_outline_rounded, enabled: edit, textCapitalization: TextCapitalization.words),
+              AppTextField(controller: _landlord, label: tr('Landlord name'), icon: Icons.person_outline_rounded, enabled: edit, textCapitalization: TextCapitalization.words),
               const SizedBox(height: 12),
               AppTextField(
                 controller: _pan,
-                label: 'Landlord PAN (if rent is above ₹1 lakh a year)',
+                label: tr('Landlord PAN (if rent is above ₹1 lakh a year)'),
                 icon: Icons.badge_outlined,
                 enabled: edit,
                 maxLength: 10,
@@ -334,11 +334,11 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
             ],
           ),
         ),
-        const SectionHeader(title: 'Previous employer (this year)'),
+        SectionHeader(title: tr('Previous employer (this year)')),
         GlassCard(
           child: Column(
             children: [
-              AppTextField(controller: _prevName, label: 'Employer name', icon: Icons.business_outlined, enabled: edit, textCapitalization: TextCapitalization.words),
+              AppTextField(controller: _prevName, label: tr('Employer name'), icon: Icons.business_outlined, enabled: edit, textCapitalization: TextCapitalization.words),
               const SizedBox(height: 12),
               _money2(_prevSalary, 'Taxable salary paid', edit),
               const SizedBox(height: 12),
@@ -362,7 +362,7 @@ class _TaxDeclarationPageState extends State<TaxDeclarationPage> {
           const SizedBox(height: 18),
           GradientButton(label: o.submitted ? 'Save and submit again' : 'Submit declaration', icon: Icons.send_rounded, loading: _saving, onPressed: _saving ? null : () => _save(submit: true)),
           const SizedBox(height: 10),
-          SoftButton(label: 'Save as draft', icon: Icons.save_outlined, onPressed: _saving ? null : () => _save(submit: false)),
+          SoftButton(label: tr('Save as draft'), icon: Icons.save_outlined, onPressed: _saving ? null : () => _save(submit: false)),
         ],
       ],
     );
@@ -438,7 +438,7 @@ class _ItemCard extends StatelessWidget {
               Expanded(
                 child: canEdit
                     ? PickerField<String>(
-                        label: 'Section',
+                        label: tr('Section'),
                         icon: Icons.folder_open_rounded,
                         options: [for (final s in sections) PickerOption(value: s.code, label: s.label)],
                         value: draft.section,
@@ -458,7 +458,7 @@ class _ItemCard extends StatelessWidget {
           const SizedBox(height: 12),
           AppTextField(
             controller: draft.amount,
-            label: 'Yearly amount',
+            label: tr('Yearly amount'),
             icon: Icons.currency_rupee_rounded,
             enabled: canEdit,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -467,7 +467,7 @@ class _ItemCard extends StatelessWidget {
           const SizedBox(height: 12),
           AppTextField(
             controller: draft.description,
-            label: 'Description (optional)',
+            label: tr('Description (optional)'),
             icon: Icons.notes_rounded,
             enabled: canEdit,
             textCapitalization: TextCapitalization.sentences,
@@ -483,7 +483,7 @@ class _ItemCard extends StatelessWidget {
                       onChanged();
                     }
                   : null,
-              title: Text('Senior citizen', style: context.tt.bodyMedium),
+              title: Text(tr('Senior citizen'), style: context.tt.bodyMedium),
             ),
           if (item != null) ...[
             const SizedBox(height: 10),
@@ -491,18 +491,18 @@ class _ItemCard extends StatelessWidget {
               children: [
                 Icon(Icons.attach_file_rounded, size: 18, color: p.textMuted),
                 const SizedBox(width: 6),
-                Text('Proof', style: context.tt.labelMedium),
+                Text(tr('Proof'), style: context.tt.labelMedium),
                 const SizedBox(width: 8),
                 StatusChip(status: item.proofStatus, label: _proofLabel(item.proofStatus), kind: _kind(item.proofStatus), dense: true),
                 const Spacer(),
                 if (item.proofUrl != null)
-                  TextButton(onPressed: () => openRemoteFile(context, item.proofUrl), child: const Text('View')),
+                  TextButton(onPressed: () => openRemoteFile(context, item.proofUrl), child: Text(tr('View'))),
               ],
             ),
             if (item.proofStatus == 'APPROVED' && item.approvedAmount != null)
-              Text('Approved amount ${Fmt.money(item.approvedAmount)}', style: context.tt.bodySmall!.copyWith(color: p.success)),
+              Text(tr('Approved amount {0}', [Fmt.money(item.approvedAmount)]), style: context.tt.bodySmall!.copyWith(color: p.success)),
             if (item.proofStatus == 'REJECTED' && item.reviewNote.isNotEmpty)
-              Text('Rejected: ${item.reviewNote}', style: context.tt.bodySmall!.copyWith(color: p.danger)),
+              Text(tr('Rejected: {0}', [item.reviewNote]), style: context.tt.bodySmall!.copyWith(color: p.danger)),
             if (proofOpen && item.proofStatus != 'APPROVED' && !draft.dirty) ...[
               const SizedBox(height: 8),
               SoftButton(
@@ -517,12 +517,12 @@ class _ItemCard extends StatelessWidget {
             if (draft.dirty && proofOpen && item.proofStatus != 'APPROVED')
               Padding(
                 padding: const EdgeInsets.only(top: 6),
-                child: Text('Save your changes before uploading a proof.', style: context.tt.bodySmall),
+                child: Text(tr('Save your changes before uploading a proof.'), style: context.tt.bodySmall),
               ),
           ] else if (draft.id == null)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text('Save first, then you can upload a proof.', style: context.tt.bodySmall),
+              child: Text(tr('Save first, then you can upload a proof.'), style: context.tt.bodySmall),
             ),
         ],
       ),

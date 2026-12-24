@@ -38,19 +38,19 @@ class _CorrectionsTabState extends State<CorrectionsTab> {
     }
   }
 
-  static const _statusGroup = FilterGroup(
+  static final _statusGroup = FilterGroup(
     key: 'status',
-    title: 'Status',
+    title: tr('Status'),
     options: [
-      PickerOption(value: 'PENDING', label: 'Pending'),
-      PickerOption(value: 'APPLIED', label: 'Applied'),
-      PickerOption(value: 'APPROVED', label: 'Approved'),
-      PickerOption(value: 'REJECTED', label: 'Rejected'),
+      PickerOption(value: 'PENDING', label: tr('Pending')),
+      PickerOption(value: 'APPLIED', label: tr('Applied')),
+      PickerOption(value: 'APPROVED', label: tr('Approved')),
+      PickerOption(value: 'REJECTED', label: tr('Rejected')),
     ],
   );
 
   Future<void> _openFilter() async {
-    final v = await showFilterSheet(context, groups: const [_statusGroup], initial: _filter);
+    final v = await showFilterSheet(context, groups: [_statusGroup], initial: _filter);
     if (v != null && mounted) setState(() => _filter = v);
   }
 
@@ -81,14 +81,14 @@ class _CorrectionsTabState extends State<CorrectionsTab> {
               if (list.isEmpty) {
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
+                  children: [
                     SizedBox(
                       height: 360,
                       child: EmptyState(
                         icon: Icons.edit_calendar_rounded,
-                        title: 'No correction requests',
+                        title: tr('No correction requests'),
                         message:
-                        'Missed a punch? Tap "New request" to ask for a fix.',
+                        tr('Missed a punch? Tap "New request" to ask for a fix.'),
                       ),
                     ),
                   ],

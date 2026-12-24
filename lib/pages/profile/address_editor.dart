@@ -276,7 +276,7 @@ class _AddressEditorPageState extends State<AddressEditorPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Change address',
+      title: tr('Change address'),
       child: Column(
         children: [
           Expanded(
@@ -726,7 +726,7 @@ class _PickerSheetState extends State<_PickerSheet> {
                 const SizedBox(width: 8),
                 Text(count, style: context.tt.bodySmall),
                 const Spacer(),
-                AppIconButton(icon: Icons.close_rounded, size: 32, tooltip: 'Close', onTap: () => Navigator.of(context).maybePop()),
+                AppIconButton(icon: Icons.close_rounded, size: 32, tooltip: tr('Close'), onTap: () => Navigator.of(context).maybePop()),
               ],
             ),
             const SizedBox(height: 6),

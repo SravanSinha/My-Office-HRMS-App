@@ -12,6 +12,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   printing
   screen_brightness_windows
   url_launcher_windows
+  share_plus
 )
 
 list(APPEND FLUTTER_FFI_PLUGIN_LIST

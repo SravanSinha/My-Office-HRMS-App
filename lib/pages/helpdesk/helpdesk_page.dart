@@ -9,11 +9,11 @@ import '../../core/network/api_service.dart';
 import '../../models/helpdesk_model.dart';
 import '../../services/helpdesk_service.dart';
 
-const _kPriorities = [
-  PickerOption(value: 'LOW', label: 'Low'),
-  PickerOption(value: 'MEDIUM', label: 'Medium'),
-  PickerOption(value: 'HIGH', label: 'High'),
-  PickerOption(value: 'URGENT', label: 'Urgent'),
+final _kPriorities = [
+  PickerOption(value: 'LOW', label: tr('Low')),
+  PickerOption(value: 'MEDIUM', label: tr('Medium')),
+  PickerOption(value: 'HIGH', label: tr('High')),
+  PickerOption(value: 'URGENT', label: tr('Urgent')),
 ];
 
 String _moveLabel(String status) {
@@ -75,9 +75,9 @@ class _HelpdeskPageState extends State<HelpdeskPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Helpdesk',
+      title: tr('Helpdesk'),
       actions: [FilterAction(count: _dates.count, onTap: _openFilters)],
-      floatingActionButton: GradientFab(label: 'New ticket', icon: Icons.add_rounded, onPressed: _new),
+      floatingActionButton: GradientFab(label: tr('New ticket'), icon: Icons.add_rounded, onPressed: _new),
       child: Column(
         children: [
           Padding(
@@ -91,13 +91,13 @@ class _HelpdeskPageState extends State<HelpdeskPage> {
           FilterChipsRow<String>(
             selected: _status,
             onSelected: (v) => setState(() => _status = v),
-            options: const [
-              PickerOption(value: 'ALL', label: 'All'),
-              PickerOption(value: 'OPEN', label: 'Open'),
-              PickerOption(value: 'IN_PROGRESS', label: 'In progress'),
-              PickerOption(value: 'ON_HOLD', label: 'On hold'),
-              PickerOption(value: 'RESOLVED', label: 'Resolved'),
-              PickerOption(value: 'CLOSED', label: 'Closed'),
+            options: [
+              PickerOption(value: 'ALL', label: tr('All')),
+              PickerOption(value: 'OPEN', label: tr('Open')),
+              PickerOption(value: 'IN_PROGRESS', label: tr('In progress')),
+              PickerOption(value: 'ON_HOLD', label: tr('On hold')),
+              PickerOption(value: 'RESOLVED', label: tr('Resolved')),
+              PickerOption(value: 'CLOSED', label: tr('Closed')),
             ],
           ),
           const SizedBox(height: 8),
@@ -191,7 +191,7 @@ class _TicketCard extends StatelessWidget {
                   Text(showRaiser ? who : 'With $who', style: context.tt.bodySmall),
                 ])
               else if (!showRaiser)
-                Text('Not assigned yet', style: context.tt.bodySmall),
+                Text(tr('Not assigned yet'), style: context.tt.bodySmall),
               Text(Fmt.date(t.createdAt), style: context.tt.bodySmall),
             ],
           ),
@@ -267,7 +267,7 @@ class _TicketFormPageState extends State<TicketFormPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'New ticket',
+      title: tr('New ticket'),
       child: Form(
         key: _formKey,
         child: ListView(
@@ -283,11 +283,11 @@ class _TicketFormPageState extends State<TicketFormPage> {
                 if (cats.isEmpty) {
                   return GlassCard(
                     padding: const EdgeInsets.all(14),
-                    child: Text('No ticket categories are set up yet. Please contact your admin.', style: context.tt.bodyMedium),
+                    child: Text(tr('No ticket categories are set up yet. Please contact your admin.'), style: context.tt.bodyMedium),
                   );
                 }
                 return PickerField<int>(
-                  label: 'Category',
+                  label: tr('Category'),
                   icon: Icons.category_rounded,
                   value: _categoryId,
                   errorText: _categoryError,
@@ -302,7 +302,7 @@ class _TicketFormPageState extends State<TicketFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _subject,
-              label: 'Subject',
+              label: tr('Subject'),
               icon: Icons.title_rounded,
               textCapitalization: TextCapitalization.sentences,
               textInputAction: TextInputAction.next,
@@ -311,7 +311,7 @@ class _TicketFormPageState extends State<TicketFormPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _description,
-              label: 'Describe the problem',
+              label: tr('Describe the problem'),
               icon: Icons.notes_rounded,
               minLines: 4,
               maxLines: 8,
@@ -320,7 +320,7 @@ class _TicketFormPageState extends State<TicketFormPage> {
             ),
             const SizedBox(height: 14),
             PickerField<String>(
-              label: 'Priority',
+              label: tr('Priority'),
               icon: Icons.flag_rounded,
               value: _priority,
               options: _kPriorities,
@@ -330,13 +330,13 @@ class _TicketFormPageState extends State<TicketFormPage> {
             if (_file != null)
               PickedFilesWrap(paths: [_file!], onRemove: (_) => setState(() => _file = null))
             else
-              SoftButton(label: 'Attach a screenshot (optional)', icon: Icons.attach_file_rounded, onPressed: _attach),
+              SoftButton(label: tr('Attach a screenshot (optional)'), icon: Icons.attach_file_rounded, onPressed: _attach),
             if (_result != null) ...[
               const SizedBox(height: 14),
               ApiBanner.result(_result!),
             ],
             const SizedBox(height: 22),
-            GradientButton(label: 'Submit ticket', icon: Icons.send_rounded, loading: _busy, onPressed: _submit),
+            GradientButton(label: tr('Submit ticket'), icon: Icons.send_rounded, loading: _busy, onPressed: _submit),
           ],
         ),
       ),
@@ -406,7 +406,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          AppTextField(controller: note, label: 'Note', icon: Icons.notes_rounded, minLines: 2, maxLines: 4),
+          AppTextField(controller: note, label: tr('Note'), icon: Icons.notes_rounded, minLines: 2, maxLines: 4),
           const SizedBox(height: 16),
           GradientButton(label: _moveLabel(status), onPressed: () => Navigator.of(ctx).pop(true)),
         ],
@@ -437,7 +437,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: PageScaffold(
-        title: 'Ticket',
+        title: tr('Ticket'),
         child: ApiLoader<TicketDetail>(
           loader: () => HelpdeskService.instance.detail(widget.ticketId),
           builder: (context, d, refresh) {
@@ -473,20 +473,20 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
               Text([t.code, t.categoryName].where((e) => e.isNotEmpty).join(' · '), style: context.tt.bodySmall),
               const SizedBox(height: 10),
               Wrap(spacing: 8, runSpacing: 6, children: [
-                StatusChip(status: t.priority, label: '${Fmt.humanize(t.priority)} priority', dense: true),
+                StatusChip(status: t.priority, label: tr('{0} priority', [Fmt.humanize(t.priority)]), dense: true),
               ]),
               const SizedBox(height: 12),
               Text(t.description, style: context.tt.bodyMedium),
               if (t.attachmentUrl != null) ...[
                 const SizedBox(height: 12),
-                RemoteAttachment(title: 'Attachment', url: t.attachmentUrl, isImage: _looksImage(t.attachmentUrl!)),
+                RemoteAttachment(title: tr('Attachment'), url: t.attachmentUrl, isImage: _looksImage(t.attachmentUrl!)),
               ],
               const SizedBox(height: 8),
-              InfoRow(label: 'Raised by', value: t.raisedByName, icon: Icons.person_outline_rounded),
-              InfoRow(label: 'Assigned to', value: t.assignedToName ?? 'Not assigned yet', icon: Icons.support_agent_rounded),
-              InfoRow(label: 'Raised on', value: Fmt.dateTime(t.createdAt), icon: Icons.event_rounded),
-              if (t.resolvedAt != null) InfoRow(label: 'Resolved', value: Fmt.dateTime(t.resolvedAt), icon: Icons.task_alt_rounded),
-              if (t.closedAt != null) InfoRow(label: 'Closed', value: Fmt.dateTime(t.closedAt), icon: Icons.lock_outline_rounded),
+              InfoRow(label: tr('Raised by'), value: t.raisedByName, icon: Icons.person_outline_rounded),
+              InfoRow(label: tr('Assigned to'), value: t.assignedToName ?? 'Not assigned yet', icon: Icons.support_agent_rounded),
+              InfoRow(label: tr('Raised on'), value: Fmt.dateTime(t.createdAt), icon: Icons.event_rounded),
+              if (t.resolvedAt != null) InfoRow(label: tr('Resolved'), value: Fmt.dateTime(t.resolvedAt), icon: Icons.task_alt_rounded),
+              if (t.closedAt != null) InfoRow(label: tr('Closed'), value: Fmt.dateTime(t.closedAt), icon: Icons.lock_outline_rounded),
             ],
           ),
         ),
@@ -507,11 +507,11 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
             ],
           ),
         ],
-        const SectionHeader(title: 'Conversation'),
+        SectionHeader(title: tr('Conversation')),
         if (visible.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Text('No replies yet.', style: context.tt.bodyMedium),
+            child: Text(tr('No replies yet.'), style: context.tt.bodyMedium),
           )
         else
           for (final c in visible) _CommentTile(comment: c),
@@ -519,7 +519,7 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
           const SizedBox(height: 14),
           AppTextField(
             controller: _reply,
-            label: 'Write a reply',
+            label: tr('Write a reply'),
             icon: Icons.chat_bubble_outline_rounded,
             minLines: 2,
             maxLines: 5,
@@ -532,15 +532,15 @@ class _TicketDetailPageState extends State<TicketDetailPage> {
           ],
           Row(
             children: [
-              AppIconButton(icon: Icons.attach_file_rounded, onTap: _sending ? null : _attach, tooltip: 'Attach a file'),
+              AppIconButton(icon: Icons.attach_file_rounded, onTap: _sending ? null : _attach, tooltip: tr('Attach a file')),
               const SizedBox(width: 12),
-              Expanded(child: GradientButton(label: 'Send reply', icon: Icons.send_rounded, loading: _sending, onPressed: _send)),
+              Expanded(child: GradientButton(label: tr('Send reply'), icon: Icons.send_rounded, loading: _sending, onPressed: _send)),
             ],
           ),
         ] else if (t.isClosed)
           Padding(
             padding: const EdgeInsets.only(top: 14),
-            child: Text('This ticket is closed.', textAlign: TextAlign.center, style: context.tt.bodySmall!.copyWith(color: p.textMuted)),
+            child: Text(tr('This ticket is closed.'), textAlign: TextAlign.center, style: context.tt.bodySmall!.copyWith(color: p.textMuted)),
           ),
       ],
     );
@@ -592,7 +592,7 @@ class _CommentTile extends StatelessWidget {
             Text(c.message, style: context.tt.bodyMedium),
             if (c.attachmentUrl != null) ...[
               const SizedBox(height: 10),
-              RemoteAttachment(title: 'Attachment', url: c.attachmentUrl, isImage: c.attachmentIsImage),
+              RemoteAttachment(title: tr('Attachment'), url: c.attachmentUrl, isImage: c.attachmentIsImage),
             ],
           ],
         ),

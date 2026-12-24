@@ -36,7 +36,7 @@ class _MyTeamPageState extends State<MyTeamPage> {
   Widget build(BuildContext context) {
     final p = context.pal;
     return PageScaffold(
-      title: 'My team',
+      title: tr('My team'),
       child: ApiLoader<TeamData>(
         loader: () => TeamService.instance.myTeam(),
         builder: (context, data, refresh) {
@@ -63,9 +63,9 @@ class _MyTeamPageState extends State<MyTeamPage> {
                 GlassCard(
                   child: Row(
                     children: [
-                      _Stat(label: 'In team', value: '${data.members.length}', color: p.primary),
-                      _Stat(label: 'Present', value: '$present', color: p.success),
-                      _Stat(label: 'On leave', value: '$onLeave', color: p.info),
+                      _Stat(label: tr('In team'), value: '${data.members.length}', color: p.primary),
+                      _Stat(label: tr('Present'), value: '$present', color: p.success),
+                      _Stat(label: tr('On leave'), value: '$onLeave', color: p.info),
                     ],
                   ),
                 ),
@@ -82,7 +82,7 @@ class _MyTeamPageState extends State<MyTeamPage> {
                     padding: const EdgeInsets.only(bottom: 10),
                     child: AppTextField(
                       controller: _search,
-                      label: 'Search by name or code',
+                      label: tr('Search by name or code'),
                       icon: Icons.search_rounded,
                       onChanged: (v) => setState(() => _q = v),
                     ),
@@ -107,7 +107,7 @@ class _MyTeamPageState extends State<MyTeamPage> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                if (!m.isDirect) Text('Reports through someone else', style: context.tt.labelSmall),
+                                if (!m.isDirect) Text(tr('Reports through someone else'), style: context.tt.labelSmall),
                               ],
                             ),
                           ),

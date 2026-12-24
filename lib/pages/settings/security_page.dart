@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/navigation.dart';
+import '../../core/network/api_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/common_widgets.dart';
+import 'authenticator_pages.dart';
 import 'change_password_page.dart';
 
 /// Settings > Sign-in security (batch 57): 2-step sign-in and trusted devices.
@@ -40,6 +42,91 @@ class _SecurityPageState extends State<SecurityPage> {
     if (r.ok) _reload();
   }
 
+  Future<String?> _askPassword(String title) => showAppSheet<String>(
+        context,
+        title: title,
+        subtitle: tr('Enter your password to confirm'),
+        builder: (_) => const _PasswordSheet(),
+      );
+
+  void _done(ApiResult<dynamic> r) {
+    final why = r.errorLines.isNotEmpty ? r.errorLines.join('\n') : r.message;
+    showAppSnack(context, r.ok ? r.message : why, error: !r.ok);
+  }
+
+  /// Batch 61: authenticator app setup (password first, unless the login
+  /// has none because it signed up with Google).
+  Future<void> _setupApp(MySecurity s) async {
+    String? password;
+    if (s.hasPassword) {
+      password = await _askPassword(tr('Set up authenticator app'));
+      if (password == null || !mounted) return;
+    }
+    setState(() => _busy = true);
+    final r = await AuthService.instance.startAppSetup(password: password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!r.ok || r.data == null) return _done(r);
+    final on = await pushPage<bool>(context, AuthenticatorSetupPage(setup: r.data!));
+    if (on == true && mounted) {
+      showAppSnack(context, 'Authenticator app is on');
+      _reload();
+    }
+  }
+
+  Future<void> _newCodes(MySecurity s) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: tr('Make new recovery codes?'),
+      message: tr('Your old recovery codes will stop working.'),
+      confirmLabel: tr('Make new codes'),
+      icon: Icons.key_rounded,
+    );
+    if (ok != true || !mounted) return;
+    String? password;
+    if (s.hasPassword) {
+      password = await _askPassword(tr('New recovery codes'));
+      if (password == null || !mounted) return;
+    }
+    setState(() => _busy = true);
+    final r = await AuthService.instance.newRecoveryCodes(password: password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (!r.ok) return _done(r);
+    await pushPage<void>(
+      context,
+      Builder(builder: (ctx) => RecoveryCodesPage(codes: r.data ?? const [], onDone: () => Navigator.of(ctx).pop())),
+    );
+    if (mounted) _reload();
+  }
+
+  Future<void> _disableApp(MySecurity s) async {
+    final got = await showAppSheet<(String?, String)>(
+      context,
+      title: tr('Turn off authenticator app'),
+      subtitle: tr('Codes will come by email instead.'),
+      builder: (_) => _DisableSheet(askPassword: s.hasPassword),
+    );
+    if (got == null || !mounted) return;
+    setState(() => _busy = true);
+    final r = await AuthService.instance.disableApp(password: got.$1, code: got.$2);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _done(r);
+    if (r.ok) _reload();
+  }
+
+  Future<void> _unlinkGoogle() async {
+    final password = await _askPassword(tr('Remove Google sign-in'));
+    if (password == null || !mounted) return;
+    setState(() => _busy = true);
+    final r = await AuthService.instance.unlinkGoogle(password: password);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    _done(r);
+    if (r.ok) _reload();
+  }
+
   Future<void> _forget(TrustedDevice? d) async {
     final ok = await showConfirmDialog(
       context,
@@ -60,15 +147,18 @@ class _SecurityPageState extends State<SecurityPage> {
   Widget build(BuildContext context) {
     final p = context.pal;
     return PageScaffold(
-      title: 'Sign-in security',
+      title: tr('Sign-in security'),
       child: ApiLoader<MySecurity>(
         reloadKey: _epoch,
         loader: AuthService.instance.mySecurity,
         builder: (context, s, refresh) {
           final ruleText = switch (s.rule) {
-            'REQUIRED' => tr(
-                'Your company requires a code by email each time you sign in.'),
-            'OPTIONAL' => tr('A code by email each time you sign in.'),
+            'REQUIRED' => s.method == 'APP'
+                ? tr('Your company requires a code from your authenticator app each time you sign in.')
+                : tr('Your company requires a code by email each time you sign in.'),
+            'OPTIONAL' => s.method == 'APP'
+                ? tr('A code from your authenticator app each time you sign in.')
+                : tr('A code by email each time you sign in.'),
             _ => tr('Your company has not turned on 2-step sign-in.'),
           };
           return ListView(
@@ -116,6 +206,112 @@ class _SecurityPageState extends State<SecurityPage> {
                   ],
                 ),
               ),
+              const SizedBox(height: 8),
+              Text(
+                key: const ValueKey('security-tier'),
+                s.tier == 'EMPLOYEE' ? tr('The employee rule applies to you.') : tr('The admin 2-step rule applies to you.'),
+                style: context.tt.bodySmall!.copyWith(color: p.textMuted),
+              ),
+              if (s.appAllowed || s.appConfigured) ...[
+                const SizedBox(height: 16),
+                SectionHeader(title: tr('Authenticator app')),
+                GlassCard(
+                  key: const ValueKey('authenticator-card'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.phonelink_lock_rounded, color: p.primary),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                    s.appConfigured ? tr('Codes come from your authenticator app') : tr('Use an app instead of email codes'),
+                                    style: context.tt.titleSmall),
+                                const SizedBox(height: 2),
+                                Text(
+                                  s.appConfigured
+                                      ? [
+                                          if (s.appSince != null) tr('On since {0}', [Fmt.date(s.appSince!.toLocal())]),
+                                          tr('{0} recovery codes left', [s.recoveryCodesLeft]),
+                                        ].join(' · ')
+                                      : tr('Google Authenticator, Microsoft Authenticator or any similar app. Works without internet.'),
+                                  style: context.tt.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      if (!s.appConfigured)
+                        GradientButton(
+                          key: const ValueKey('authenticator-setup'),
+                          label: tr('Set up'),
+                          icon: Icons.qr_code_2_rounded,
+                          loading: _busy,
+                          onPressed: () => _setupApp(s),
+                        )
+                      else
+                        Row(
+                          children: [
+                            Expanded(
+                              child: SoftButton(
+                                key: const ValueKey('recovery-new'),
+                                label: tr('New recovery codes'),
+                                icon: Icons.key_rounded,
+                                onPressed: _busy ? null : () => _newCodes(s),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: SoftButton(
+                                key: const ValueKey('authenticator-off'),
+                                label: tr('Turn off'),
+                                icon: Icons.power_settings_new_rounded,
+                                danger: true,
+                                onPressed: _busy ? null : () => _disableApp(s),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+              if (s.googleAvailable || s.googleLinked) ...[
+                const SizedBox(height: 16),
+                SectionHeader(title: tr('Google')),
+                GlassCard(
+                  key: const ValueKey('google-card'),
+                  padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(Icons.account_circle_outlined, color: p.primary),
+                    title: Text(s.googleLinked ? tr('Google account linked') : tr('Google account not linked'),
+                        style: context.tt.titleSmall),
+                    subtitle: Text(
+                      s.googleLinked
+                          ? (s.hasPassword
+                              ? tr('You can sign in with Google or your password.')
+                              : tr('Set a password first (Forgot password on the sign-in screen), then you can remove Google sign-in.'))
+                          : tr('Tap "Continue with Google" on the sign-in screen to link it.'),
+                      style: context.tt.bodySmall,
+                    ),
+                    trailing: s.googleLinked && s.hasPassword
+                        ? TextButton(
+                            key: const ValueKey('google-remove'),
+                            onPressed: _busy ? null : _unlinkGoogle,
+                            style: TextButton.styleFrom(foregroundColor: p.danger),
+                            child: Text(tr('Remove')),
+                          )
+                        : null,
+                  ),
+                ),
+              ],
               if (s.devices.isNotEmpty || s.trustDays > 0) ...[
                 const SizedBox(height: 16),
                 SectionHeader(title: tr('Trusted devices')),
@@ -217,6 +413,65 @@ class _PasswordSheetState extends State<_PasswordSheet> {
             key: const ValueKey('confirm-password-ok'),
             label: tr('Confirm'),
             onPressed: _done),
+      ],
+    );
+  }
+}
+
+
+/// Turn off the authenticator app: the password (if the login has one) and
+/// a code from the app or a recovery code.
+class _DisableSheet extends StatefulWidget {
+  const _DisableSheet({required this.askPassword});
+  final bool askPassword;
+
+  @override
+  State<_DisableSheet> createState() => _DisableSheetState();
+}
+
+class _DisableSheetState extends State<_DisableSheet> {
+  final _password = TextEditingController();
+  final _code = TextEditingController();
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _code.dispose();
+    super.dispose();
+  }
+
+  void _done() {
+    if ((widget.askPassword && _password.text.isEmpty) || _code.text.trim().length < 6) return;
+    Navigator.of(context).pop((widget.askPassword ? _password.text : null, _code.text.trim()));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.askPassword) ...[
+          AppTextField(
+            key: const ValueKey('disable-password'),
+            controller: _password,
+            label: tr('Password'),
+            icon: Icons.lock_outline_rounded,
+            obscure: true,
+            textInputAction: TextInputAction.next,
+          ),
+          const SizedBox(height: 12),
+        ],
+        AppTextField(
+          key: const ValueKey('disable-code'),
+          controller: _code,
+          label: tr('Code from the app, or a recovery code'),
+          icon: Icons.pin_outlined,
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => _done(),
+        ),
+        const SizedBox(height: 16),
+        GradientButton(key: const ValueKey('disable-ok'), label: tr('Turn off'), onPressed: _done),
       ],
     );
   }

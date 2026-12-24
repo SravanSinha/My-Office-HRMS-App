@@ -140,3 +140,20 @@ flutter analyze: 0 errors, 0 warnings. flutter test: 176 passed (new: test/batch
 - Filter rows (FilterChipsRow) are now plain words with the active one underlined; counts like "All (12)" show the number in lighter text; the row fades at the right edge when it scrolls.
 - A second filter is now a small box with ▾ at the right end of the same row (FilterDropdown), opening a bottom list with a tick. Used for Leave history (year) and Team requests history (request type). It gets a dark border when set to other than the default.
 - flutter analyze: no errors or warnings. flutter test: 176 passed.
+
+## Languages and batch 61 (24 Dec)
+
+Languages
+- Translations now live in one file per language: `lib/core/l10n/hi.dart` (Hindi) and `lib/core/l10n/mr.dart` (Marathi). The key is the English text, sorted A to Z. `app_strings.dart` keeps only the language list and `tr()`.
+- To add a language: copy hi.dart to a new file, translate the values, add one line in `AppLanguage.all`.
+- Texts with numbers or names use placeholders: `tr('{0} days left', [n])`; the translation keeps `{0}` wherever it belongs.
+- 911 screen texts that were showing English are now wired, plus 568 new Hindi and Marathi translations (1,397 per language). Month and weekday names are translated too. Shared widgets (buttons, dialogs, sheets, snack messages, status chips, field labels) translate their own text.
+- `test/l10n_test.dart` fails if any text in the code is missing from a language file, or a translation loses a placeholder.
+- Still English: messages that come from the server, and some texts that are built from several pieces in code.
+
+Batch 61 (backend "Google OAuth")
+- Login: "Continue with Google" (Android and iPhone). Needs the Info.plist lines in IOS_GOOGLE_SIGNIN.md on iOS; Android needs nothing.
+- Code step: authenticator-app sign-ins say "Enter the code from your authenticator app", with "Send code by email instead" and "Use a recovery code" when allowed; shows a warning when the code email could not be sent.
+- Sign-in security: Authenticator app card (set up with QR or key, 6-digit code, 10 recovery codes with Copy / Download / "I saved them"; New recovery codes; Turn off), Google card (linked or not, Remove), and which rule applies (admin or employee). Logins made with Google sign-up are not asked for a password there.
+- New packages: google_sign_in, qr_flutter. Run `flutter pub get` and do a full rebuild.
+- flutter analyze: no errors or warnings. flutter test: 188 passed.

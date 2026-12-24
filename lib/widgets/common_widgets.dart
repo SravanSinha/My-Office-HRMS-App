@@ -33,22 +33,22 @@ class Fmt {
 
   static String two(int n) => n.toString().padLeft(2, '0');
 
-  static String humanize(String s) => Json.humanize(s);
+  static String humanize(String s) => tr(Json.humanize(s));
 
-  static String monthName(int m) => _months[(m - 1) % 12];
-  static String monthShort(int m) => _short[(m - 1) % 12];
-  static String weekdayShort(DateTime d) => _weekdays[d.weekday - 1];
-  static List<String> get weekdayLabels => _weekdays;
+  static String monthName(int m) => tr(_months[(m - 1) % 12]);
+  static String monthShort(int m) => tr(_short[(m - 1) % 12]);
+  static String weekdayShort(DateTime d) => tr(_weekdays[d.weekday - 1]);
+  static List<String> get weekdayLabels => [for (final w in _weekdays) tr(w)];
 
   /// 14 Nov 2026
   static String date(DateTime? d) =>
-      d == null ? '—' : '${d.day} ${_short[d.month - 1]} ${d.year}';
+      d == null ? '—' : '${d.day} ${monthShort(d.month)} ${d.year}';
 
   /// 14 Nov
-  static String dayMonth(DateTime? d) => d == null ? '—' : '${d.day} ${_short[d.month - 1]}';
+  static String dayMonth(DateTime? d) => d == null ? '—' : '${d.day} ${monthShort(d.month)}';
 
   /// November 2026
-  static String monthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
+  static String monthYear(DateTime d) => '${monthName(d.month)} ${d.year}';
 
   /// 4:06 PM
   static String time(DateTime? d) {
@@ -388,7 +388,7 @@ class GradientButton extends StatelessWidget {
                 Icon(icon, size: 19, color: fg),
               if (loading || icon != null || leading != null) const SizedBox(width: 8),
               Flexible(
-                child: FitText(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: fontSize)),
+                child: FitText(tr(label), overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg, fontSize: fontSize)),
               ),
               if (trailingIcon != null) ...[const SizedBox(width: 8), Icon(trailingIcon, size: 19, color: fg)],
             ],
@@ -439,7 +439,7 @@ class SoftButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) ...[Icon(icon, size: 18, color: danger ? p.danger : p.primary), const SizedBox(width: 8)],
-              Flexible(child: FitText(label, overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg))),
+              Flexible(child: FitText(tr(label), overflow: TextOverflow.ellipsis, style: context.tt.labelLarge!.copyWith(color: fg))),
             ],
           ),
         ),
@@ -579,8 +579,8 @@ class AppTextField extends StatelessWidget {
       textCapitalization: textCapitalization,
       style: context.tt.bodyLarge,
       decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
+        labelText: label == null ? null : tr(label!),
+        hintText: hint == null ? null : tr(hint!),
         counterText: '',
         prefixIcon: icon == null ? null : Icon(icon, size: 21),
         suffixIcon: suffix,
@@ -1086,7 +1086,7 @@ class InfoRow extends StatelessWidget {
           ],
           Expanded(
             flex: 4,
-            child: Text(label, style: context.tt.bodyMedium!.copyWith(color: p.textMuted)),
+            child: Text(tr(label), style: context.tt.bodyMedium!.copyWith(color: p.textMuted)),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -1519,6 +1519,7 @@ DateTime _lastSnackAt = DateTime.fromMillisecondsSinceEpoch(0);
 
 /// Floating notification. The same message is not shown twice within 2 seconds.
 void showAppSnack(BuildContext context, String message, {bool error = false}) {
+  message = tr(message);
   final now = DateTime.now();
   if (message == _lastSnack && now.difference(_lastSnackAt) < const Duration(seconds: 2)) return;
   _lastSnack = message;
@@ -1552,6 +1553,7 @@ void showAppSnack(BuildContext context, String message, {bool error = false}) {
 /// A snack bar with an Undo button. Completes with true when Undo was tapped,
 /// false when it timed out or was replaced. Do the real work only on false.
 Future<bool> showUndoSnack(BuildContext context, String message, {Duration duration = const Duration(seconds: 4)}) async {
+  message = tr(message);
   final p = context.pal;
   final messenger = appMessengerKey.currentState ?? ScaffoldMessenger.maybeOf(context);
   if (messenger == null) return false;
@@ -2010,7 +2012,7 @@ class AppHeader extends StatelessWidget {
     final lead = topLevel
         ? HeaderIconButton(onBrand: brand, tooltip: tr('Menu'), onTap: onMenu, child: const BurgerIcon(color: Colors.white))
         : (canPop
-            ? HeaderIconButton(onBrand: brand, icon: Icons.chevron_left_rounded, tooltip: 'Back', onTap: () => Navigator.of(context).maybePop())
+            ? HeaderIconButton(onBrand: brand, icon: Icons.chevron_left_rounded, tooltip: tr('Back'), onTap: () => Navigator.of(context).maybePop())
             : null);
     final row = Row(
       children: [
@@ -2236,8 +2238,8 @@ class _SheetFrame extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(title, style: context.tt.titleLarge),
-                        if (subtitle != null) Text(subtitle!, style: context.tt.bodySmall),
+                        Text(tr(title), style: context.tt.titleLarge),
+                        if (subtitle != null) Text(tr(subtitle!), style: context.tt.bodySmall),
                       ],
                     ),
                   ),
@@ -2313,10 +2315,10 @@ Future<bool> showConfirmDialog(
                     child: Icon(glyph, size: 27, color: tone),
                   ),
                   const SizedBox(height: 14),
-                  Text(title, textAlign: TextAlign.center, style: ctx.tt.titleMedium!.copyWith(fontWeight: FontWeight.w800)),
+                  Text(tr(title), textAlign: TextAlign.center, style: ctx.tt.titleMedium!.copyWith(fontWeight: FontWeight.w800)),
                   if (message.isNotEmpty) ...[
                     const SizedBox(height: 6),
-                    Text(message, textAlign: TextAlign.center, style: ctx.tt.bodySmall!.copyWith(color: p.textSecondary)),
+                    Text(tr(message), textAlign: TextAlign.center, style: ctx.tt.bodySmall!.copyWith(color: p.textSecondary)),
                   ],
                   const SizedBox(height: 18),
                   Row(

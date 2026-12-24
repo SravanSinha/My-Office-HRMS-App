@@ -29,7 +29,7 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My profile',
+      title: tr('My profile'),
       child: Column(
         children: [
           Padding(
@@ -72,8 +72,8 @@ class _AccountTabState extends State<_AccountTab> {
   Future<void> _edit(UserModel user) async {
     final msg = await showAppSheet<String>(
       context,
-      title: 'Change photo',
-      subtitle: 'For name, email or mobile use Request a correction',
+      title: tr('Change photo'),
+      subtitle: tr('For name, email or mobile use Request a correction'),
       builder: (_) => _EditProfileSheet(user: user),
     );
     if (msg != null && mounted) {
@@ -109,15 +109,15 @@ class _AccountTabState extends State<_AccountTab> {
                       runSpacing: 6,
                       children: [
                         StatusChip(status: 'ROLE', label: u.roleName, kind: StatusKind.accent),
-                        if (u.isOrgOwner) const StatusChip(status: 'OWNER', label: 'Organization owner', kind: StatusKind.success),
+                        if (u.isOrgOwner) StatusChip(status: 'OWNER', label: tr('Organization owner'), kind: StatusKind.success),
                       ],
                     ),
                     const SizedBox(height: 18),
-                    SoftButton(label: 'Change photo', icon: Icons.photo_camera_rounded, onPressed: () => _edit(u)),
+                    SoftButton(label: tr('Change photo'), icon: Icons.photo_camera_rounded, onPressed: () => _edit(u)),
                     if (u.hasEmployee) ...[
                       const SizedBox(height: 10),
                       SoftButton(
-                        label: 'My ID card',
+                        label: tr('My ID card'),
                         icon: Icons.badge_rounded,
                         onPressed: () => pushPage(context, const EmployeeIdCardPage()),
                       ),
@@ -134,16 +134,16 @@ class _AccountTabState extends State<_AccountTab> {
             GlassCard(
               child: Column(
                 children: [
-                  InfoRow(label: 'Username', value: u.username, icon: Icons.alternate_email_rounded),
-                  InfoRow(label: 'Email', value: u.email, icon: Icons.mail_outline_rounded),
-                  InfoRow(label: 'Mobile', value: u.mobile, icon: Icons.phone_outlined),
+                  InfoRow(label: tr('Username'), value: u.username, icon: Icons.alternate_email_rounded),
+                  InfoRow(label: tr('Email'), value: u.email, icon: Icons.mail_outline_rounded),
+                  InfoRow(label: tr('Mobile'), value: u.mobile, icon: Icons.phone_outlined),
                   InfoRow(
-                    label: 'Account',
+                    label: tr('Account'),
                     value: u.isActive ? 'Active' : 'Inactive',
                     icon: Icons.verified_user_rounded,
                     valueColor: u.isActive ? p.success : p.danger,
                   ),
-                  if (u.joinedAt != null) InfoRow(label: 'Member since', value: Fmt.date(u.joinedAt), icon: Icons.event_available_rounded),
+                  if (u.joinedAt != null) InfoRow(label: tr('Member since'), value: Fmt.date(u.joinedAt), icon: Icons.event_available_rounded),
                   if (u.hasEmployee)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
@@ -153,17 +153,17 @@ class _AccountTabState extends State<_AccountTab> {
               ),
             ),
             if (u.hasEmployee) ...[
-              const SectionHeader(title: 'Work'),
+              SectionHeader(title: tr('Work')),
               GlassCard(
                 child: Column(
                   children: [
-                    InfoRow(label: 'Employee code', value: u.employeeCode, icon: Icons.badge_outlined),
-                    InfoRow(label: 'Organization', value: u.organizationName, icon: Icons.apartment_rounded),
-                    InfoRow(label: 'Branch', value: u.branchName, icon: Icons.location_city_rounded),
-                    InfoRow(label: 'Department', value: u.departmentName, icon: Icons.groups_rounded),
-                    InfoRow(label: 'Designation', value: u.designationName, icon: Icons.work_outline_rounded),
-                    InfoRow(label: 'Reports to', value: u.reportsToName, icon: Icons.supervisor_account_rounded),
-                    if (u.accessRoleName != null) InfoRow(label: 'Access role', value: u.accessRoleName, icon: Icons.admin_panel_settings_outlined),
+                    InfoRow(label: tr('Employee code'), value: u.employeeCode, icon: Icons.badge_outlined),
+                    InfoRow(label: tr('Organization'), value: u.organizationName, icon: Icons.apartment_rounded),
+                    InfoRow(label: tr('Branch'), value: u.branchName, icon: Icons.location_city_rounded),
+                    InfoRow(label: tr('Department'), value: u.departmentName, icon: Icons.groups_rounded),
+                    InfoRow(label: tr('Designation'), value: u.designationName, icon: Icons.work_outline_rounded),
+                    InfoRow(label: tr('Reports to'), value: u.reportsToName, icon: Icons.supervisor_account_rounded),
+                    if (u.accessRoleName != null) InfoRow(label: tr('Access role'), value: u.accessRoleName, icon: Icons.admin_panel_settings_outlined),
                   ],
                 ),
               ),
@@ -235,8 +235,8 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  SoftButton(label: 'Gallery', icon: Icons.photo_library_rounded, expanded: false, height: 40, onPressed: () => _pick(ImageSource.gallery)),
-                  SoftButton(label: 'Camera', icon: Icons.camera_alt_rounded, expanded: false, height: 40, onPressed: () => _pick(ImageSource.camera)),
+                  SoftButton(label: tr('Gallery'), icon: Icons.photo_library_rounded, expanded: false, height: 40, onPressed: () => _pick(ImageSource.gallery)),
+                  SoftButton(label: tr('Camera'), icon: Icons.camera_alt_rounded, expanded: false, height: 40, onPressed: () => _pick(ImageSource.camera)),
                 ],
               ),
             ),
@@ -245,7 +245,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
         if (_photo != null)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text('New photo selected', style: context.tt.bodySmall!.copyWith(color: context.pal.success)),
+            child: Text(tr('New photo selected'), style: context.tt.bodySmall!.copyWith(color: context.pal.success)),
           ),
         if (_result != null) ...[
           const SizedBox(height: 14),
@@ -255,7 +255,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
           ApiBanner(message: _localError!),
         ],
         const SizedBox(height: 18),
-        GradientButton(label: 'Save changes', loading: _busy, onPressed: _save),
+        GradientButton(label: tr('Save changes'), loading: _busy, onPressed: _save),
       ],
     );
   }
@@ -320,8 +320,8 @@ class _EmployeeTab extends StatelessWidget {
                                 StatusChip(status: e.employmentType!, label: Fmt.humanize(e.employmentType!), kind: StatusKind.accent, dense: true),
                               if (e.employmentEndDate != null)
                                 StatusChip(status: 'ENDS', label: '${tr('Ends')} ${Fmt.date(e.employmentEndDate)}', kind: StatusKind.warning, dense: true),
-                              if (e.onProbation) StatusChip(status: 'PROBATION', label: 'On probation', kind: StatusKind.warning, dense: true),
-                              if (e.isConfirmed) StatusChip(status: 'CONFIRMED', label: 'Confirmed', kind: StatusKind.success, dense: true),
+                              if (e.onProbation) StatusChip(status: 'PROBATION', label: tr('On probation'), kind: StatusKind.warning, dense: true),
+                              if (e.isConfirmed) StatusChip(status: 'CONFIRMED', label: tr('Confirmed'), kind: StatusKind.success, dense: true),
                               if (e.organizationName.isNotEmpty)
                                 StatusChip(status: 'ORG', label: e.organizationName, kind: StatusKind.info, dense: true),
                             ],
@@ -334,55 +334,55 @@ class _EmployeeTab extends StatelessWidget {
               ),
             ),
             section('Employment', [
-              InfoRow(label: 'Designation', value: e.designationRefName ?? e.designation, icon: Icons.work_outline_rounded),
-              InfoRow(label: 'Department', value: e.departmentRefName ?? e.department, icon: Icons.account_tree_outlined),
-              InfoRow(label: 'Branch', value: e.branchName, icon: Icons.location_city_rounded),
+              InfoRow(label: tr('Designation'), value: e.designationRefName ?? e.designation, icon: Icons.work_outline_rounded),
+              InfoRow(label: tr('Department'), value: e.departmentRefName ?? e.department, icon: Icons.account_tree_outlined),
+              InfoRow(label: tr('Branch'), value: e.branchName, icon: Icons.location_city_rounded),
               InfoRow(
-                label: 'Reports to',
+                label: tr('Reports to'),
                 value: e.reportsToName == null ? null : '${e.reportsToName}${e.reportsToCode == null ? '' : ' (${e.reportsToCode})'}',
                 icon: Icons.supervisor_account_rounded,
               ),
-              InfoRow(label: 'Joining date', value: e.joiningDate == null ? null : Fmt.date(e.joiningDate), icon: Icons.event_available_rounded),
+              InfoRow(label: tr('Joining date'), value: e.joiningDate == null ? null : Fmt.date(e.joiningDate), icon: Icons.event_available_rounded),
               if (e.onProbation && e.probationEndDate != null)
-                InfoRow(label: 'Probation ends on', value: Fmt.date(e.probationEndDate), icon: Icons.hourglass_bottom_rounded),
+                InfoRow(label: tr('Probation ends on'), value: Fmt.date(e.probationEndDate), icon: Icons.hourglass_bottom_rounded),
               if (e.resignationDate != null)
-                InfoRow(label: 'Resignation date', value: Fmt.date(e.resignationDate), icon: Icons.event_busy_rounded),
-              InfoRow(label: 'Work state', value: e.workStateName, icon: Icons.map_outlined),
-              InfoRow(label: 'Access role', value: e.accessRoleName, icon: Icons.admin_panel_settings_outlined),
+                InfoRow(label: tr('Resignation date'), value: Fmt.date(e.resignationDate), icon: Icons.event_busy_rounded),
+              InfoRow(label: tr('Work state'), value: e.workStateName, icon: Icons.map_outlined),
+              InfoRow(label: tr('Access role'), value: e.accessRoleName, icon: Icons.admin_panel_settings_outlined),
               InfoRow(
-                label: 'Attendance',
+                label: tr('Attendance'),
                 value: e.attendanceLocationExempt ? 'Remote - punch from anywhere' : 'At office location',
                 icon: Icons.location_on_outlined,
               ),
             ]),
             section('Personal', [
-              InfoRow(label: 'Date of birth', value: e.dateOfBirth == null ? null : Fmt.date(e.dateOfBirth), icon: Icons.cake_outlined),
-              InfoRow(label: 'Gender', value: e.gender == null ? null : Fmt.humanize(e.gender!), icon: Icons.person_outline_rounded),
-              InfoRow(label: 'Mobile', value: e.mobile, icon: Icons.phone_outlined),
-              InfoRow(label: 'Alternate mobile', value: e.alternateMobile, icon: Icons.phone_forwarded_outlined),
-              InfoRow(label: 'Personal email', value: e.personalEmail, icon: Icons.mail_outline_rounded),
+              InfoRow(label: tr('Date of birth'), value: e.dateOfBirth == null ? null : Fmt.date(e.dateOfBirth), icon: Icons.cake_outlined),
+              InfoRow(label: tr('Gender'), value: e.gender == null ? null : Fmt.humanize(e.gender!), icon: Icons.person_outline_rounded),
+              InfoRow(label: tr('Mobile'), value: e.mobile, icon: Icons.phone_outlined),
+              InfoRow(label: tr('Alternate mobile'), value: e.alternateMobile, icon: Icons.phone_forwarded_outlined),
+              InfoRow(label: tr('Personal email'), value: e.personalEmail, icon: Icons.mail_outline_rounded),
             ]),
             section('Address', [
-              InfoRow(label: 'Address', value: e.address, icon: Icons.home_outlined),
-              if (e.structuredAddress != null) InfoRow(label: 'Area', value: e.structuredAddress, icon: Icons.location_city_rounded),
+              InfoRow(label: tr('Address'), value: e.address, icon: Icons.home_outlined),
+              if (e.structuredAddress != null) InfoRow(label: tr('Area'), value: e.structuredAddress, icon: Icons.location_city_rounded),
             ]),
             section('Emergency contact', [
-              InfoRow(label: 'Name', value: e.emergencyName, icon: Icons.person_pin_circle_outlined),
-              InfoRow(label: 'Number', value: e.emergencyNumber, icon: Icons.phone_in_talk_rounded),
-              InfoRow(label: 'Relation', value: e.emergencyRelation, icon: Icons.family_restroom_rounded),
+              InfoRow(label: tr('Name'), value: e.emergencyName, icon: Icons.person_pin_circle_outlined),
+              InfoRow(label: tr('Number'), value: e.emergencyNumber, icon: Icons.phone_in_talk_rounded),
+              InfoRow(label: tr('Relation'), value: e.emergencyRelation, icon: Icons.family_restroom_rounded),
             ]),
             section('Statutory & bank', [
               _MaskedRow(label: 'PAN', value: e.panNumber, icon: Icons.badge_outlined),
               _MaskedRow(label: 'PF UAN', value: e.pfUan, icon: Icons.numbers_rounded),
-              InfoRow(label: 'ESI IP number', value: e.esiIpNumber, icon: Icons.health_and_safety_outlined),
-              InfoRow(label: 'Tax regime', value: e.taxRegime, icon: Icons.receipt_outlined),
+              InfoRow(label: tr('ESI IP number'), value: e.esiIpNumber, icon: Icons.health_and_safety_outlined),
+              InfoRow(label: tr('Tax regime'), value: e.taxRegime, icon: Icons.receipt_outlined),
               if (e.vpfPercentage > 0)
-                InfoRow(label: 'Voluntary PF', value: '${e.vpfPercentage.toStringAsFixed(e.vpfPercentage % 1 == 0 ? 0 : 2)}%', icon: Icons.savings_outlined),
+                InfoRow(label: tr('Voluntary PF'), value: '${e.vpfPercentage.toStringAsFixed(e.vpfPercentage % 1 == 0 ? 0 : 2)}%', icon: Icons.savings_outlined),
               Divider(color: p.glassBorder),
-              InfoRow(label: 'Bank', value: e.bankName, icon: Icons.account_balance_rounded),
-              InfoRow(label: 'Branch', value: e.bankBranch, icon: Icons.store_mall_directory_outlined),
+              InfoRow(label: tr('Bank'), value: e.bankName, icon: Icons.account_balance_rounded),
+              InfoRow(label: tr('Branch'), value: e.bankBranch, icon: Icons.store_mall_directory_outlined),
               InfoRow(label: 'IFSC', value: e.bankIfsc, icon: Icons.pin_outlined),
-              _MaskedRow(label: 'Account number', value: e.bankAccountNumber, icon: Icons.credit_card_rounded),
+              _MaskedRow(label: tr('Account number'), value: e.bankAccountNumber, icon: Icons.credit_card_rounded),
               _MaskedRow(label: 'UPI ID', value: e.upiId, icon: Icons.qr_code_rounded, upi: true),
             ]),
             if (docs.isNotEmpty)
@@ -533,7 +533,7 @@ class _ProfileLinksCardState extends State<ProfileLinksCard> {
             key: const ValueKey('link-documents'),
             icon: Icons.folder_copy_rounded,
             color: p.info,
-            title: 'My documents',
+            title: tr('My documents'),
             subtitle: _toAck > 0 ? '$_toAck ${tr('to acknowledge')}' : tr('Letters, policies, certificates'),
             badge: _toAck > 0 ? '$_toAck' : null,
             onTap: () => _go(const MyDocumentsPage()),
@@ -541,7 +541,7 @@ class _ProfileLinksCardState extends State<ProfileLinksCard> {
           LinkRow(
             icon: Icons.timeline_rounded,
             color: p.violet,
-            title: 'My history',
+            title: tr('My history'),
             subtitle: tr('Joining, promotions, transfers'),
             onTap: () => _go(const MyHistoryPage()),
           ),
@@ -549,14 +549,14 @@ class _ProfileLinksCardState extends State<ProfileLinksCard> {
             key: const ValueKey('link-correction'),
             icon: Icons.edit_note_rounded,
             color: p.accent,
-            title: 'Request a correction',
+            title: tr('Request a correction'),
             subtitle: tr('Name, contact, bank and more'),
             onTap: () => _go(const CorrectionRequestPage()),
           ),
           LinkRow(
             icon: Icons.fact_check_rounded,
             color: p.success,
-            title: 'My requests',
+            title: tr('My requests'),
             subtitle: _pending > 0 ? '$_pending ${tr('pending')}' : tr('Corrections sent to HR'),
             onTap: () => _go(const MyCorrectionsPage()),
           ),

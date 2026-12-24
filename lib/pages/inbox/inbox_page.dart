@@ -9,6 +9,7 @@ import '../team/team_approvals_page.dart';
 import '../../widgets/fit_text.dart';
 import '../announcements/announcements_page.dart';
 import 'notifications_page.dart';
+import '../../core/l10n/app_strings.dart';
 
 /// Inbox tab: Notifications and Announcements for everyone, plus an
 /// Approvals segment for reporting managers (people with reportees).

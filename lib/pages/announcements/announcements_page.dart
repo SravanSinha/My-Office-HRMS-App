@@ -37,14 +37,14 @@ Future<void> showAnnouncementSheet(BuildContext context, Announcement a) {
           runSpacing: 6,
           children: [
             PriorityChip(priority: a.priority),
-            if (a.isPinned) const StatusChip(status: 'PINNED', label: 'Pinned', kind: StatusKind.accent),
+            if (a.isPinned) StatusChip(status: 'PINNED', label: tr('Pinned'), kind: StatusKind.accent),
           ],
         ),
         const SizedBox(height: 14),
         Text(a.description, style: ctx.tt.bodyLarge),
         if (a.attachments.isNotEmpty) ...[
           const SizedBox(height: 16),
-          Text('Attachments', style: ctx.tt.titleSmall),
+          Text(tr('Attachments'), style: ctx.tt.titleSmall),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -62,7 +62,7 @@ Future<void> showAnnouncementSheet(BuildContext context, Announcement a) {
           ].join(' · '),
           style: ctx.tt.bodySmall,
         ),
-        if (a.expiresAt != null) Text('Expires ${Fmt.dateTime(a.expiresAt!.toLocal())}', style: ctx.tt.bodySmall),
+        if (a.expiresAt != null) Text(tr('Expires {0}', [Fmt.dateTime(a.expiresAt!.toLocal())]), style: ctx.tt.bodySmall),
       ],
     ),
   );
@@ -111,11 +111,11 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
           FilterChipsRow<String>(
             selected: _filter,
             onSelected: (v) => setState(() => _filter = v),
-            options: const [
-              PickerOption(value: 'ALL', label: 'All'),
-              PickerOption(value: 'URGENT', label: 'Urgent'),
-              PickerOption(value: 'HIGH', label: 'High'),
-              PickerOption(value: 'NORMAL', label: 'Normal'),
+            options: [
+              PickerOption(value: 'ALL', label: tr('All')),
+              PickerOption(value: 'URGENT', label: tr('Urgent')),
+              PickerOption(value: 'HIGH', label: tr('High')),
+              PickerOption(value: 'NORMAL', label: tr('Normal')),
             ],
           ),
           const SizedBox(height: 8),
@@ -133,7 +133,7 @@ class _AnnouncementsPageState extends State<AnnouncementsPage> {
                     children: [
                       EmptyState(
                         icon: Icons.campaign_rounded,
-                        title: 'No announcements',
+                        title: tr('No announcements'),
                         message: _filter == 'ALL' ? 'You are all caught up.' : 'Nothing with this priority right now.',
                       ),
                     ],
@@ -205,7 +205,7 @@ class _AnnouncementCard extends StatelessWidget {
                 ],
                 if (a.expiresAt != null)
                   Flexible(
-                    child: Text('Expires ${Fmt.date(a.expiresAt!.toLocal())}', style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    child: Text(tr('Expires {0}', [Fmt.date(a.expiresAt!.toLocal())]), style: context.tt.bodySmall, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
               ],
             ),

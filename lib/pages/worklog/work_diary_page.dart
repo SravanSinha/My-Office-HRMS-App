@@ -45,18 +45,18 @@ Future<bool> runWorkAction(BuildContext context, WorkEntry e, String action) asy
   if (action == 'delete') {
     final ok = await showConfirmDialog(
       context,
-      title: 'Delete this entry?',
-      message: '"${e.title}" and its files will be removed.',
-      confirmLabel: 'Delete',
+      title: tr('Delete this entry?'),
+      message: tr('"{0}" and its files will be removed.', [e.title]),
+      confirmLabel: tr('Delete'),
       destructive: true,
     );
     if (!ok || !context.mounted) return false;
   } else if (action == 'withdraw') {
     final ok = await showConfirmDialog(
       context,
-      title: 'Withdraw this entry?',
-      message: 'It goes back to draft so you can change it, then submit it again.',
-      confirmLabel: 'Withdraw',
+      title: tr('Withdraw this entry?'),
+      message: tr('It goes back to draft so you can change it, then submit it again.'),
+      confirmLabel: tr('Withdraw'),
     );
     if (!ok || !context.mounted) return false;
   }
@@ -151,11 +151,11 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
     final n = entries.length;
     final ok = await showConfirmDialog(
       context,
-      title: 'Submit ${Fmt.date(_selected)}?',
+      title: tr('Submit {0}?', [Fmt.date(_selected)]),
       message: n == 1
           ? 'Your entry for this day will be sent for verification.'
           : 'All $n draft and returned entries for this day will be sent for verification. If one is incomplete, none are sent.',
-      confirmLabel: 'Submit day',
+      confirmLabel: tr('Submit day'),
     );
     if (!ok || !mounted) return;
     setState(() => _busy = true);
@@ -178,7 +178,7 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
     });
     await showAppSheet<void>(
       context,
-      title: 'Could not submit the day',
+      title: tr('Could not submit the day'),
       subtitle: r.message,
       builder: (ctx) => Column(
         mainAxisSize: MainAxisSize.min,
@@ -264,7 +264,7 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
     final (from, to) = _period;
     final filtering = _filter.count > 0;
     return PageScaffold(
-      title: 'Work diary',
+      title: tr('Work diary'),
       actions: [
         FilterAction(count: _filter.count, onTap: _openFilter),
       ],
@@ -406,7 +406,7 @@ class _WorkDiaryPageState extends State<WorkDiaryPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'Off day: a weekly off, holiday or absent day. Your approver sees this tag.',
+                      tr('Off day: a weekly off, holiday or absent day. Your approver sees this tag.'),
                       style: context.tt.bodySmall?.copyWith(color: p.textMuted),
                     ),
                   ),
@@ -491,7 +491,7 @@ class _FilteredList extends StatelessWidget {
     if (entries.isEmpty) {
       return Column(
         children: [
-          const EmptyState(icon: Icons.filter_alt_off_outlined, title: 'Nothing matches', message: 'Try another status or period.'),
+          EmptyState(icon: Icons.filter_alt_off_outlined, title: tr('Nothing matches'), message: tr('Try another status or period.')),
           SoftButton(label: tr('Clear filters'), icon: Icons.close_rounded, expanded: false, height: 40, onPressed: onClear),
         ],
       );
@@ -751,7 +751,7 @@ class _NotebookPage extends StatelessWidget {
                   if (future)
                     Padding(
                       padding: const EdgeInsets.only(left: 68),
-                      child: Text('This day has not come yet.', strutStyle: _strut(14), style: _serif.copyWith(fontSize: 14, fontStyle: FontStyle.italic, color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      child: Text(tr('This day has not come yet.'), strutStyle: _strut(14), style: _serif.copyWith(fontSize: 14, fontStyle: FontStyle.italic, color: p.textMuted), maxLines: 1, overflow: TextOverflow.ellipsis),
                     )
                   else
                     GestureDetector(
@@ -932,7 +932,7 @@ class _NotebookEntry extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(left: 68),
                   child: Text(
-                    'Returned: ${e.reviewComment}',
+                    tr('Returned: {0}', [e.reviewComment]),
                     strutStyle: _strut(12),
                     style: _serif.copyWith(fontSize: 12, fontStyle: FontStyle.italic, color: p.danger),
                     maxLines: 2,
@@ -1048,7 +1048,7 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
         if (!didPop) Navigator.of(context).pop(_changed);
       },
       child: PageScaffold(
-        title: 'Work entry',
+        title: tr('Work entry'),
         child: ApiLoader<WorkEntryDetail>(
           reloadKey: _epoch,
           loader: () => WorklogService.instance.detail(widget.entryId),
@@ -1086,22 +1086,22 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
                       ),
                       const SizedBox(height: 8),
                       Divider(color: p.glassBorder, height: 1),
-                      InfoRow(label: 'Category', value: e.category?.name ?? '—', icon: Icons.category_rounded),
-                      InfoRow(label: 'Project', value: project, icon: Icons.folder_copy_rounded),
-                      if (e.taskTitle.isNotEmpty) InfoRow(label: 'Task', value: e.taskTitle, icon: Icons.task_alt_rounded),
-                      if (e.offDay) const InfoRow(label: 'Day type', value: 'Off day (weekly off, holiday or absent)', icon: Icons.weekend_rounded),
-                      if (e.submittedAt != null) InfoRow(label: 'Submitted', value: Fmt.dateTime(e.submittedAt), icon: Icons.send_rounded),
+                      InfoRow(label: tr('Category'), value: e.category?.name ?? '—', icon: Icons.category_rounded),
+                      InfoRow(label: tr('Project'), value: project, icon: Icons.folder_copy_rounded),
+                      if (e.taskTitle.isNotEmpty) InfoRow(label: tr('Task'), value: e.taskTitle, icon: Icons.task_alt_rounded),
+                      if (e.offDay) InfoRow(label: tr('Day type'), value: 'Off day (weekly off, holiday or absent)', icon: Icons.weekend_rounded),
+                      if (e.submittedAt != null) InfoRow(label: tr('Submitted'), value: Fmt.dateTime(e.submittedAt), icon: Icons.send_rounded),
                       if (e.isApproved && e.reviewedByName != null)
-                        InfoRow(label: 'Verified by', value: e.reviewedByName, icon: Icons.verified_rounded, valueColor: p.success),
+                        InfoRow(label: tr('Verified by'), value: e.reviewedByName, icon: Icons.verified_rounded, valueColor: p.success),
                     ],
                   ),
                 ),
                 if (e.description.isNotEmpty) ...[
-                  const SectionHeader(title: 'Description'),
+                  SectionHeader(title: tr('Description')),
                   GlassCard(child: Text(e.description, style: context.tt.bodyLarge)),
                 ],
                 if (e.hasLocation) ...[
-                  const SectionHeader(title: 'Location'),
+                  SectionHeader(title: tr('Location')),
                   GlassCard(
                     onTap: () => _openMap(e),
                     child: Row(
@@ -1123,7 +1123,7 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
                   ),
                 ],
                 if (e.files.isNotEmpty) ...[
-                  const SectionHeader(title: 'Files'),
+                  SectionHeader(title: tr('Files')),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
@@ -1132,7 +1132,7 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
                 ],
                 ApprovalStepper(record: e.raw, padding: const EdgeInsets.only(top: 14)),
                 if (e.history.isNotEmpty) ...[
-                  const SectionHeader(title: 'History'),
+                  SectionHeader(title: tr('History')),
                   GlassCard(
                     child: Column(
                       children: [
@@ -1144,13 +1144,13 @@ class _WorkEntryDetailPageState extends State<WorkEntryDetailPage> {
                 ],
                 if (a.canEdit || a.canSubmit || a.canWithdraw || a.canDelete) ...[
                   const SizedBox(height: 18),
-                  if (a.canSubmit) GradientButton(label: 'Submit for verification', icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : () => _act(e, 'submit')),
+                  if (a.canSubmit) GradientButton(label: tr('Submit for verification'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : () => _act(e, 'submit')),
                   if (a.canSubmit) const SizedBox(height: 10),
-                  if (a.canEdit) SoftButton(label: 'Edit', icon: Icons.edit_rounded, onPressed: _busy ? null : () => _edit(e)),
+                  if (a.canEdit) SoftButton(label: tr('Edit'), icon: Icons.edit_rounded, onPressed: _busy ? null : () => _edit(e)),
                   if (a.canEdit) const SizedBox(height: 10),
-                  if (a.canWithdraw) SoftButton(label: 'Withdraw to draft', icon: Icons.undo_rounded, onPressed: _busy ? null : () => _act(e, 'withdraw')),
+                  if (a.canWithdraw) SoftButton(label: tr('Withdraw to draft'), icon: Icons.undo_rounded, onPressed: _busy ? null : () => _act(e, 'withdraw')),
                   if (a.canWithdraw) const SizedBox(height: 10),
-                  if (a.canDelete) SoftButton(label: 'Delete', icon: Icons.delete_outline_rounded, danger: true, onPressed: _busy ? null : () => _act(e, 'delete')),
+                  if (a.canDelete) SoftButton(label: tr('Delete'), icon: Icons.delete_outline_rounded, danger: true, onPressed: _busy ? null : () => _act(e, 'delete')),
                 ],
               ],
             );

@@ -22,11 +22,11 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'My shifts',
+      title: tr('My shifts'),
       actions: [
         AppIconButton(
           icon: Icons.swap_horiz_rounded,
-          tooltip: 'Shift swaps',
+          tooltip: tr('Shift swaps'),
           onTap: () => pushPage(context, const ShiftSwapsPage()),
         ),
       ],
@@ -69,7 +69,7 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
     if (swaps.isEmpty) return const [];
     final p = context.pal;
     return [
-      const SectionHeader(title: 'Upcoming swaps'),
+      SectionHeader(title: tr('Upcoming swaps')),
       for (final s in swaps)
         Padding(
           padding: const EdgeInsets.only(bottom: 10),
@@ -94,13 +94,13 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
                         style: context.tt.titleSmall,
                       ),
                       Text(
-                        'Swapped with ${s.withEmployee.name}: ${s.shift.name} (${s.shift.timeRange})',
+                        tr('Swapped with {0}: {1} ({2})', [s.withEmployee.name, s.shift.name, s.shift.timeRange]),
                         style: context.tt.bodySmall,
                       ),
                     ],
                   ),
                 ),
-                const StatusChip(status: 'APPROVED', label: 'Approved', kind: StatusKind.success, dense: true),
+                StatusChip(status: 'APPROVED', label: tr('Approved'), kind: StatusKind.success, dense: true),
               ],
             ),
           ),
@@ -110,7 +110,7 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
 
   Widget _swapEntry(BuildContext context) {
     return SoftButton(
-      label: 'Swap a shift with a colleague',
+      label: tr('Swap a shift with a colleague'),
       icon: Icons.swap_horiz_rounded,
       onPressed: () => pushPage(context, const ShiftSwapsPage()),
     );
@@ -122,11 +122,11 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
     final c = data.current;
     if (c == null) {
       return FadeSlideIn(
-        child: const GlassCard(
+        child: GlassCard(
           child: EmptyState(
             icon: Icons.schedule_rounded,
-            title: 'No active shift',
-            message: 'You do not have a shift assigned for today. Contact HR if this looks wrong.',
+            title: tr('No active shift'),
+            message: tr('You do not have a shift assigned for today. Contact HR if this looks wrong.'),
           ),
         ),
       );
@@ -167,20 +167,20 @@ class _MyShiftsPageState extends State<MyShiftsPage> {
               spacing: 8,
               runSpacing: 6,
               children: [
-                const StatusChip(status: 'ACTIVE', label: 'Current', kind: StatusKind.success),
-                if (c.crossesMidnight) const StatusChip(status: 'OVERNIGHT', label: 'Overnight', kind: StatusKind.accent),
+                StatusChip(status: 'ACTIVE', label: tr('Current'), kind: StatusKind.success),
+                if (c.crossesMidnight) StatusChip(status: 'OVERNIGHT', label: tr('Overnight'), kind: StatusKind.accent),
                 if (length != null) StatusChip(status: 'LENGTH', label: Fmt.minutes(length.inMinutes), kind: StatusKind.info),
               ],
             ),
             if (c.crossesMidnight) ...[
               const SizedBox(height: 10),
-              Text('This shift ends the next day. You check out after midnight.', style: context.tt.bodySmall),
+              Text(tr('This shift ends the next day. You check out after midnight.'), style: context.tt.bodySmall),
             ],
             const SizedBox(height: 14),
             Divider(color: p.glassBorder, height: 1),
-            InfoRow(label: 'Effective from', value: Fmt.date(c.effectiveFrom), icon: Icons.play_circle_outline_rounded),
+            InfoRow(label: tr('Effective from'), value: Fmt.date(c.effectiveFrom), icon: Icons.play_circle_outline_rounded),
             InfoRow(
-              label: 'Until',
+              label: tr('Until'),
               value: c.effectiveTo == null ? 'No end date' : Fmt.date(c.effectiveTo),
               icon: Icons.flag_rounded,
             ),
@@ -267,7 +267,7 @@ class _ShiftCard extends StatelessWidget {
               Text(a.timeRange, style: context.tt.titleSmall),
               if (a.crossesMidnight) ...[
                 const SizedBox(width: 8),
-                const StatusChip(status: 'OVERNIGHT', label: 'Overnight', kind: StatusKind.accent, dense: true),
+                StatusChip(status: 'OVERNIGHT', label: tr('Overnight'), kind: StatusKind.accent, dense: true),
               ],
             ],
           ),
@@ -281,7 +281,7 @@ class _ShiftCard extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Late grace ${a.lateGraceMinutes} min · Early departure grace ${a.earlyDepartureGraceMinutes} min',
+            tr('Late grace {0} min · Early departure grace {1} min', [a.lateGraceMinutes, a.earlyDepartureGraceMinutes]),
             style: context.tt.bodySmall,
           ),
         ],

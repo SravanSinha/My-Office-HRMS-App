@@ -38,24 +38,24 @@ class _HistoryTabState extends State<HistoryTab> {
   FilterValue _filter = const FilterValue();
   int _epoch = 0;
 
-  static const _statusGroup = FilterGroup(
+  static final _statusGroup = FilterGroup(
     key: 'status',
-    title: 'Status',
+    title: tr('Status'),
     options: [
-      PickerOption(value: 'PRESENT', label: 'Present'),
-      PickerOption(value: 'HALF_DAY', label: 'Half day'),
-      PickerOption(value: 'ABSENT', label: 'Absent'),
-      PickerOption(value: 'ON_LEAVE', label: 'Leave'),
-      PickerOption(value: 'INCOMPLETE', label: 'Incomplete'),
-      PickerOption(value: 'PENDING_REVIEW', label: 'Pending review'),
-      PickerOption(value: 'HOLIDAY', label: 'Holiday'),
-      PickerOption(value: 'WEEKLY_OFF', label: 'Week off'),
+      PickerOption(value: 'PRESENT', label: tr('Present')),
+      PickerOption(value: 'HALF_DAY', label: tr('Half day')),
+      PickerOption(value: 'ABSENT', label: tr('Absent')),
+      PickerOption(value: 'ON_LEAVE', label: tr('Leave')),
+      PickerOption(value: 'INCOMPLETE', label: tr('Incomplete')),
+      PickerOption(value: 'PENDING_REVIEW', label: tr('Pending review')),
+      PickerOption(value: 'HOLIDAY', label: tr('Holiday')),
+      PickerOption(value: 'WEEKLY_OFF', label: tr('Week off')),
     ],
   );
 
   Future<void> _openFilter() async {
     final v = await showFilterSheet(context,
-        groups: const [_statusGroup], initial: _filter);
+        groups: [_statusGroup], initial: _filter);
     if (v == null || !mounted) return;
     setState(() {
       _filter = v;
@@ -681,7 +681,7 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Attendance details',
+      title: tr('Attendance details'),
       child: ApiLoader<AttendanceRecord>(
         reloadKey: _epoch,
         loader: () => AttendanceService.instance.detail(widget.attendanceId),
@@ -722,36 +722,36 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                     ],
                     const SizedBox(height: 8),
                     InfoRow(
-                        label: 'Check in',
+                        label: tr('Check in'),
                         value: Fmt.time(rec.checkIn),
                         icon: Icons.login_rounded),
                     InfoRow(
-                        label: 'Check out',
+                        label: tr('Check out'),
                         value: Fmt.time(rec.checkOut),
                         icon: Icons.logout_rounded),
                     InfoRow(
-                        label: 'Net work',
+                        label: tr('Net work'),
                         value: Fmt.minutes(rec.netWorkMinutes),
                         icon: Icons.timer_rounded),
                     if (rec.breakMinutesDeducted > 0)
                       InfoRow(
-                          label: 'Break deducted',
+                          label: tr('Break deducted'),
                           value: Fmt.minutes(rec.breakMinutesDeducted),
                           icon: Icons.free_breakfast_rounded),
                     if (rec.overtimeMinutes > 0)
                       InfoRow(
-                          label: 'Overtime',
+                          label: tr('Overtime'),
                           value: Fmt.minutes(rec.overtimeMinutes),
                           icon: Icons.more_time_rounded),
                     if (rec.lateMinutes > 0)
                       InfoRow(
-                          label: 'Late by',
+                          label: tr('Late by'),
                           value: Fmt.minutes(rec.lateMinutes),
                           icon: Icons.schedule_rounded,
                           valueColor: p.warning),
                     if (rec.earlyDepartureMinutes > 0)
                       InfoRow(
-                          label: 'Left early by',
+                          label: tr('Left early by'),
                           value: Fmt.minutes(rec.earlyDepartureMinutes),
                           icon: Icons.exit_to_app_rounded,
                           valueColor: p.warning),
@@ -759,12 +759,12 @@ class _AttendanceDetailPageState extends State<AttendanceDetailPage> {
                 ),
               ),
               if (rec.punches.isNotEmpty) ...[
-                const SectionHeader(title: 'Punches'),
+                SectionHeader(title: tr('Punches')),
                 for (final pu in rec.punches) PunchTile(punch: pu),
               ],
               const SizedBox(height: 16),
               SoftButton(
-                  label: 'Request correction',
+                  label: tr('Request correction'),
                   icon: Icons.edit_calendar_rounded,
                   onPressed: () => _correct(rec)),
             ],

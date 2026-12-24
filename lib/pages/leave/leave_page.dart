@@ -58,8 +58,8 @@ class _LeavePageState extends State<LeavePage> {
   Future<void> _apply() async {
     final msg = await showAppSheet<String>(
       context,
-      title: 'Apply for leave',
-      subtitle: 'Pending days are reserved until it is reviewed',
+      title: tr('Apply for leave'),
+      subtitle: tr('Pending days are reserved until it is reviewed'),
       builder: (_) => const _ApplySheet(),
     );
     if (msg != null && mounted) {
@@ -93,10 +93,10 @@ class _LeavePageState extends State<LeavePage> {
     final compOffTab = _compOffOn && _tab == 2;
     return PageScaffold(
       isTab: true,
-      title: 'Leave',
+      title: tr('Leave'),
       floatingActionButton: compOffTab
-          ? GradientFab(label: 'Request', icon: Icons.more_time_rounded, onPressed: _requestCompOff)
-          : GradientFab(label: 'Apply', icon: Icons.add_rounded, onPressed: _apply),
+          ? GradientFab(label: tr('Request'), icon: Icons.more_time_rounded, onPressed: _requestCompOff)
+          : GradientFab(label: tr('Apply'), icon: Icons.add_rounded, onPressed: _apply),
       child: Column(
         children: [
           Padding(
@@ -164,8 +164,8 @@ class _BalancesTabState extends State<_BalancesTab> {
                       height: 360,
                       child: EmptyState(
                         icon: Icons.beach_access_rounded,
-                        title: 'No balances for $_year',
-                        message: 'Your admin sets up yearly leave balances.',
+                        title: tr('No balances for {0}', [_year]),
+                        message: tr('Your admin sets up yearly leave balances.'),
                       ),
                     ),
                   ],
@@ -191,9 +191,9 @@ class _BalancesTabState extends State<_BalancesTab> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('Total available', style: context.tt.bodyMedium),
+                                Text(tr('Total available'), style: context.tt.bodyMedium),
                                 const SizedBox(height: 4),
-                                Text('${Fmt.days(totalAvail)} days', style: context.tt.displaySmall),
+                                Text(tr('{0} days', [Fmt.days(totalAvail)]), style: context.tt.displaySmall),
                               ],
                             ),
                           ),
@@ -243,7 +243,7 @@ class _BalanceCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(b.leaveTypeName, style: context.tt.titleMedium)),
-              Text('${Fmt.days(b.available)} left', style: context.tt.titleSmall!.copyWith(color: p.success)),
+              Text(tr('{0} left', [Fmt.days(b.available)]), style: context.tt.titleSmall!.copyWith(color: p.success)),
             ],
           ),
           const SizedBox(height: 12),
@@ -281,23 +281,23 @@ class _ApplicationsTabState extends State<_ApplicationsTab> {
   int? _year;
   int _epoch = 0;
 
-  static const _filters = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'PENDING', label: 'Pending'),
-    PickerOption(value: 'APPROVED', label: 'Approved'),
-    PickerOption(value: 'REJECTED', label: 'Rejected'),
-    PickerOption(value: 'CANCELLED', label: 'Cancelled'),
+  static final _filters = [
+    PickerOption(value: 'ALL', label: tr('All')),
+    PickerOption(value: 'PENDING', label: tr('Pending')),
+    PickerOption(value: 'APPROVED', label: tr('Approved')),
+    PickerOption(value: 'REJECTED', label: tr('Rejected')),
+    PickerOption(value: 'CANCELLED', label: tr('Cancelled')),
   ];
 
   Future<void> _cancel(LeaveApplication a) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Cancel this leave?',
+      title: tr('Cancel this leave?'),
       message: a.status.toUpperCase() == 'APPROVED'
           ? 'Your approved leave will be cancelled and the days returned to your balance.'
           : 'Your pending request will be withdrawn.',
-      confirmLabel: 'Cancel leave',
-      cancelLabel: 'Keep it',
+      confirmLabel: tr('Cancel leave'),
+      cancelLabel: tr('Keep it'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -336,7 +336,7 @@ class _ApplicationsTabState extends State<_ApplicationsTab> {
               onSelected: (v) => setState(() => _status = v),
               trailing: yearList.length > 1
                   ? FilterDropdown<int>(
-                      title: 'Year',
+                      title: tr('Year'),
                       options: [for (final y in yearList) PickerOption(value: y, label: '$y')],
                       selected: year ?? yearList.first,
                       onSelected: (v) => setState(() => _year = v),
@@ -353,13 +353,13 @@ class _ApplicationsTabState extends State<_ApplicationsTab> {
                 child: filtered.isEmpty
                     ? ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        children: const [
+                        children: [
                           SizedBox(
                             height: 340,
                             child: EmptyState(
                               icon: Icons.event_note_rounded,
-                              title: 'No applications',
-                              message: 'Tap "Apply" to request leave.',
+                              title: tr('No applications'),
+                              message: tr('Tap "Apply" to request leave.'),
                             ),
                           ),
                         ],
@@ -415,7 +415,7 @@ class _ApplicationCard extends StatelessWidget {
                   style: context.tt.titleSmall,
                 ),
               ),
-              Text('${Fmt.days(a.totalDays)} day(s)', style: context.tt.labelMedium),
+              Text(tr('{0} day(s)', [Fmt.days(a.totalDays)]), style: context.tt.labelMedium),
             ],
           ),
           if (a.reason.isNotEmpty) ...[
@@ -441,11 +441,11 @@ class _ApplicationCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Expanded(child: Text('Applied ${Fmt.date(a.createdAt)}', style: context.tt.bodySmall)),
+              Expanded(child: Text(tr('Applied {0}', [Fmt.date(a.createdAt)]), style: context.tt.bodySmall)),
               if (onCancel != null)
                 GestureDetector(
                   onTap: onCancel,
-                  child: Text('Cancel', style: context.tt.labelMedium!.copyWith(color: p.danger)),
+                  child: Text(tr('Cancel'), style: context.tt.labelMedium!.copyWith(color: p.danger)),
                 ),
             ],
           ),
@@ -547,10 +547,10 @@ class _ApplySheetState extends State<_ApplySheet> {
         final types = (typesRes.data as List).cast<LeaveType>();
         final balances = balRes.ok ? (balRes.data as List).cast<LeaveBalance>() : <LeaveBalance>[];
         if (types.isEmpty) {
-          return const EmptyState(
+          return EmptyState(
             icon: Icons.beach_access_rounded,
-            title: 'No leave types yet',
-            message: 'Your admin has not created any leave types.',
+            title: tr('No leave types yet'),
+            message: tr('Your admin has not created any leave types.'),
           );
         }
         final year = (_start ?? DateTime.now()).year;
@@ -565,7 +565,7 @@ class _ApplySheetState extends State<_ApplySheet> {
           mainAxisSize: MainAxisSize.min,
           children: [
             PickerField<int>(
-              label: 'Leave type',
+              label: tr('Leave type'),
               icon: Icons.category_rounded,
               value: _typeId,
               errorText: _errors['type'],
@@ -593,7 +593,7 @@ class _ApplySheetState extends State<_ApplySheet> {
               children: [
                 Expanded(
                   child: DateField(
-                    label: 'From',
+                    label: tr('From'),
                     value: _start,
                     errorText: _errors['start'],
                     firstDate: DateTime(now.year - 1),
@@ -607,7 +607,7 @@ class _ApplySheetState extends State<_ApplySheet> {
                 const SizedBox(width: 12),
                 Expanded(
                   child: DateField(
-                    label: 'To',
+                    label: tr('To'),
                     value: _end,
                     errorText: _errors['end'],
                     initialPickerDate: _start,
@@ -622,7 +622,7 @@ class _ApplySheetState extends State<_ApplySheet> {
               Padding(
                 padding: const EdgeInsets.only(top: 8, left: 4),
                 child: Text(
-                  'About $days calendar day(s). The final count is calculated by the server.',
+                  tr('About {0} calendar day(s). The final count is calculated by the server.', [days]),
                   style: context.tt.bodySmall,
                 ),
               ),
@@ -633,14 +633,14 @@ class _ApplySheetState extends State<_ApplySheet> {
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
               style: context.tt.bodyLarge,
-              decoration: InputDecoration(labelText: 'Reason', alignLabelWithHint: true, errorText: _errors['reason']),
+              decoration: InputDecoration(labelText: tr('Reason'), alignLabelWithHint: true, errorText: _errors['reason']),
             ),
             if (_result != null) ...[
               const SizedBox(height: 14),
               ApiBanner.result(_result!),
             ],
             const SizedBox(height: 18),
-            GradientButton(label: 'Submit application', loading: _busy, onPressed: _submit),
+            GradientButton(label: tr('Submit application'), loading: _busy, onPressed: _submit),
           ],
         );
       },

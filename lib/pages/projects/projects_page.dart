@@ -41,7 +41,7 @@ class _ProjectsPageState extends State<ProjectsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Projects & Tasks',
+      title: tr('Projects & Tasks'),
       child: Column(
         children: [
           Padding(
@@ -106,8 +106,8 @@ class _ProjectsTabState extends State<_ProjectsTab> {
           children: [
             FilterChipsRow<String>(
               options: [
-                PickerOption(value: 'ALL', label: 'All (${data.all.length})'),
-                PickerOption(value: 'LEAD', label: 'I lead (${leading.length})'),
+                PickerOption(value: 'ALL', label: tr('All ({0})', [data.all.length])),
+                PickerOption(value: 'LEAD', label: tr('I lead ({0})', [leading.length])),
               ],
               selected: _filter,
               onSelected: (v) => setState(() => _filter = v),
@@ -121,13 +121,13 @@ class _ProjectsTabState extends State<_ProjectsTab> {
                 child: list.isEmpty
                     ? ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
+                  children: [
                     SizedBox(
                       height: 340,
                       child: EmptyState(
                         icon: Icons.folder_open_rounded,
-                        title: 'No projects',
-                        message: 'Projects you are allocated to will show up here.',
+                        title: tr('No projects'),
+                        message: tr('Projects you are allocated to will show up here.'),
                       ),
                     ),
                   ],
@@ -186,7 +186,7 @@ class _ProjectCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(a.name, style: context.tt.titleMedium)),
-              if (isHead) const StatusChip(status: 'HEAD', label: 'Head', kind: StatusKind.accent, dense: true),
+              if (isHead) StatusChip(status: 'HEAD', label: tr('Head'), kind: StatusKind.accent, dense: true),
               Icon(Icons.chevron_right_rounded, color: p.textMuted),
             ],
           ),
@@ -197,14 +197,14 @@ class _ProjectCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               if (a.status.isNotEmpty) StatusChip(status: a.status, dense: true),
-              if (a.priority.isNotEmpty) StatusChip(status: a.priority, label: '${Fmt.humanize(a.priority)} priority', dense: true),
+              if (a.priority.isNotEmpty) StatusChip(status: a.priority, label: tr('{0} priority', [Fmt.humanize(a.priority)]), dense: true),
               if (a.role.isNotEmpty) StatusChip(status: 'ROLE', label: a.role, kind: StatusKind.info, dense: true),
             ],
           ),
           const SizedBox(height: 12),
           Row(
             children: [
-              Text('Allocation', style: context.tt.bodySmall),
+              Text(tr('Allocation'), style: context.tt.bodySmall),
               const Spacer(),
               Text('${Fmt.days(a.allocation)}%', style: context.tt.labelMedium),
             ],
@@ -235,12 +235,12 @@ class _TasksTabState extends State<_TasksTab> {
   String _status = 'ALL';
   String _query = '';
 
-  static const _filters = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'TODO', label: 'To do'),
-    PickerOption(value: 'IN_PROGRESS', label: 'In progress'),
-    PickerOption(value: 'IN_REVIEW', label: 'In review'),
-    PickerOption(value: 'DONE', label: 'Done'),
+  static final _filters = [
+    PickerOption(value: 'ALL', label: tr('All')),
+    PickerOption(value: 'TODO', label: tr('To do')),
+    PickerOption(value: 'IN_PROGRESS', label: tr('In progress')),
+    PickerOption(value: 'IN_REVIEW', label: tr('In review')),
+    PickerOption(value: 'DONE', label: tr('Done')),
   ];
 
   @override
@@ -257,7 +257,7 @@ class _TasksTabState extends State<_TasksTab> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
           child: AppTextField(
             controller: _search,
-            label: 'Search tasks',
+            label: tr('Search tasks'),
             icon: Icons.search_rounded,
             textInputAction: TextInputAction.search,
             onSubmitted: (v) => setState(() => _query = v.trim()),
@@ -285,13 +285,13 @@ class _TasksTabState extends State<_TasksTab> {
               if (list.isEmpty) {
                 return ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  children: const [
+                  children: [
                     SizedBox(
                       height: 320,
                       child: EmptyState(
                         icon: Icons.task_alt_rounded,
-                        title: 'No tasks found',
-                        message: 'Tasks assigned to you will show up here.',
+                        title: tr('No tasks found'),
+                        message: tr('Tasks assigned to you will show up here.'),
                       ),
                     ),
                   ],
@@ -497,8 +497,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
     if (target == 'IN_REVIEW' || target == 'DONE') {
       hours = await showAppSheet<String>(
         context,
-        title: 'Update status',
-        subtitle: 'Optionally log the hours you actually spent',
+        title: tr('Update status'),
+        subtitle: tr('Optionally log the hours you actually spent'),
         builder: (_) => _HoursSheet(initial: t.actualHours),
       );
       if (hours == null) return; // dismissed
@@ -526,9 +526,9 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   Future<void> _deactivate(TaskModel t) async {
     final ok = await showConfirmDialog(
       context,
-      title: 'Deactivate task?',
-      message: '"${t.title}" will be removed from the task lists.',
-      confirmLabel: 'Deactivate',
+      title: tr('Deactivate task?'),
+      message: tr('"{0}" will be removed from the task lists.', [t.title]),
+      confirmLabel: tr('Deactivate'),
       destructive: true,
     );
     if (!ok || !mounted) return;
@@ -546,7 +546,7 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Task',
+      title: tr('Task'),
       child: ApiLoader<_TaskBundle>(
         reloadKey: _epoch,
         loader: _load,
@@ -568,8 +568,8 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                       runSpacing: 6,
                       children: [
                         StatusChip(status: t.status),
-                        if (t.priority.isNotEmpty) StatusChip(status: t.priority, label: '${Fmt.humanize(t.priority)} priority'),
-                        if (b.isHead) const StatusChip(status: 'HEAD', label: 'Project head', kind: StatusKind.accent),
+                        if (t.priority.isNotEmpty) StatusChip(status: t.priority, label: tr('{0} priority', [Fmt.humanize(t.priority)])),
+                        if (b.isHead) StatusChip(status: 'HEAD', label: tr('Project head'), kind: StatusKind.accent),
                         if (t.status == 'DONE' && t.onTime != null)
                           StatusChip(
                             status: t.onTime! ? 'ON_TIME' : 'LATE',
@@ -597,29 +597,29 @@ class _TaskDetailPageState extends State<TaskDetailPage> {
                     const SizedBox(height: 10),
                     if (!t.isUnassigned)
                       InfoRow(
-                        label: 'Assigned to',
+                        label: tr('Assigned to'),
                         value: [t.assigneeName ?? '', if (t.assigneeDesignation != null) t.assigneeDesignation!].where((e) => e.isNotEmpty).join(' · '),
                         icon: Icons.person_rounded,
                       ),
-                    InfoRow(label: 'Due date', value: t.dueDate == null ? null : Fmt.date(t.dueDate), icon: Icons.event_rounded, valueColor: t.isOverdue ? p.danger : null),
-                    InfoRow(label: 'Estimated', value: t.estimatedHours == null ? null : '${Fmt.days(t.estimatedHours!)} h', icon: Icons.timer_outlined),
-                    InfoRow(label: 'Actual', value: t.actualHours == null ? null : '${Fmt.days(t.actualHours!)} h', icon: Icons.timer_rounded),
-                    if (t.completedAt != null) InfoRow(label: 'Completed', value: Fmt.dateTime(t.completedAt), icon: Icons.check_circle_rounded),
+                    InfoRow(label: tr('Due date'), value: t.dueDate == null ? null : Fmt.date(t.dueDate), icon: Icons.event_rounded, valueColor: t.isOverdue ? p.danger : null),
+                    InfoRow(label: tr('Estimated'), value: t.estimatedHours == null ? null : '${Fmt.days(t.estimatedHours!)} h', icon: Icons.timer_outlined),
+                    InfoRow(label: tr('Actual'), value: t.actualHours == null ? null : '${Fmt.days(t.actualHours!)} h', icon: Icons.timer_rounded),
+                    if (t.completedAt != null) InfoRow(label: tr('Completed'), value: Fmt.dateTime(t.completedAt), icon: Icons.check_circle_rounded),
                   ],
                 ),
               ),
               if (b.isHead && b.project != null) ...[
-                const SectionHeader(title: 'Manage task'),
+                SectionHeader(title: tr('Manage task')),
                 Row(
                   children: [
-                    Expanded(child: SoftButton(label: 'Edit', icon: Icons.edit_rounded, onPressed: _busy ? null : () => _edit(b))),
+                    Expanded(child: SoftButton(label: tr('Edit'), icon: Icons.edit_rounded, onPressed: _busy ? null : () => _edit(b))),
                     const SizedBox(width: 10),
-                    Expanded(child: SoftButton(label: 'Deactivate', icon: Icons.delete_outline_rounded, danger: true, onPressed: _busy ? null : () => _deactivate(t))),
+                    Expanded(child: SoftButton(label: tr('Deactivate'), icon: Icons.delete_outline_rounded, danger: true, onPressed: _busy ? null : () => _deactivate(t))),
                   ],
                 ),
               ],
               ...[
-                const SectionHeader(title: 'Status'),
+                SectionHeader(title: tr('Status')),
                 _StatusTrack(
                   current: t.status,
                   allowed: {for (final a in actions) a.$2},
@@ -845,12 +845,12 @@ class _HoursSheetState extends State<_HoursSheet> {
       children: [
         AppTextField(
           controller: _c,
-          label: 'Actual hours (optional)',
+          label: tr('Actual hours (optional)'),
           icon: Icons.timer_rounded,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
         ),
         const SizedBox(height: 18),
-        GradientButton(label: 'Continue', onPressed: () => Navigator.of(context).pop(_c.text.trim())),
+        GradientButton(label: tr('Continue'), onPressed: () => Navigator.of(context).pop(_c.text.trim())),
       ],
     );
   }
@@ -911,7 +911,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Project',
+      title: tr('Project'),
       child: ApiLoader<ProjectDetail>(
         loader: () => ProjectService.instance.projectDetail(projectId),
         builder: (context, d, refresh) {
@@ -932,8 +932,8 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                           runSpacing: 6,
                           children: [
                             if (d.status.isNotEmpty) StatusChip(status: d.status),
-                            if (d.priority.isNotEmpty) StatusChip(status: d.priority, label: '${Fmt.humanize(d.priority)} priority'),
-                            if (d.iAmHead) const StatusChip(status: 'HEAD', label: 'You lead this project', kind: StatusKind.accent),
+                            if (d.priority.isNotEmpty) StatusChip(status: d.priority, label: tr('{0} priority', [Fmt.humanize(d.priority)])),
+                            if (d.iAmHead) StatusChip(status: 'HEAD', label: tr('You lead this project'), kind: StatusKind.accent),
                           ],
                         ),
                         const SizedBox(height: 12),
@@ -944,16 +944,16 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                           Text(d.description!, style: context.tt.bodyMedium),
                         ],
                         const SizedBox(height: 10),
-                        InfoRow(label: 'Client', value: d.clientName, icon: Icons.business_rounded),
-                        InfoRow(label: 'Type', value: d.projectType, icon: Icons.category_rounded),
-                        InfoRow(label: 'Start', value: d.startDate == null ? null : Fmt.date(d.startDate), icon: Icons.play_circle_outline_rounded),
-                        InfoRow(label: 'End', value: d.endDate == null ? null : Fmt.date(d.endDate), icon: Icons.flag_rounded),
-                        InfoRow(label: 'Deadline', value: d.deadline == null ? null : Fmt.date(d.deadline), icon: Icons.event_rounded),
+                        InfoRow(label: tr('Client'), value: d.clientName, icon: Icons.business_rounded),
+                        InfoRow(label: tr('Type'), value: d.projectType, icon: Icons.category_rounded),
+                        InfoRow(label: tr('Start'), value: d.startDate == null ? null : Fmt.date(d.startDate), icon: Icons.play_circle_outline_rounded),
+                        InfoRow(label: tr('End'), value: d.endDate == null ? null : Fmt.date(d.endDate), icon: Icons.flag_rounded),
+                        InfoRow(label: tr('Deadline'), value: d.deadline == null ? null : Fmt.date(d.deadline), icon: Icons.event_rounded),
                         if (d.liveUrl != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 6),
                             child: SoftButton(
-                              label: 'Open live site',
+                              label: tr('Open live site'),
                               icon: Icons.open_in_new_rounded,
                               onPressed: () => launchUrl(Uri.parse(d.liveUrl!), mode: LaunchMode.externalApplication),
                             ),
@@ -962,7 +962,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                     ),
                   ),
                   if (d.myRole.isNotEmpty) ...[
-                    const SectionHeader(title: 'My role'),
+                    SectionHeader(title: tr('My role')),
                     GlassCard(
                       child: Row(
                         children: [
@@ -978,7 +978,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(d.myProjectRole ?? 'Member', style: context.tt.titleSmall),
-                                if (d.myAllocation != null) Text('${Fmt.days(d.myAllocation!)}% allocation', style: context.tt.bodySmall),
+                                if (d.myAllocation != null) Text(tr('{0}% allocation', [Fmt.days(d.myAllocation!)]), style: context.tt.bodySmall),
                               ],
                             ),
                           ),
@@ -987,7 +987,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                     ),
                   ],
                   if (d.documents.isNotEmpty) ...[
-                    const SectionHeader(title: 'Documents'),
+                    SectionHeader(title: tr('Documents')),
                     GlassCard(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1001,7 +1001,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                       ),
                     ),
                   ],
-                  const SectionHeader(title: 'Team'),
+                  SectionHeader(title: tr('Team')),
                   GlassCard(
                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                     child: Column(
@@ -1035,9 +1035,9 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                     ),
                   ),
                   if (d.iAmHead) ...[
-                    const SectionHeader(title: 'Tasks'),
+                    SectionHeader(title: tr('Tasks')),
                     GradientButton(
-                      label: 'Create task',
+                      label: tr('Create task'),
                       icon: Icons.add_task_rounded,
                       onPressed: () => _createTask(d),
                     ),
@@ -1050,7 +1050,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                     const SizedBox(height: 12),
                     _taskList(all: _taskTab == 0),
                   ] else ...[
-                    const SectionHeader(title: 'My tasks on this project'),
+                    SectionHeader(title: tr('My tasks on this project')),
                     _taskList(all: false),
                   ],
                 ],
@@ -1059,7 +1059,7 @@ class _ProjectDetailPageState extends State<ProjectDetailPage> {
                 right: 16,
                 bottom: 16,
                 child: GradientFab(
-                  label: 'Chat',
+                  label: tr('Chat'),
                   icon: Icons.forum_rounded,
                   onPressed: () => pushPage(context, ProjectChatPage(projectId: d.id, projectName: d.name, isHead: d.iAmHead)),
                 ),
@@ -1160,7 +1160,7 @@ class _RateTaskCardState extends State<_RateTaskCard> {
             const SizedBox(height: 10),
             Center(child: FittedBox(child: StarRating(value: _stars, size: 36, onChanged: (v) => setState(() => _stars = v)))),
             const SizedBox(height: 10),
-            AppTextField(controller: _comment, label: 'Comment (optional)', maxLines: 2, textCapitalization: TextCapitalization.sentences),
+            AppTextField(controller: _comment, label: tr('Comment (optional)'), maxLines: 2, textCapitalization: TextCapitalization.sentences),
             const SizedBox(height: 12),
             GradientButton(label: rated ? 'Update rating' : 'Save rating', icon: Icons.star_rounded, height: 44, loading: _busy, onPressed: _save),
           ],

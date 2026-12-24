@@ -42,11 +42,11 @@ class _ShiftSwapsPageState extends State<ShiftSwapsPage> {
   int _epoch = 0;
   int? _busyId;
 
-  static const _filters = [
-    PickerOption(value: 'ALL', label: 'All'),
-    PickerOption(value: 'OPEN', label: 'Waiting'),
-    PickerOption(value: 'APPROVED', label: 'Approved'),
-    PickerOption(value: 'CLOSED', label: 'Closed'),
+  static final _filters = [
+    PickerOption(value: 'ALL', label: tr('All')),
+    PickerOption(value: 'OPEN', label: tr('Waiting')),
+    PickerOption(value: 'APPROVED', label: tr('Approved')),
+    PickerOption(value: 'CLOSED', label: tr('Closed')),
   ];
 
   bool _matches(ShiftSwap s) {
@@ -78,7 +78,7 @@ class _ShiftSwapsPageState extends State<ShiftSwapsPage> {
       subtitle: accept
           ? 'You will work ${s.myShift.name} (${s.myShift.timeRange}) on ${Fmt.date(s.swapDate)}.'
           : '${s.requester.name} will keep their own shift.',
-      label: 'Note (optional)',
+      label: tr('Note (optional)'),
       confirm: accept ? 'Accept' : 'Decline',
       destructive: !accept,
     );
@@ -97,9 +97,9 @@ class _ShiftSwapsPageState extends State<ShiftSwapsPage> {
   Future<void> _cancel(ShiftSwap s) async {
     final note = await _askNote(
       context,
-      title: 'Cancel this swap?',
-      subtitle: 'The swap on ${Fmt.date(s.swapDate)} with ${s.other.name} will be called off.',
-      label: 'Reason (optional)',
+      title: tr('Cancel this swap?'),
+      subtitle: tr('The swap on {0} with {1} will be called off.', [Fmt.date(s.swapDate), s.other.name]),
+      label: tr('Reason (optional)'),
       confirm: 'Cancel swap',
       destructive: true,
     );
@@ -118,8 +118,8 @@ class _ShiftSwapsPageState extends State<ShiftSwapsPage> {
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: 'Shift swaps',
-      floatingActionButton: GradientFab(label: 'New swap', icon: Icons.swap_horiz_rounded, onPressed: _newSwap),
+      title: tr('Shift swaps'),
+      floatingActionButton: GradientFab(label: tr('New swap'), icon: Icons.swap_horiz_rounded, onPressed: _newSwap),
       child: ApiLoader<List<ShiftSwap>>(
         reloadKey: _epoch,
         loader: () => ShiftSwapService.instance.mine(),
@@ -231,7 +231,7 @@ class _NoteSheetState extends State<_NoteSheet> {
         const SizedBox(height: 16),
         Row(
           children: [
-            Expanded(child: SoftButton(label: 'Back', onPressed: () => Navigator.of(context).pop())),
+            Expanded(child: SoftButton(label: tr('Back'), onPressed: () => Navigator.of(context).pop())),
             const SizedBox(width: 12),
             Expanded(
               child: widget.destructive
@@ -326,12 +326,12 @@ class _SwapCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Expanded(child: _ShiftBox(caption: 'You give', shift: s.myShift, color: p.orange)),
+              Expanded(child: _ShiftBox(caption: tr('You give'), shift: s.myShift, color: p.orange)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Icon(Icons.swap_horiz_rounded, color: p.textMuted),
               ),
-              Expanded(child: _ShiftBox(caption: 'You work', shift: s.theirShift, color: p.success)),
+              Expanded(child: _ShiftBox(caption: tr('You work'), shift: s.theirShift, color: p.success)),
             ],
           ),
           if (s.status == 'PENDING_PEER' || s.status == 'PENDING_APPROVAL' || s.status == 'APPROVED') ...[
@@ -372,9 +372,9 @@ class _SwapCard extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                Expanded(child: SoftButton(label: 'Decline', icon: Icons.close_rounded, danger: true, height: 46, onPressed: busy ? null : onDecline)),
+                Expanded(child: SoftButton(label: tr('Decline'), icon: Icons.close_rounded, danger: true, height: 46, onPressed: busy ? null : onDecline)),
                 const SizedBox(width: 12),
-                Expanded(child: GradientButton(label: 'Accept', icon: Icons.check_rounded, height: 46, loading: busy, onPressed: busy ? null : onAccept)),
+                Expanded(child: GradientButton(label: tr('Accept'), icon: Icons.check_rounded, height: 46, loading: busy, onPressed: busy ? null : onAccept)),
               ],
             ),
           ] else if (s.canCancel) ...[
@@ -387,7 +387,7 @@ class _SwapCard extends StatelessWidget {
                 icon: busy
                     ? SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2, color: p.danger))
                     : const Icon(Icons.undo_rounded, size: 18),
-                label: const Text('Cancel request'),
+                label: Text(tr('Cancel request')),
               ),
             ),
           ],
@@ -423,7 +423,7 @@ class _ShiftBox extends StatelessWidget {
           if (shift.crossesMidnight)
             Padding(
               padding: const EdgeInsets.only(top: 4),
-              child: Text('Ends next day', style: context.tt.labelSmall?.copyWith(color: color)),
+              child: Text(tr('Ends next day'), style: context.tt.labelSmall?.copyWith(color: color)),
             ),
         ],
       ),
@@ -550,13 +550,13 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
     final peers = _peers;
     final data = peers?.data;
     return PageScaffold(
-      title: 'New swap',
+      title: tr('New swap'),
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
         children: [
-          _StepTitle(number: 1, title: 'Choose the day'),
+          _StepTitle(number: 1, title: tr('Choose the day')),
           DateField(
-            label: 'Swap date',
+            label: tr('Swap date'),
             value: _date,
             firstDate: first,
             lastDate: first.add(const Duration(days: 90)),
@@ -568,11 +568,11 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
           ),
           Padding(
             padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text('Up to 90 days ahead, and before either shift starts.', style: context.tt.bodySmall),
+            child: Text(tr('Up to 90 days ahead, and before either shift starts.'), style: context.tt.bodySmall),
           ),
           if (_date != null) ...[
             const SizedBox(height: 22),
-            _StepTitle(number: 2, title: 'Choose a colleague'),
+            _StepTitle(number: 2, title: tr('Choose a colleague')),
             if (_loading)
               const SkeletonBox(height: 140, radius: AppRadius.lg)
             else if (peers != null && !peers.ok)
@@ -589,7 +589,7 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text('Your shift on ${Fmt.dayMonth(_date)}', style: context.tt.bodySmall),
+                            Text(tr('Your shift on {0}', [Fmt.dayMonth(_date)]), style: context.tt.bodySmall),
                             Text('${data.myShift!.name}  ·  ${data.myShift!.timeRange}', style: context.tt.titleSmall),
                           ],
                         ),
@@ -600,7 +600,7 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
               const SizedBox(height: 12),
               AppTextField(
                 controller: _search,
-                label: 'Search by name',
+                label: tr('Search by name'),
                 icon: Icons.search_rounded,
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _loadPeers(),
@@ -629,7 +629,7 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
           ],
           if (_picked != null && _date != null && data?.myShift != null) ...[
             const SizedBox(height: 18),
-            _StepTitle(number: 3, title: 'Confirm'),
+            _StepTitle(number: 3, title: tr('Confirm')),
             GlassCard(
               gradient: LinearGradient(colors: [p.primary.withValues(alpha: 0.18), p.accent.withValues(alpha: 0.08)]),
               padding: const EdgeInsets.all(14),
@@ -647,7 +647,7 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
             const SizedBox(height: 14),
             AppTextField(
               controller: _reason,
-              label: 'Reason (optional)',
+              label: tr('Reason (optional)'),
               icon: Icons.notes_rounded,
               minLines: 2,
               maxLines: 4,
@@ -658,11 +658,11 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
               ApiBanner.result(_result!),
             ],
             const SizedBox(height: 20),
-            GradientButton(label: 'Send request', icon: Icons.send_rounded, loading: _busy, onPressed: _send),
+            GradientButton(label: tr('Send request'), icon: Icons.send_rounded, loading: _busy, onPressed: _send),
             Padding(
               padding: const EdgeInsets.only(top: 10),
               child: Text(
-                '${_picked!.name} must accept first. Your company may also need an approval.',
+                tr('{0} must accept first. Your company may also need an approval.', [_picked!.name]),
                 textAlign: TextAlign.center,
                 style: context.tt.bodySmall,
               ),
@@ -682,7 +682,7 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
           child: Text.rich(
             TextSpan(children: [
               TextSpan(text: who, style: context.tt.titleSmall),
-              TextSpan(text: ' will work ', style: context.tt.bodyMedium),
+              TextSpan(text: tr(' will work '), style: context.tt.bodyMedium),
               TextSpan(text: shift, style: context.tt.titleSmall),
               if (time.isNotEmpty) TextSpan(text: '  ($time)', style: context.tt.bodySmall),
             ]),
