@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../widgets/approval_stepper.dart';
 import '../../widgets/attachments.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import '../../widgets/form_widgets.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
@@ -485,6 +486,7 @@ class _ResignPageState extends State<ResignPage> {
             const SizedBox(height: 14),
             ApiBanner.result(_result!),
           ],
+          const ApproverLine(module: 'EXIT'),
           const SizedBox(height: 20),
           GradientButton(label: tr('Submit resignation'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _submit),
         ],

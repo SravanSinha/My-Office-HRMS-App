@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/navigation.dart';
 import '../../core/network/api_service.dart';
@@ -84,26 +85,44 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
     );
   }
 
+  Future<void> _record(MyInterview i) async {
+    final msg = await showAppSheet<String>(context,
+        title: tr('Record result'),
+        subtitle: '${i.applicantName} · ${i.round}',
+        builder: (_) => _ResultSheet(interview: i));
+    if (msg != null && mounted) {
+      showAppSnack(context, msg);
+      setState(() => _epoch++);
+    }
+  }
+
+  Future<void> _join(MyInterview i) async {
+    final u = Uri.tryParse(i.meetingLink ?? '');
+    if (u == null || !await launchUrl(u, mode: LaunchMode.externalApplication)) {
+      if (mounted) showAppSnack(context, 'Could not open the meeting link.', error: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return PageScaffold(
-      title: tr('My interviews'),
+      title: tr('Assigned interviews'),
       tabs: SegmentTabs(
-          labels: const ['To score', 'All'],
+          labels: const ['Upcoming', 'Past'],
           index: _tab,
           onChanged: (i) => setState(() => _tab = i)),
       child: ApiLoader<List<MyInterview>>(
-        reloadKey: '$_tab-$_epoch',
-        loader: () => HiringService.instance.interviews(pendingOnly: _tab == 0),
-        builder: (context, rows, refresh) {
+        reloadKey: _epoch,
+        loader: () => HiringService.instance.interviews(pendingOnly: false),
+        builder: (context, all, refresh) {
+          final rows = all.where((i) => _tab == 0 ? !i.isPast : i.isPast).toList();
           if (rows.isEmpty) {
             return EmptyState(
               icon: Icons.record_voice_over_outlined,
-              title: _tab == 0 ? 'No scorecards due' : 'No interviews yet',
+              title: _tab == 0 ? 'No upcoming interviews' : 'No past interviews',
               message: tr('Interviews HR assigns to you will show here.'),
             );
           }
-          final p = context.pal;
           return ListView(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
@@ -111,62 +130,210 @@ class _MyInterviewsPageState extends State<MyInterviewsPage> {
               for (final i in rows)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 10),
-                  child: GlassCard(
-                    onTap: () => _open(i),
-                    padding: const EdgeInsets.all(14),
-                    child: Row(
-                      children: [
-                        AppAvatar(name: i.applicantName, size: 42),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(i.applicantName,
-                                  style: context.tt.titleSmall,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis),
-                              Text(
-                                [if (i.position != null) i.position!, i.round]
-                                    .join(' · '),
-                                style: context.tt.bodySmall,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              if (i.scheduledAt != null)
-                                Text(
-                                  [
-                                    Fmt.dateTime(i.scheduledAt),
-                                    if (i.mode != null) Fmt.humanize(i.mode!)
-                                  ].join(' · '),
-                                  style: context.tt.bodySmall!
-                                      .copyWith(color: p.primary),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        i.submittedAt != null
-                            ? StatusChip(
-                                status: 'DONE',
-                                label: tr('Scored'),
-                                kind: StatusKind.success,
-                                dense: true)
-                            : StatusChip(
-                                status: 'DUE',
-                                label: tr('Score'),
-                                kind: StatusKind.warning,
-                                dense: true),
-                      ],
-                    ),
+                  child: _InterviewCard(
+                    interview: i,
+                    onOpen: () => _open(i),
+                    onJoin: i.meetingLink != null && !i.isPast ? () => _join(i) : null,
+                    onRecord: i.canMarkResult ? () => _record(i) : null,
                   ),
                 ),
             ],
           );
         },
       ),
+    );
+  }
+}
+
+const _results = <(String, String, IconData)>[
+  ('PASSED', 'Pass', Icons.check_circle_outline_rounded),
+  ('FAILED', 'Fail', Icons.cancel_outlined),
+  ('ON_HOLD', 'On hold', Icons.pause_circle_outline_rounded),
+  ('NO_SHOW', 'No-show', Icons.person_off_outlined),
+];
+
+class _InterviewCard extends StatelessWidget {
+  const _InterviewCard({required this.interview, required this.onOpen, this.onJoin, this.onRecord});
+  final MyInterview interview;
+  final VoidCallback onOpen;
+  final VoidCallback? onJoin, onRecord;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = interview;
+    final p = context.pal;
+    final result = i.result;
+    final chip = i.isNow
+        ? StatusChip(status: 'NOW', label: tr('Now'), kind: StatusKind.success, dense: true)
+        : result != 'SCHEDULED'
+            ? StatusChip(
+                status: result,
+                label: tr(_results.firstWhere((r) => r.$1 == result, orElse: () => (result, Fmt.humanize(result), Icons.circle)).$2),
+                kind: result == 'PASSED'
+                    ? StatusKind.success
+                    : result == 'FAILED'
+                        ? StatusKind.danger
+                        : StatusKind.warning,
+                dense: true)
+            : i.submittedAt != null
+                ? StatusChip(status: 'DONE', label: tr('Scored'), kind: StatusKind.success, dense: true)
+                : null;
+    return GlassCard(
+      key: ValueKey('interview-${i.id}'),
+      onTap: onOpen,
+      padding: const EdgeInsets.all(14),
+      borderColor: i.isNow ? p.success.withValues(alpha: 0.5) : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppAvatar(name: i.applicantName, size: 42),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${i.applicantName} · ${i.round}',
+                        style: context.tt.titleSmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (i.position != null)
+                      Text(tr('Candidate for {0}', [i.position!]),
+                          style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (i.scheduledAt != null)
+                      Text(
+                        [
+                          Fmt.dateTime(i.scheduledAt!.toLocal()),
+                          if (i.durationMinutes != null) tr('{0} min', [i.durationMinutes!]),
+                          if (i.mode != null) Fmt.humanize(i.mode!),
+                        ].join(' · '),
+                        style: context.tt.bodySmall!.copyWith(color: p.primary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    if (i.location != null)
+                      Text('📍 ${i.location}',
+                          style: context.tt.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  ],
+                ),
+              ),
+              if (chip != null) ...[const SizedBox(width: 8), chip],
+            ],
+          ),
+          if (i.instructions != null) ...[
+            const SizedBox(height: 8),
+            Text(i.instructions!, style: context.tt.bodySmall, maxLines: 3, overflow: TextOverflow.ellipsis),
+          ],
+          if (onJoin != null || onRecord != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                if (onJoin != null)
+                  Expanded(
+                    child: SoftButton(
+                        key: ValueKey('interview-join-${i.id}'),
+                        label: tr('Join'),
+                        icon: Icons.videocam_outlined,
+                        height: 40,
+                        onPressed: onJoin),
+                  ),
+                if (onJoin != null && onRecord != null) const SizedBox(width: 8),
+                if (onRecord != null)
+                  Expanded(
+                    child: SoftButton(
+                        key: ValueKey('interview-record-${i.id}'),
+                        label: tr('Record result'),
+                        icon: Icons.fact_check_outlined,
+                        height: 40,
+                        onPressed: onRecord),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _ResultSheet extends StatefulWidget {
+  const _ResultSheet({required this.interview});
+  final MyInterview interview;
+
+  @override
+  State<_ResultSheet> createState() => _ResultSheetState();
+}
+
+class _ResultSheetState extends State<_ResultSheet> {
+  String? _pick;
+  final _feedback = TextEditingController();
+  bool _busy = false;
+  ApiResult<dynamic>? _error;
+
+  @override
+  void dispose() {
+    _feedback.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_pick == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final r = await HiringService.instance.recordResult(widget.interview.id, _pick!, feedback: _feedback.text);
+    if (!mounted) return;
+    if (r.ok) {
+      Navigator.of(context).pop(tr('Result saved'));
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _error = r;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.pal;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (code, label, icon) in _results)
+              ChoiceChip(
+                key: ValueKey('result-$code'),
+                avatar: Icon(icon, size: 18, color: _pick == code ? p.onPrimary : p.textSecondary),
+                label: Text(tr(label)),
+                selected: _pick == code,
+                selectedColor: p.primary,
+                labelStyle: TextStyle(color: _pick == code ? p.onPrimary : null, fontWeight: FontWeight.w700),
+                onSelected: (_) => setState(() => _pick = code),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        AppTextField(
+          key: const ValueKey('result-feedback'),
+          controller: _feedback,
+          label: 'Feedback (optional)',
+          maxLines: 4,
+          minLines: 2,
+        ),
+        if (_error != null) ...[const SizedBox(height: 12), ApiBanner.result(_error!)],
+        const SizedBox(height: 16),
+        GradientButton(
+          key: const ValueKey('result-save'),
+          label: tr('Save result'),
+          loading: _busy,
+          onPressed: _pick == null ? null : _save,
+        ),
+      ],
     );
   }
 }

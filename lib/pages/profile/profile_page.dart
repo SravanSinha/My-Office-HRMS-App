@@ -198,6 +198,31 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
     }
   }
 
+  /// Batch 61b: remove the current picture (after a confirm).
+  Future<void> _remove() async {
+    final yes = await showConfirmDialog(context,
+        title: 'Remove picture?',
+        message: 'Your initials will show instead until you add a new picture.',
+        confirmLabel: tr('Remove'),
+        destructive: true);
+    if (!yes || !mounted) return;
+    setState(() {
+      _busy = true;
+      _result = null;
+      _localError = null;
+    });
+    final r = await AuthService.instance.removeProfilePhoto();
+    if (!mounted) return;
+    if (r.ok) {
+      Navigator.of(context).pop(tr('Picture removed'));
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _result = r;
+    });
+  }
+
   Future<void> _save() async {
     if (_photo == null) {
       setState(() => _localError = tr('Pick a photo first.'));
@@ -237,6 +262,15 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 children: [
                   SoftButton(label: tr('Gallery'), icon: Icons.photo_library_rounded, expanded: false, height: 40, onPressed: () => _pick(ImageSource.gallery)),
                   SoftButton(label: tr('Camera'), icon: Icons.camera_alt_rounded, expanded: false, height: 40, onPressed: () => _pick(ImageSource.camera)),
+                  if (_photo == null && widget.user.photoUrl != null)
+                    SoftButton(
+                        key: const ValueKey('remove-photo'),
+                        label: tr('Remove picture'),
+                        icon: Icons.delete_outline_rounded,
+                        expanded: false,
+                        height: 40,
+                        danger: true,
+                        onPressed: _busy ? null : _remove),
                 ],
               ),
             ),

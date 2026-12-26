@@ -25,6 +25,7 @@ import '../search/search_page.dart';
 import '../settings/settings_page.dart' show showOrganizationDetails;
 import '../../widgets/app_drawer.dart' show OrgLogo;
 import 'attention_cards.dart';
+import '../gate/gate_pages.dart';
 import 'home_sheets.dart';
 import '../team/team_overview_page.dart';
 import '../../core/plan_access.dart';
@@ -166,6 +167,7 @@ class _HomePageState extends State<HomePage> {
     final team = TeamService.instance;
     final sections = <Widget>[
       if (TempPasswordBanner.shouldShow) const TempPasswordBanner(),
+      if (LegalBanner.shouldShow) const LegalBanner(),
       if (d.today != null && PlanAccess.on('attendance'))
         _PunchCard(today: d.today!),
       const NeedsAttention(),
@@ -194,7 +196,8 @@ class _HomePageState extends State<HomePage> {
               delay: Duration(milliseconds: 60 * math.min(i, 6)),
               // These two pad themselves: they draw nothing when not needed.
               child: sections[i] is NeedsAttention ||
-                      sections[i] is TempPasswordBanner
+                      sections[i] is TempPasswordBanner ||
+                      sections[i] is LegalBanner
                   ? sections[i]
                   : Padding(
                       padding: const EdgeInsets.only(bottom: 14),
@@ -676,7 +679,7 @@ class _PunchCardState extends State<_PunchCard> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis),
                     ],
-                    if (t.remote || t.lateMinutes > 0) ...[
+                    if (t.remote || t.lateMinutes > 0 || t.overtimeMinutes > 0) ...[
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 6,
@@ -693,6 +696,13 @@ class _PunchCardState extends State<_PunchCard> {
                                 status: 'LATE',
                                 label: tr('Late {0}', [Fmt.minutes(t.lateMinutes)]),
                                 kind: StatusKind.warning,
+                                dense: true),
+                          if (t.overtimeMinutes > 0)
+                            StatusChip(
+                                key: const ValueKey('today-overtime'),
+                                status: 'OVERTIME',
+                                label: tr('Overtime {0}', [Fmt.minutes(t.overtimeMinutes)]),
+                                kind: StatusKind.success,
                                 dense: true),
                         ],
                       ),

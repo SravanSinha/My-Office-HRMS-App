@@ -4,6 +4,7 @@ import '../../core/navigation.dart';
 import '../../core/network/api_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../services/auth_service.dart';
+import '../../services/google_auth.dart';
 import '../../widgets/common_widgets.dart';
 import 'authenticator_pages.dart';
 import 'change_password_page.dart';
@@ -114,6 +115,29 @@ class _SecurityPageState extends State<SecurityPage> {
     setState(() => _busy = false);
     _done(r);
     if (r.ok) _reload();
+  }
+
+  /// Batch 61b: link Google from here (e.g. after a login email change).
+  Future<void> _connectGoogle() async {
+    setState(() => _busy = true);
+    final r = await AuthService.instance.connectGoogle();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (r == null) return;
+    switch (r.kind) {
+      case GoogleConnectKind.linked:
+        showAppSnack(context, 'Google account linked');
+        _reload();
+      case GoogleConnectKind.otherAccount:
+        showAppSnack(context, tr('{0} is not your login email. Pick the Google account with your login email.', [r.detail]),
+            error: true);
+      case GoogleConnectKind.needsCode:
+        showAppSnack(context,
+            'Your 2-step rule needs a code. Sign out, then use "Continue with Google" once on the sign-in screen to link it.',
+            error: true);
+      case GoogleConnectKind.failed:
+        showAppSnack(context, r.detail, error: true);
+    }
   }
 
   Future<void> _unlinkGoogle() async {
@@ -298,7 +322,7 @@ class _SecurityPageState extends State<SecurityPage> {
                           ? (s.hasPassword
                               ? tr('You can sign in with Google or your password.')
                               : tr('Set a password first (Forgot password on the sign-in screen), then you can remove Google sign-in.'))
-                          : tr('Tap "Continue with Google" on the sign-in screen to link it.'),
+                          : tr('Link Google to sign in with one tap. Use the Google account with your login email.'),
                       style: context.tt.bodySmall,
                     ),
                     trailing: s.googleLinked && s.hasPassword
@@ -308,7 +332,13 @@ class _SecurityPageState extends State<SecurityPage> {
                             style: TextButton.styleFrom(foregroundColor: p.danger),
                             child: Text(tr('Remove')),
                           )
-                        : null,
+                        : !s.googleLinked && GoogleAuth.instance.available
+                            ? TextButton(
+                                key: const ValueKey('google-connect'),
+                                onPressed: _busy ? null : _connectGoogle,
+                                child: Text(tr('Connect')),
+                              )
+                            : null,
                   ),
                 ),
               ],

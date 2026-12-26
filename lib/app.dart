@@ -7,10 +7,12 @@ import 'core/navigation.dart';
 import 'core/security/app_lock_service.dart';
 import 'core/theme/app_theme.dart';
 import 'pages/auth/app_lock_page.dart';
+import 'pages/gate/gate_pages.dart';
 import 'pages/auth/login_page.dart';
 import 'pages/inbox/notifications_page.dart';
 import 'pages/search/search_page.dart';
 import 'pages/shell/main_shell.dart';
+import 'services/app_gate.dart';
 import 'services/auth_service.dart';
 import 'services/notification_service.dart';
 import 'services/push_service.dart';
@@ -85,21 +87,40 @@ class _LockGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListenableBuilder(
-      listenable: Listenable.merge([AppLockService.instance, AuthService.instance]),
+      listenable: Listenable.merge([AppLockService.instance, AuthService.instance, AppGate.instance]),
       builder: (context, _) {
         final lock = AppLockService.instance;
         // While signing out from the lock screen it stays up until the
         // sign-in screen has faded in, so Home never shows in between.
         final show = lock.locked && (AuthService.instance.status == AuthStatus.signedIn || lock.signingOut);
+        final gate = AppGate.instance;
+        final signedIn = AuthService.instance.status == AuthStatus.signedIn;
         return Stack(
           children: [
             child,
+            // Batch 62: terms to accept first, then the app lock on top.
+            if (signedIn && gate.legalBlocking && gate.updateRequired == null)
+              const Positioned.fill(child: _GateNavigator(child: LegalAcceptPage(blocking: true))),
             if (show) const Positioned.fill(child: AppLockPage()),
+            // Too old: nothing else can be used.
+            if (gate.updateRequired != null)
+              Positioned.fill(child: _GateNavigator(child: UpdateRequiredPage(update: gate.updateRequired!))),
           ],
         );
       },
     );
   }
+}
+
+/// Gives a gate page its own Navigator / Overlay (it sits above the app's).
+class _GateNavigator extends StatelessWidget {
+  const _GateNavigator({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Navigator(
+        onGenerateRoute: (_) => PageRouteBuilder<void>(pageBuilder: (_, __, ___) => child),
+      );
 }
 
 class _Root extends StatefulWidget {
@@ -121,6 +142,16 @@ class _RootState extends State<_Root> {
     PushService.instance.onOpen = _onPushOpen;
     ShortcutService.instance.initialize();
     if (_auth.status == AuthStatus.signedIn) _startNotifications();
+    AppGate.instance.addListener(_onGate);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onGate());
+  }
+
+  /// "Update available" once, when the check says so.
+  void _onGate() {
+    final u = AppGate.instance.optionalUpdate;
+    final ctx = appNavigatorKey.currentContext;
+    if (u == null || ctx == null || AppGate.instance.updateRequired != null) return;
+    showOptionalUpdate(ctx, u);
   }
 
   void _startNotifications() {
@@ -142,6 +173,7 @@ class _RootState extends State<_Root> {
   @override
   void dispose() {
     PushService.instance.onOpen = null;
+    AppGate.instance.removeListener(_onGate);
     _auth.removeListener(_onAuth);
     super.dispose();
   }

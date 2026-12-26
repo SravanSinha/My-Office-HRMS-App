@@ -6,6 +6,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/api_config.dart';
+import 'app_gate.dart';
 import 'google_auth.dart';
 import '../core/network/api_service.dart';
 import '../models/organization_model.dart';
@@ -17,6 +18,16 @@ import 'push_service.dart';
 enum AuthStatus { unknown, signedOut, signedIn }
 
 /// Session, accounts endpoints and the selected organization.
+enum GoogleConnectKind { linked, needsCode, otherAccount, failed }
+
+/// Outcome of [AuthService.connectGoogle]. [detail] is the Google email, or
+/// the error message for [GoogleConnectKind.failed].
+class GoogleConnect {
+  const GoogleConnect(this.kind, this.detail);
+  final GoogleConnectKind kind;
+  final String detail;
+}
+
 class AuthService extends ChangeNotifier {
   AuthService._() {
     _api.onTokensRefreshed = (access, refresh) async {
@@ -304,6 +315,7 @@ class AuthService extends ChangeNotifier {
     selectedOrganization = null;
     EmployeeService.instance.clear();
     GrowthState.instance.clear();
+    AppGate.instance.reset();
     sessionMessage = message;
     status = AuthStatus.signedOut;
     notifyListeners();
@@ -374,6 +386,7 @@ class AuthService extends ChangeNotifier {
       user = res.data;
       if (Json.boolOf(user!.raw['password_change_required'], false))
         passwordChangeRequired = true;
+      AppGate.instance.readProfile(user!.raw);
       await _persistUser();
       notifyListeners();
     }
@@ -410,6 +423,60 @@ class AuthService extends ChangeNotifier {
     return res;
   }
 
+  /// Batch 61b: "Remove picture". profile_photo becomes null.
+  Future<ApiResult<UserModel>> removeProfilePhoto() async {
+    final res = (await _api.post(ApiConfig.updateMyProfile,
+            body: {'remove_profile_photo': true}))
+        .map((d) => UserModel(Json.map(d)));
+    if (res.ok) {
+      user = UserModel({...?user?.raw, ...res.data!.raw, 'profile_photo': null});
+      await _persistUser();
+      notifyListeners();
+      unawaited(fetchProfile());
+    }
+    return res;
+  }
+
+  /// Batch 61b: "Connect Google" on the Security page. The normal
+  /// "Continue with Google" links the account when the Google email is my
+  /// login email. Returns null when the picker was closed.
+  Future<GoogleConnect?> connectGoogle() async {
+    final ({String idToken, String email})? g;
+    try {
+      g = await GoogleAuth.instance.signIn();
+    } on GoogleAuthFailure catch (e) {
+      return GoogleConnect(GoogleConnectKind.failed, e.message);
+    }
+    if (g == null) return null;
+    final res = await _api.post(ApiConfig.loginGoogle, body: {'id_token': g.idToken});
+    if (!res.ok) {
+      await GoogleAuth.instance.signOut();
+      return GoogleConnect(GoogleConnectKind.failed, res.message);
+    }
+    if (TwoFactorChallenge.of(res) != null) {
+      await GoogleAuth.instance.signOut();
+      return const GoogleConnect(GoogleConnectKind.needsCode, '');
+    }
+    final data = Json.map(res.rawData);
+    final other = Json.intOf(Json.map(data['user'])['id']);
+    if (other == null || other != user?.id) {
+      await GoogleAuth.instance.signOut();
+      return GoogleConnect(GoogleConnectKind.otherAccount, g.email);
+    }
+    // Same person: keep the fresh tokens so no extra session is left behind.
+    final access = Json.str(data['access']);
+    final refresh = Json.str(data['refresh']);
+    if (access != null && refresh != null) {
+      _api.accessToken = access;
+      _api.refreshToken = refresh;
+      try {
+        await _storage.write(key: _kAccess, value: access);
+        await _storage.write(key: _kRefresh, value: refresh);
+      } catch (_) {}
+    }
+    return GoogleConnect(GoogleConnectKind.linked, g.email);
+  }
+
   // -------------------------------------------------------- forgot password
 
   /// Step 1. Returns the server's `expires_at`.
@@ -434,6 +501,8 @@ class AuthService extends ChangeNotifier {
     required String email,
     required String newPassword,
     required String confirmPassword,
+    String? appCode,
+    String? recoveryCode,
   }) {
     return _api.post(
       ApiConfig.forgotPassword,
@@ -441,6 +510,9 @@ class AuthService extends ChangeNotifier {
         'email': email.trim(),
         'new_password': newPassword,
         'confirm_password': confirmPassword,
+        // Batch 64: people with an authenticator app also prove it here.
+        if (appCode != null && appCode.trim().isNotEmpty) 'totp_code': appCode.replaceAll(' ', '').trim(),
+        if (recoveryCode != null && recoveryCode.trim().isNotEmpty) 'recovery_code': recoveryCode.trim(),
       },
     );
   }

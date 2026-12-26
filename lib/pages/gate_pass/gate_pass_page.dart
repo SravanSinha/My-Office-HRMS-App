@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/approval_stepper.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import '../../widgets/filter_sheet.dart';
 import '../../widgets/form_widgets.dart';
 import '../../core/navigation.dart';
@@ -458,6 +459,7 @@ class _NewGatePassPageState extends State<NewGatePassPage> {
             const SizedBox(height: 14),
             ApiBanner.result(_result!),
           ],
+          const ApproverLine(module: 'GATEPASS'),
           const SizedBox(height: 20),
           GradientButton(label: tr('Request gate pass'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy ? null : _submit),
         ],

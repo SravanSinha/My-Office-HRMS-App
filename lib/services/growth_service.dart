@@ -290,6 +290,14 @@ class HiringService {
         if (feedback.trim().isNotEmpty) 'feedback': feedback.trim(),
       });
 
+  /// Batch 62: PASSED | FAILED | ON_HOLD | NO_SHOW, optional feedback.
+  Future<ApiResult<dynamic>> recordResult(int interviewId, String result, {String feedback = ''}) =>
+      _api.post(ApiConfig.interviewResult, body: {
+        'interview_id': interviewId,
+        'result': result,
+        if (feedback.trim().isNotEmpty) 'feedback': feedback.trim(),
+      });
+
   Future<ApiResult<ReferralProgram>> referrals() async {
     final both = await Future.wait(
         [_api.post(ApiConfig.referralsMy), _api.post(ApiConfig.referralLink)]);

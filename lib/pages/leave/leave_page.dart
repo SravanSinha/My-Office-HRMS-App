@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/approval_stepper.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
@@ -639,6 +640,7 @@ class _ApplySheetState extends State<_ApplySheet> {
               const SizedBox(height: 14),
               ApiBanner.result(_result!),
             ],
+            const ApproverLine(module: 'LEAVE'),
             const SizedBox(height: 18),
             GradientButton(label: tr('Submit application'), loading: _busy, onPressed: _submit),
           ],

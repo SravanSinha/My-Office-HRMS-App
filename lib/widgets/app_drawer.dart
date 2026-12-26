@@ -28,6 +28,7 @@ import '../pages/shifts/my_shifts_page.dart';
 import '../pages/shifts/shift_swaps_page.dart';
 import '../pages/tax/tax_page.dart';
 import '../pages/team/team_overview_page.dart';
+import '../pages/team/team_structure_page.dart';
 import '../pages/visitors/my_visitors_page.dart';
 import '../pages/worklog/work_diary_page.dart';
 import '../services/auth_service.dart';
@@ -270,10 +271,10 @@ List<MenuEntry> _allMenuEntries() => [
           id: 'interviews',
           section: 'Growth',
           icon: Icons.record_voice_over_outlined,
-          title: tr('My interviews'),
-          subtitle: tr('Scorecards for candidates'),
+          title: tr('Assigned interviews'),
+          subtitle: tr('Candidates you interview'),
           page: () => const MyInterviewsPage(),
-          keywords: 'interview candidate scorecard'),
+          keywords: 'interview candidate scorecard panel result'),
       MenuEntry(
           id: 'helpdesk',
           section: 'Workplace',
@@ -306,6 +307,14 @@ List<MenuEntry> _allMenuEntries() => [
           subtitle: tr('Digital employee badge'),
           page: () => const EmployeeIdCardPage(),
           keywords: 'badge barcode identity'),
+      MenuEntry(
+          id: 'team_structure',
+          section: 'Workplace',
+          icon: Icons.account_tree_outlined,
+          title: tr('Team structure'),
+          subtitle: tr('Who reports to whom'),
+          page: () => const TeamStructurePage(),
+          keywords: 'org chart hierarchy reporting manager tree'),
       MenuEntry(
           id: 'my_team',
           section: 'My team',

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/approval_stepper.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
@@ -657,6 +658,7 @@ class _NewShiftSwapPageState extends State<NewShiftSwapPage> {
               const SizedBox(height: 14),
               ApiBanner.result(_result!),
             ],
+            const ApproverLine(module: 'SHIFT_SWAP'),
             const SizedBox(height: 20),
             GradientButton(label: tr('Send request'), icon: Icons.send_rounded, loading: _busy, onPressed: _send),
             Padding(

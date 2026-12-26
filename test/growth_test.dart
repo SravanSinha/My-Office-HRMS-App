@@ -645,8 +645,8 @@ void main() {
   testWidgets('My interviews and the scorecard', (tester) async {
     addTearDown(tester.view.reset);
     await _both(tester, 'interviews', (k) => MyInterviewsPage(key: ValueKey(k)));
-    expect(find.text('Rohan Verma'), findsOneWidget);
-    await tester.tap(find.text('Rohan Verma'));
+    expect(find.textContaining('Rohan Verma'), findsOneWidget);
+    await tester.tap(find.textContaining('Rohan Verma'));
     await tester.pumpAndSettle();
     _check(tester, 'scorecard');
     for (var row = 0; row < 3; row++) {

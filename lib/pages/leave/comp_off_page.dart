@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../widgets/approval_stepper.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/network/api_service.dart';
@@ -336,6 +337,7 @@ class _RequestSheetState extends State<_RequestSheet> {
           const SizedBox(height: 14),
           ApiBanner.result(_result!),
         ],
+        const ApproverLine(module: 'COMP_OFF'),
         const SizedBox(height: 18),
         GradientButton(label: tr('Send request'), icon: Icons.send_rounded, loading: _busy, onPressed: _busy || none ? null : _send),
       ],

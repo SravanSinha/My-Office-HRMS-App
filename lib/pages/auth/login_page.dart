@@ -608,6 +608,12 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
   final _otp = TextEditingController();
   final _newPass = TextEditingController();
   final _confirmPass = TextEditingController();
+  final _appCode = TextEditingController();
+
+  /// Batch 64: the account has an authenticator app, so the reset needs its
+  /// code (or a recovery code) too.
+  bool _secondStep = false;
+  bool _useRecovery = false;
 
   _Step _step = _Step.email;
   bool _busy = false;
@@ -628,6 +634,7 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
     _otp.dispose();
     _newPass.dispose();
     _confirmPass.dispose();
+    _appCode.dispose();
     super.dispose();
   }
 
@@ -669,6 +676,9 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
       _otp.clear();
       _newPass.clear();
       _confirmPass.clear();
+      _appCode.clear();
+      _secondStep = false;
+      _useRecovery = false;
     });
   }
 
@@ -719,6 +729,9 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
         _result = res;
         _step = _Step.reset;
         _remainingAttempts = null;
+        _secondStep = Json.boolOf(Json.map(Json.map(res.data)['second_step'])['required'], false);
+        _useRecovery = false;
+        _appCode.clear();
       });
       return;
     }
@@ -748,6 +761,12 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
       setState(() => _localError = 'Enter and confirm your new password');
       return;
     }
+    if (_secondStep && _appCode.text.trim().isEmpty) {
+      setState(() => _localError = _useRecovery
+          ? 'Enter one of your recovery codes.'
+          : 'Enter the 6-digit code from your authenticator app.');
+      return;
+    }
     setState(() {
       _busy = true;
       _localError = null;
@@ -757,6 +776,8 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
       email: _email.text,
       newPassword: _newPass.text,
       confirmPassword: _confirmPass.text,
+      appCode: _secondStep && !_useRecovery ? _appCode.text : null,
+      recoveryCode: _secondStep && _useRecovery ? _appCode.text : null,
     );
     if (!mounted) return;
     if (res.ok) {
@@ -764,9 +785,18 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
       Navigator.of(context).pop(res.message);
       return;
     }
+    final data = Json.map(res.rawData);
+    final left = Json.intOf(data['remaining_attempts']);
+    if (left != null && left <= 0) {
+      // 5 wrong codes: the email code is gone, start again.
+      _restart(res.message);
+      return;
+    }
     setState(() {
       _busy = false;
       _result = res;
+      // The server asked for the app code we did not know about.
+      if (Json.boolOf(Json.map(data['second_step'])['required'], false)) _secondStep = true;
     });
   }
 
@@ -898,6 +928,29 @@ class _ForgotPasswordFlowState extends State<_ForgotPasswordFlow> {
             Text(tr('Choose a new password for {0}.', [_email.text.trim()]),
                 style: context.tt.bodyMedium),
             const SizedBox(height: 16),
+            if (_secondStep) ...[
+              AppTextField(
+                key: ValueKey(_useRecovery ? 'reset-recovery' : 'reset-app-code'),
+                controller: _appCode,
+                label: _useRecovery ? tr('Recovery code') : tr('Code from your authenticator app'),
+                icon: _useRecovery ? Icons.key_rounded : Icons.phonelink_lock_rounded,
+                keyboardType: _useRecovery ? TextInputType.text : TextInputType.number,
+                maxLength: _useRecovery ? 20 : 6,
+                textInputAction: TextInputAction.next,
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  key: const ValueKey('reset-switch-code'),
+                  onPressed: () => setState(() {
+                    _useRecovery = !_useRecovery;
+                    _appCode.clear();
+                  }),
+                  child: Text(_useRecovery ? tr('Use the code from my app') : tr('Use a recovery code instead')),
+                ),
+              ),
+              const SizedBox(height: 6),
+            ],
             AppTextField(
               controller: _newPass,
               label: tr('New password'),

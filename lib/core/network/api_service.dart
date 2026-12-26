@@ -292,11 +292,27 @@ class ApiService {
         isModuleRefused(result.rawData)) {
       onModuleRefused?.call();
     }
+    if (result.statusCode == 426) {
+      onUpdateRequired?.call(result.rawData, result.message);
+    }
+    if (result.statusCode == 428 &&
+        reasonOf(result.rawData) == 'LEGAL_ACCEPTANCE_REQUIRED') {
+      onLegalRequired?.call();
+    }
     return result;
   }
 
   /// Called when the server answers 403 MODULE_NOT_IN_PLAN / MODULE_NOT_AVAILABLE.
   void Function()? onModuleRefused;
+
+  /// Batch 62: X-App-Platform / X-App-Version, sent with every request.
+  Map<String, String> appHeaders = const {};
+
+  /// Batch 62: any call answered 426 (this app version is no longer supported).
+  void Function(dynamic raw, String message)? onUpdateRequired;
+
+  /// Batch 62: any call answered 428 LEGAL_ACCEPTANCE_REQUIRED.
+  void Function()? onLegalRequired;
 
   /// The data.reason of an error envelope, upper case ('' when none).
   static String reasonOf(dynamic raw) =>
@@ -314,7 +330,8 @@ class ApiService {
       String path, Map<String, dynamic>? body) async {
     try {
       final headers = <String, dynamic>{
-        'Accept': 'application/pdf, application/json'
+        'Accept': 'application/pdf, application/json',
+        ...appHeaders,
       };
       if (!_isPublic(path) && accessToken != null) {
         headers['Authorization'] = 'Bearer $accessToken';
@@ -411,7 +428,7 @@ class ApiService {
     List<UploadFile> files,
   ) async {
     try {
-      final headers = <String, dynamic>{};
+      final headers = <String, dynamic>{...appHeaders};
       if (!_isPublic(path) && accessToken != null) {
         headers['Authorization'] = 'Bearer $accessToken';
       }

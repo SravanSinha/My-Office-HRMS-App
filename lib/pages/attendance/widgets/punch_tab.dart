@@ -7,6 +7,7 @@ import '../../../models/attendance_model.dart';
 import '../../../services/attendance_service.dart';
 import '../../../widgets/brand.dart';
 import '../../../widgets/common_widgets.dart';
+import 'late_card.dart';
 import 'attendance_common.dart';
 
 // =============================================================================
@@ -163,6 +164,7 @@ class _PunchTabState extends State<PunchTab> {
                 ),
               ),
             ),
+            LateCard(reloadKey: _epoch),
             if (rec != null && rec.punches.isNotEmpty) ...[
               SectionHeader(title: tr("Today's punches")),
               for (final pu in rec.punches) PunchTile(punch: pu),

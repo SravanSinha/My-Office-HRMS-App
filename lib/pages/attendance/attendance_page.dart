@@ -11,6 +11,7 @@ import '../../core/theme/app_theme.dart';
 import '../../models/attendance_model.dart';
 import '../../services/attendance_service.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import 'widgets/attendance_common.dart';
 import 'widgets/attendance_rules.dart';
 import 'widgets/corrections_tab.dart';
@@ -1015,6 +1016,7 @@ class _CorrectionFormState extends State<_CorrectionForm> {
           const SizedBox(height: 14),
           ApiBanner.result(_result!),
         ],
+        const ApproverLine(module: 'ATTENDANCE_REQUEST'),
         const SizedBox(height: 18),
         GradientButton(
             label: tr('Submit request'),

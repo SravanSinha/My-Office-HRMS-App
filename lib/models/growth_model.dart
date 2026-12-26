@@ -327,6 +327,17 @@ class MyInterview extends JsonModel {
   String? get recommendation => str('recommendation');
   List<Map<String, dynamic>> get scores => arr('scores').map(Json.map).toList();
   String? get feedback => str('feedback');
+
+  // Batch 62
+  /// UPCOMING | NOW | PAST
+  String get when => text('when', 'UPCOMING').toUpperCase();
+  bool get isPast => when == 'PAST';
+  bool get isNow => when == 'NOW';
+  bool get canMarkResult => flag('can_mark_result');
+  String? get meetingLink => str('meeting_link');
+  String? get location => str('location');
+  String? get instructions => str('instructions');
+  int? get durationMinutes => Json.intOf(raw['duration_minutes']);
 }
 
 class Criterion extends JsonModel {

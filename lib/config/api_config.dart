@@ -25,6 +25,28 @@ class ApiConfig {
   static const String myRecoveryCodes = 'accounts/security/my/recovery-codes/';
   static const String myGoogleUnlink = 'accounts/security/my/google/unlink/';
 
+  // ------------------------------------------------- batch 62: app gate
+  /// Public: {platform, version} -> update NONE | OPTIONAL | REQUIRED.
+  static const String appVersionCheck = 'accounts/app-version/check/';
+  static const String legalMy = 'subscriptions/legal/my/';
+  static const String legalAccept = 'subscriptions/legal/accept/';
+
+  /// The version sent in X-App-Version. Keep equal to `version:` in pubspec.yaml
+  /// (the part before +).
+  static const String appVersion = '1.0.0';
+
+  // ------------------------------------------- batch 62: team structure
+  static const String orgChart = 'employees/org-chart/';
+  static const String orgChartChildren = 'employees/org-chart/children/';
+  static const String orgChartCard = 'employees/org-chart/card/';
+  static const String reportingChain = 'employees/reporting-chain/';
+
+  /// Batch 62: who approves my request {module}.
+  static const String flowPreview = 'approvals/flows/preview/';
+
+  /// Batch 63: my late days this pay period.
+  static const String myLate = 'attendance/my-late/';
+
   /// Google OAuth client IDs (public, not secrets). The web ID is the server
   /// client ID on Android and iOS, so the id_token is issued for the backend.
   static const String googleWebClientId = '216154206099-63eocv3uv5q1av0268e40ajf0fumrf02.apps.googleusercontent.com';
@@ -233,6 +255,7 @@ class ApiConfig {
     forgotPassword,
     tokenRefresh,
     logout,
+    appVersionCheck,
   };
 
   /// Builds a full URL from a stored path. Returns null when it cannot be built.
@@ -290,6 +313,7 @@ class ApiConfig {
   static const String interviewCriteria =
       'recruitment/interview-criteria/list/';
   static const String interviewScorecard = 'recruitment/interviews/scorecard/';
+  static const String interviewResult = 'recruitment/interviews/result/'; // batch 62
   static const String referralsMy = 'recruitment/referrals/my/';
   static const String referralLink = 'recruitment/referrals/my-link/';
 }

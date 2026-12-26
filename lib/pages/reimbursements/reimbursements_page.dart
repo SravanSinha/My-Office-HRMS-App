@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../widgets/attachments.dart';
 import '../../widgets/approval_stepper.dart';
 import '../../widgets/common_widgets.dart';
+import '../../widgets/approver_line.dart';
 import '../../widgets/filter_sheet.dart';
 import '../../core/navigation.dart';
 import '../../core/theme/app_theme.dart';
@@ -612,6 +613,7 @@ class _ClaimFormPageState extends State<ClaimFormPage> {
               const SizedBox(height: 16),
               ApiBanner.result(_result!),
             ],
+            const ApproverLine(module: 'REIMBURSEMENT'),
             const SizedBox(height: 22),
             GradientButton(label: tr('Submit claim'), icon: Icons.send_rounded, loading: _busy, onPressed: _submit),
           ],

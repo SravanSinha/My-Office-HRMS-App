@@ -58,6 +58,7 @@ class DashToday extends JsonModel {
   String? get checkOut => str('check_out');
   String get status => text('status', 'NOT_PUNCHED');
   int get lateMinutes => intOr('late_minutes');
+  int get overtimeMinutes => intOr('overtime_minutes'); // batch 64
   double get workedHours => dbl('worked_hours');
   bool get remote => flag('remote');
   bool get punchedIn => checkIn != null;
@@ -76,7 +77,10 @@ class DashMonth extends JsonModel {
   int get onLeave => intOr('on_leave');
   int get lateDays => intOr('late_days');
   int get lateMinutes => intOr('late_minutes');
-  double get overtimeHours => dbl('overtime_hours');
+  /// Batch 64 sends overtime_minutes / overtime_days; older servers overtime_hours.
+  double get overtimeHours =>
+      raw['overtime_minutes'] != null ? intOr('overtime_minutes') / 60 : dbl('overtime_hours');
+  int get overtimeDays => intOr('overtime_days');
   DashChart get chart => DashChart(obj('chart'));
 }
 
